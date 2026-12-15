@@ -1,6 +1,12 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  exclude:
+    - lib/l10n/generated/**
   errors:
     missing_required_param: error
     missing_return: error
@@ -11,6 +17,7 @@ formatter:
 linter:
   rules:
     - always_declare_return_types
+    - avoid_dynamic_calls
     - avoid_print
     - avoid_redundant_argument_values
     - avoid_unused_constructor_parameters

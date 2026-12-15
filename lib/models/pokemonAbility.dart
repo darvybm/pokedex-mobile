@@ -1,15 +1,5 @@
 class Ability {
-  final String name;
-  final String url;
-  final int slot;
-  final bool isHidden;
-
-  Ability({
-    required this.name,
-    required this.url,
-    required this.slot,
-    required this.isHidden,
-  });
+  Ability({required this.name, required this.url, required this.slot, required this.isHidden});
 
   factory Ability.fromJson(Map<String, dynamic> json) {
     return Ability(
@@ -19,6 +9,10 @@ class Ability {
       isHidden: json['is_hidden'] as bool,
     );
   }
+  final String name;
+  final String url;
+  final int slot;
+  final bool isHidden;
 
   Map<String, dynamic> toJson() {
     return {

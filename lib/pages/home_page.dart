@@ -1,15 +1,16 @@
 import 'dart:async';
 import 'dart:math';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:temp/utils/colors.dart';
-import 'package:temp/utils/screen_sizes.dart';
-import 'package:temp/widgets/appbar_widget.dart';
-import 'package:temp/models/pokemon_detail.dart';
-import 'package:temp/services/api_service.dart';
-import 'package:temp/utils/general_utils.dart';
-import 'package:temp/database/pokemon_database.dart';
+import 'package:pokedex/database/pokemon_database.dart';
+import 'package:pokedex/models/pokemon_detail.dart';
+import 'package:pokedex/services/api_service.dart';
+import 'package:pokedex/utils/colors.dart';
+import 'package:pokedex/utils/general_utils.dart';
+import 'package:pokedex/utils/screen_sizes.dart';
+import 'package:pokedex/widgets/appbar_widget.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -19,7 +20,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-
   @override
   void initState() {
     super.initState();
@@ -39,9 +39,10 @@ class _HomePageState extends State<HomePage> {
 
     // Verifica si no se ha registrado pokemon o si ha pasado un día desde la última obtención
     if (lastFetchedPokemonData == null ||
-        DateTime.now().difference(
-            DateTime.parse(lastFetchedPokemonData['last_fetched_date'] ?? '')
-        ).inHours > 24) {
+        DateTime.now()
+                .difference(DateTime.parse(lastFetchedPokemonData['last_fetched_date'] ?? ''))
+                .inHours >
+            24) {
       // Obtiene un nuevo Pokemon aleatorio
       final newPokemon = await ApiService.fetchRandomPokemonDetail();
 
@@ -56,11 +57,11 @@ class _HomePageState extends State<HomePage> {
       return newPokemon;
     } else {
       // Devuelve el Pokemon del dia obtenido previamente
-      final int lastFetchedPokemonId = lastFetchedPokemonData['pokemon_id'] ?? 0; // Provide a default value
+      final int lastFetchedPokemonId =
+          lastFetchedPokemonData['pokemon_id'] ?? 0; // Provide a default value
       return ApiService.fetchPokemonDetailById(lastFetchedPokemonId);
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -72,51 +73,39 @@ class _HomePageState extends State<HomePage> {
             bottom: -ScreenUtil.screenHeight(context) * 0.1,
             right: -ScreenUtil.screenWidth(context) * 0.3,
             child: SvgPicture.asset(
-                'assets/images/icons/pokeballcon.svg',
-                colorFilter: ColorFilter.mode(Colors.black.withOpacity(0.05), BlendMode.srcIn),
-                width: ScreenUtil.diagonal(context) * 0.5,
+              'assets/images/icons/pokeballcon.svg',
+              colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.05), BlendMode.srcIn),
+              width: ScreenUtil.diagonal(context) * 0.5,
             ),
           ),
 
           Positioned(
             child: Padding(
-              padding: EdgeInsets.all(
-                ScreenUtil.diagonal(context) * 0.015
-              ),
+              padding: EdgeInsets.all(ScreenUtil.diagonal(context) * 0.015),
               child: Column(
                 children: [
                   FutureBuilder<Map<String, dynamic>?>(
                     future: PokemonDB.getLastDailyPokemon(),
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Center(
-                          child: LoadingAnimation(),
-                        );
+                        return const Center(child: LoadingAnimation());
                       } else if (snapshot.hasError) {
-                        return Center(
-                          child: Text('Error: ${snapshot.error}'),
-                        );
+                        return Center(child: Text('Error: ${snapshot.error}'));
                       } else if (!snapshot.hasData || snapshot.data == null) {
                         return FutureBuilder<PokemonDetail>(
                           future: fetchDailyPokemon(),
                           builder: (context, snapshot) {
                             if (snapshot.connectionState == ConnectionState.waiting) {
-                              return const Center(
-                                child: LoadingAnimation(),
-                              );
+                              return const Center(child: LoadingAnimation());
                             } else if (snapshot.hasError) {
-                              return Center(
-                                child: Text('Error: ${snapshot.error}'),
-                              );
+                              return Center(child: Text('Error: ${snapshot.error}'));
                             } else {
                               final PokemonDetail? pokemonDetail = snapshot.data;
 
                               if (pokemonDetail != null) {
                                 return dayPokemonWidget(context, pokemonDetail);
                               } else {
-                                return const Center(
-                                  child: Text('No Pokemon available.'),
-                                );
+                                return const Center(child: Text('No Pokemon available.'));
                               }
                             }
                           },
@@ -127,14 +116,11 @@ class _HomePageState extends State<HomePage> {
                         if (pokemonDetail != null) {
                           return dayPokemonWidget(context, pokemonDetail);
                         } else {
-                          return const Center(
-                            child: Text('No Pokemon available.'),
-                          );
+                          return const Center(child: Text('No Pokemon available.'));
                         }
                       }
                     },
                   ),
-
 
                   SizedBox(height: ScreenUtil.screenHeight(context) * 0.02),
 
@@ -142,7 +128,7 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       Expanded(flex: 4, child: searchPokemonWidget(context)),
                       SizedBox(width: ScreenUtil.screenWidth(context) * 0.03),
-                      Expanded(flex: 6, child: pokedexWidget(context))
+                      Expanded(flex: 6, child: pokedexWidget(context)),
                     ],
                   ),
 
@@ -150,11 +136,10 @@ class _HomePageState extends State<HomePage> {
 
                   pokemonGalleryWidget(context),
                   SizedBox(height: ScreenUtil.screenHeight(context) * 0.02),
-
                 ],
-              )
-            )
-          )
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -192,14 +177,14 @@ class _HomePageState extends State<HomePage> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  MyColors.getColorByType(pokemon.types[0].name).withOpacity(0.8),
-                  MyColors.getColorByType(pokemon.types[0].name)[1000]!.withOpacity(0.8),
+                  MyColors.getColorByType(pokemon.types[0].name).withValues(alpha: 0.8),
+                  MyColors.getColorByType(pokemon.types[0].name)[1000]!.withValues(alpha: 0.8),
                 ],
               ),
               borderRadius: BorderRadius.circular(15),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.3),
+                  color: Colors.black.withValues(alpha: 0.3),
                   spreadRadius: 5,
                   blurRadius: 10,
                   offset: const Offset(0, 5),
@@ -208,15 +193,14 @@ class _HomePageState extends State<HomePage> {
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 SizedBox(
                   height: MediaQuery.of(context).size.width * 0.3,
                   width: MediaQuery.of(context).size.width * 0.3,
                   child: CachedNetworkImage(
                     imageUrl: pokemon.officialFrontDefaultImg!,
-                    placeholder: (context, url) => LoadingAnimation(),
-                    errorWidget: (context, url, error) => Icon(Icons.error),
+                    placeholder: (context, url) => const LoadingAnimation(),
+                    errorWidget: (context, url, error) => const Icon(Icons.error),
                     imageBuilder: (context, imageProvider) => Container(
                       decoration: BoxDecoration(
                         image: DecorationImage(
@@ -228,7 +212,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
 
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Text(
                   'Pokemon del día',
                   style: TextStyle(
@@ -265,15 +249,12 @@ class _HomePageState extends State<HomePage> {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              MyColors.blue,
-              MyColors.blueDark
-            ]
+            colors: [MyColors.blue, MyColors.blueDark],
           ),
           borderRadius: BorderRadius.circular(15),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.3),
+              color: Colors.black.withValues(alpha: 0.3),
               spreadRadius: 5,
               blurRadius: 10,
               offset: const Offset(0, 5),
@@ -289,7 +270,7 @@ class _HomePageState extends State<HomePage> {
                 style: TextStyle(
                   fontSize: ScreenUtil.diagonal(context) * 0.025,
                   fontWeight: FontWeight.bold,
-                  color: MyColors.greyLight
+                  color: MyColors.greyLight,
                 ),
               ),
             ),
@@ -316,15 +297,12 @@ class _HomePageState extends State<HomePage> {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              MyColors.red,
-              MyColors.redDark
-            ]
+            colors: [MyColors.red, MyColors.redDark],
           ),
           borderRadius: BorderRadius.circular(15),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.3),
+              color: Colors.black.withValues(alpha: 0.3),
               spreadRadius: 5,
               blurRadius: 10,
               offset: const Offset(0, 5),
@@ -346,20 +324,19 @@ class _HomePageState extends State<HomePage> {
                     style: TextStyle(
                       fontSize: ScreenUtil.diagonal(context) * 0.025,
                       fontWeight: FontWeight.bold,
-                      color: MyColors.greyLight
+                      color: MyColors.greyLight,
                     ),
                   ),
                 ),
                 SvgPicture.asset(
                   'assets/images/icons/pokeballcon.svg',
                   colorFilter: const ColorFilter.mode(MyColors.greyLight, BlendMode.srcIn),
-                  width: ScreenUtil.diagonal(context) * 0.065
-                )
+                  width: ScreenUtil.diagonal(context) * 0.065,
+                ),
               ],
-            )
+            ),
           ],
         ),
-
       ),
     );
   }
@@ -377,15 +354,12 @@ class _HomePageState extends State<HomePage> {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              MyColors.grey,
-              MyColors.darkGray
-            ]
+            colors: [MyColors.grey, MyColors.darkGray],
           ),
           borderRadius: BorderRadius.circular(15),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.3),
+              color: Colors.black.withValues(alpha: 0.3),
               spreadRadius: 5,
               blurRadius: 10,
               offset: const Offset(0, 10),
@@ -407,23 +381,22 @@ class _HomePageState extends State<HomePage> {
                     style: TextStyle(
                       fontSize: ScreenUtil.diagonal(context) * 0.035,
                       fontWeight: FontWeight.bold,
-                      color: MyColors.greyLight
+                      color: MyColors.greyLight,
                     ),
                   ),
                 ),
                 SvgPicture.asset(
                   'assets/images/icons/galleryIcon.svg',
                   colorFilter: const ColorFilter.mode(MyColors.greyLight, BlendMode.srcIn),
-                  width: ScreenUtil.diagonal(context) * 0.06
-                )
+                  width: ScreenUtil.diagonal(context) * 0.06,
+                ),
               ],
-            )
+            ),
           ],
         ),
       ),
     );
   }
-
 }
 
 class LoadingAnimation extends StatefulWidget {
@@ -438,7 +411,10 @@ class _LoadingAnimationState extends State<LoadingAnimation> with SingleTickerPr
   @override
   void initState() {
     super.initState();
-    _pokeballRotationController = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
+    _pokeballRotationController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
   }
 
   @override

@@ -1,19 +1,9 @@
-import 'package:temp/models/pokemonAbility.dart';
-import 'package:temp/models/pokemonType.dart';
-import 'package:temp/models/pokemonStat.dart';
+import 'package:pokedex/models/pokemonAbility.dart';
+import 'package:pokedex/models/pokemonStat.dart';
+import 'package:pokedex/models/pokemonType.dart';
 
 class PokemonDetail {
-  final int id;
-  final String name;
-  final int weight;
-  final int height;
-  final bool isDefault;
-  final String speciesName;
-  final String? officialFrontDefaultImg;
-  final String? officialFrontShinyImg;
-  final List<Type> types; // Lista de Tipos
-  final List<Stat> stats; // Lista de Estadísticas
-  final List<Ability> abilities; // Lista de Habilidades
+  // Lista de Habilidades
   // final List<Move> moves; // Lista de Movimientos
 
   PokemonDetail({
@@ -63,7 +53,8 @@ class PokemonDetail {
       height: json['height'] as int,
       isDefault: json['is_default'] as bool,
       speciesName: json['species']['name'] as String,
-      officialFrontDefaultImg: json['sprites']['other']['official-artwork']['front_default'] as String?,
+      officialFrontDefaultImg:
+          json['sprites']['other']['official-artwork']['front_default'] as String?,
       officialFrontShinyImg: json['sprites']['other']['official-artwork']['front_shiny'] as String?,
       types: types,
       stats: stats,
@@ -71,6 +62,17 @@ class PokemonDetail {
       // moves: moves,
     );
   }
+  final int id;
+  final String name;
+  final int weight;
+  final int height;
+  final bool isDefault;
+  final String speciesName;
+  final String? officialFrontDefaultImg;
+  final String? officialFrontShinyImg;
+  final List<Type> types; // Lista de Tipos
+  final List<Stat> stats; // Lista de Estadísticas
+  final List<Ability> abilities;
 
   Map<String, dynamic> toJson() {
     return {

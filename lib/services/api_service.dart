@@ -1,21 +1,20 @@
 import 'dart:convert';
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:temp/models/pokemonMove.dart';
-
-import 'package:temp/models/pokemon_detail.dart';
-import 'package:temp/models/pokemon.dart';
-import 'package:temp/models/pokemon_list.dart';
-import 'package:temp/models/pokemon_gallery.dart';
-import 'package:temp/database/pokemon_database.dart';
-
+import 'package:pokedex/database/pokemon_database.dart';
+import 'package:pokedex/models/pokemon.dart';
+import 'package:pokedex/models/pokemonMove.dart';
+import 'package:pokedex/models/pokemon_detail.dart';
+import 'package:pokedex/models/pokemon_gallery.dart';
+import 'package:pokedex/models/pokemon_list.dart';
 
 class ApiService {
   // Fetch una lista con paginación. Para cambiar cantidad de paginacion, modificar limit=
   static Future<void> fetchData(void Function(PokemonList, List<PokemonDetail>) updateState) async {
     final response = await http.get(
-        Uri.parse("https://pokeapi.co/api/v2/pokemon/?offset=0&limit=20")
+      Uri.parse('https://pokeapi.co/api/v2/pokemon/?offset=0&limit=20'),
     );
 
     if (response.statusCode == 200) {
@@ -35,6 +34,7 @@ class ApiService {
       throw Exception('Failed to load Pokémon list');
     }
   }
+
   // Fetch a detalles de pokemones dentro de paginacion
   static Future<List<PokemonDetail>> fetchPokemonDetailsForList(List<Pokemon> pokemonList) async {
     final List<Future<PokemonDetail>> futures = [];
@@ -43,8 +43,9 @@ class ApiService {
       futures.add(fetchPokemon(pokemon.url));
     }
 
-    return await Future.wait(futures);
+    return Future.wait(futures);
   }
+
   // Fetch a pokemon especifico mediante URL
   static Future<PokemonDetail> fetchPokemon(String url) async {
     final response = await http.get(Uri.parse(url));
@@ -57,7 +58,10 @@ class ApiService {
   }
 
   // Fetch a siguiente conjunto de pokemones en paginacion infinita.
-  static Future<void> fetchMoreData(String next, void Function(PokemonList, List<PokemonDetail>) updateState) async {
+  static Future<void> fetchMoreData(
+    String next,
+    void Function(PokemonList, List<PokemonDetail>) updateState,
+  ) async {
     final response = await http.get(Uri.parse(next));
 
     if (response.statusCode == 200) {
@@ -86,7 +90,11 @@ class ApiService {
     return pokemon;
   }
 
-  static Future<void> fetchPokemonSearch(String identifier, void Function(List<PokemonDetail>) updateState, BuildContext context,) async {
+  static Future<void> fetchPokemonSearch(
+    String identifier,
+    void Function(List<PokemonDetail>) updateState,
+    BuildContext context,
+  ) async {
     try {
       final response = await http.get(Uri.parse('https://pokeapi.co/api/v2/pokemon/$identifier/'));
 
@@ -99,16 +107,20 @@ class ApiService {
       }
     } catch (e) {
       updateState([]); // Update state with an empty list
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se ha encontrado este Pokemon.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No se ha encontrado este Pokemon.')));
     }
   }
 
   /// ////////////////////////////////////// GALERIA ////////////////////////////////////////
   // Conjunto de funciones para fetch de Galerias
-  static Future<void> fetchDataGallery(void Function(PokemonList, List<PokemonGallery>) updateState) async {
-    final response = await http.get(Uri.parse("https://pokeapi.co/api/v2/pokemon/?offset=0&limit=20"));
+  static Future<void> fetchDataGallery(
+    void Function(PokemonList, List<PokemonGallery>) updateState,
+  ) async {
+    final response = await http.get(
+      Uri.parse('https://pokeapi.co/api/v2/pokemon/?offset=0&limit=20'),
+    );
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
@@ -125,16 +137,20 @@ class ApiService {
       throw Exception('Failed to load Pokémon list');
     }
   }
+
   // Fetch a galerias de pokemones dentro de paginacion
-  static Future<List<PokemonGallery>> fetchPokemonGalleriesForList(List<Pokemon> pokemonList) async {
+  static Future<List<PokemonGallery>> fetchPokemonGalleriesForList(
+    List<Pokemon> pokemonList,
+  ) async {
     final List<Future<PokemonGallery>> futures = [];
 
     for (var pokemon in pokemonList) {
       futures.add(fetchPokemonGallery(pokemon.url));
     }
 
-    return await Future.wait(futures);
+    return Future.wait(futures);
   }
+
   // Fetch a pokemon especifico mediante URL
   static Future<PokemonGallery> fetchPokemonGallery(String url) async {
     final response = await http.get(Uri.parse(url));
@@ -147,7 +163,10 @@ class ApiService {
   }
 
   // Fetch a siguiente conjunto de pokemones Gallery en paginacion infinita.
-  static Future<void> fetchMoreDataGallery(String next, void Function(PokemonList, List<PokemonGallery>) updateState) async {
+  static Future<void> fetchMoreDataGallery(
+    String next,
+    void Function(PokemonList, List<PokemonGallery>) updateState,
+  ) async {
     final response = await http.get(Uri.parse(next));
 
     if (response.statusCode == 200) {
@@ -174,7 +193,11 @@ class ApiService {
     return pokemon;
   }
 
-  static Future<void> fetchPokemonGallerySearch(String identifier, void Function(List<PokemonGallery>) updateState, BuildContext context,) async {
+  static Future<void> fetchPokemonGallerySearch(
+    String identifier,
+    void Function(List<PokemonGallery>) updateState,
+    BuildContext context,
+  ) async {
     try {
       final response = await http.get(Uri.parse('https://pokeapi.co/api/v2/pokemon/$identifier/'));
 
@@ -187,9 +210,9 @@ class ApiService {
       }
     } catch (e) {
       updateState([]); // Update state with an empty list
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se ha encontrado este Pokemon.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No se ha encontrado este Pokemon.')));
     }
   }
 
@@ -205,59 +228,66 @@ class ApiService {
   }
 
   static Future<List<PokemonDetail>> fetchEvoluciones(String nombrePokemon) async {
-    final response = await http.get(Uri.parse("https://pokeapi.co/api/v2/pokemon/$nombrePokemon"));
+    final response = await http.get(Uri.parse('https://pokeapi.co/api/v2/pokemon/$nombrePokemon'));
 
     if (response.statusCode == 200) {
       final datosPokemon = json.decode(response.body);
-      final especieUrl = datosPokemon["species"]["url"];
+      final especieUrl = datosPokemon['species']['url'];
 
       final especieResponse = await http.get(Uri.parse(especieUrl));
       if (especieResponse.statusCode == 200) {
         final datosEspecie = json.decode(especieResponse.body);
-        final cadenaEvolucionUrl = datosEspecie["evolution_chain"]["url"];
+        final cadenaEvolucionUrl = datosEspecie['evolution_chain']['url'];
 
         final cadenaEvolucionResponse = await http.get(Uri.parse(cadenaEvolucionUrl));
         if (cadenaEvolucionResponse.statusCode == 200) {
           final datosCadenaEvolucion = json.decode(cadenaEvolucionResponse.body);
-          final cadenaEvolucion = await getPokemonDetailsFromChain(datosCadenaEvolucion, nombrePokemon);
+          final cadenaEvolucion = await getPokemonDetailsFromChain(
+            datosCadenaEvolucion,
+            nombrePokemon,
+          );
           return cadenaEvolucion;
         } else {
-          print("No se pudo obtener la cadena de evolución.");
+          print('No se pudo obtener la cadena de evolución.');
           return [];
         }
       } else {
-        print("No se pudo obtener la información de la especie.");
+        print('No se pudo obtener la información de la especie.');
         return [];
       }
     } else {
-      print("No se pudo obtener la información del Pokémon.");
+      print('No se pudo obtener la información del Pokémon.');
       return [];
     }
   }
 
-  static Future<List<PokemonDetail>> getPokemonDetailsFromChain(Map<String, dynamic> datosCadenaEvolucion, String nombrePokemon) async {
+  static Future<List<PokemonDetail>> getPokemonDetailsFromChain(
+    Map<String, dynamic> datosCadenaEvolucion,
+    String nombrePokemon,
+  ) async {
     final List<PokemonDetail> cadenaEvolucion = [];
 
     Future<void> procesarEspecie(Map<String, dynamic> especie) async {
-      final nombreEspecie = especie["species"]["name"];
+      final nombreEspecie = especie['species']['name'];
       if (nombreEspecie != nombrePokemon) {
-        final PokemonDetail pokemonDetail = await fetchPokemon("https://pokeapi.co/api/v2/pokemon/$nombreEspecie");
+        final PokemonDetail pokemonDetail = await fetchPokemon(
+          'https://pokeapi.co/api/v2/pokemon/$nombreEspecie',
+        );
         cadenaEvolucion.add(pokemonDetail);
       }
 
-      if (especie["evolves_to"] != null) {
-        for (final evolucion in especie["evolves_to"]) {
+      if (especie['evolves_to'] != null) {
+        for (final evolucion in especie['evolves_to']) {
           await procesarEspecie(evolucion);
         }
       }
     }
 
-    final especieInicial = datosCadenaEvolucion["chain"];
+    final especieInicial = datosCadenaEvolucion['chain'];
     await procesarEspecie(especieInicial);
 
     return cadenaEvolucion;
   }
-
 
   static Future<String> fetchMoveDescription(String url) async {
     final response = await http.get(Uri.parse(url));
@@ -268,7 +298,7 @@ class ApiService {
 
       // Find the first flavor text entry with language "en"
       final englishFlavorTextEntry = flavorTextEntries.firstWhere(
-            (entry) => entry['language']['name'] == 'en',
+        (entry) => entry['language']['name'] == 'en',
         orElse: () => null,
       );
 
@@ -281,7 +311,6 @@ class ApiService {
     return 'No Description';
   }
 
-
   static Future<List<Move>> fetchMovesByPokemonId(int pokemonId) async {
     final response = await http.get(Uri.parse('https://pokeapi.co/api/v2/pokemon/$pokemonId/'));
 
@@ -289,7 +318,7 @@ class ApiService {
       final Map<String, dynamic> pokemonData = json.decode(response.body);
       final List<dynamic> movesData = pokemonData['moves'];
 
-      List<Move> moves = movesData.map((move) => Move.fromJson(move)).toList();
+      final List<Move> moves = movesData.map((move) => Move.fromJson(move)).toList();
       return moves;
     } else {
       throw Exception('Failed to load moves');
@@ -304,13 +333,15 @@ class ApiService {
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = jsonDecode(response.body);
         final PokemonList pokemonList = PokemonList.fromJson(data);
-        final List<PokemonDetail> newPokemonDetails = await ApiService.fetchPokemonDetailsForList(pokemonList.results);
-        final List<PokemonGallery> newPokemonGalleries = await ApiService.fetchPokemonGalleriesForList(pokemonList.results);
+        final List<PokemonDetail> newPokemonDetails = await ApiService.fetchPokemonDetailsForList(
+          pokemonList.results,
+        );
+        final List<PokemonGallery> newPokemonGalleries =
+            await ApiService.fetchPokemonGalleriesForList(pokemonList.results);
 
         await PokemonDB.insertPokemonList(pokemonList);
         await PokemonDB.insertPokemonDetails(newPokemonDetails);
         await PokemonDB.insertPokemonGalleries(newPokemonGalleries);
-
       } else {
         print('Failed to fetch sample data. Status code: ${response.statusCode}');
       }
@@ -318,6 +349,4 @@ class ApiService {
       print('Error during sample data fetch: $e');
     }
   }
-
-
 }

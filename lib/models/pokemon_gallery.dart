@@ -1,10 +1,7 @@
-import 'package:temp/models/pokemonType.dart';
+import 'package:pokedex/models/pokemonType.dart';
 
 class PokemonGallery {
-  final int id;
-  final String name;
-  final List<Type> types;
-  final List<String?> sprites; // Lista de URL de imagenes
+  // Lista de URL de imagenes
 
   PokemonGallery({
     required this.id,
@@ -40,5 +37,8 @@ class PokemonGallery {
       sprites: spriteUrls,
     );
   }
+  final int id;
+  final String name;
+  final List<Type> types;
+  final List<String?> sprites;
 }
-

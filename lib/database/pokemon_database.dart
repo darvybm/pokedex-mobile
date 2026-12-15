@@ -1,47 +1,42 @@
 import 'dart:convert';
+
+import 'package:pokedex/database/db_provider.dart';
+import 'package:pokedex/models/pokemon.dart';
+import 'package:pokedex/models/pokemonAbility.dart';
+import 'package:pokedex/models/pokemonStat.dart';
+import 'package:pokedex/models/pokemonType.dart';
+import 'package:pokedex/models/pokemon_detail.dart';
+import 'package:pokedex/models/pokemon_gallery.dart';
+import 'package:pokedex/models/pokemon_list.dart';
+import 'package:pokedex/services/api_service.dart';
 import 'package:sqflite/sqflite.dart';
-import 'package:temp/database/db_provider.dart';
-import 'package:temp/models/pokemon.dart';
-import 'package:temp/models/pokemon_gallery.dart';
-import 'package:temp/models/pokemon_list.dart';
-import 'package:temp/models/pokemon_detail.dart';
-import 'package:temp/models/pokemonStat.dart';
-import 'package:temp/models/pokemonType.dart';
-import 'package:temp/models/pokemonAbility.dart';
-import 'package:temp/services/api_service.dart';
 
-
-class PokemonDB{
+class PokemonDB {
   /// *************   OPERACIONES DE INSERCION   ************* ///
   // Para insertar Lista de Pokemons
   static Future<void> insertPokemonList(PokemonList pokemonList) async {
     final db = await DBProvider.db.database;
     for (var pokemon in pokemonList.results) {
-      await db.insert(
-          'Pokemon', pokemon.toJson(),
-          conflictAlgorithm: ConflictAlgorithm.ignore);
+      await db.insert('Pokemon', pokemon.toJson(), conflictAlgorithm: ConflictAlgorithm.ignore);
     }
   }
 
   // Para insertar UN Detalle de Pokemon
   static Future<void> insertPokemonDetail(PokemonDetail pokemonDetail) async {
     final db = await DBProvider.db.database;
-    await db.insert(
-        'PokemonDetail',
-        {
-          'id': pokemonDetail.id,
-          'name': pokemonDetail.name,
-          'weight': pokemonDetail.weight,
-          'height': pokemonDetail.height,
-          'is_default': pokemonDetail.isDefault ? 1 : 0,
-          'species_name': pokemonDetail.speciesName,
-          'official_front_default_img': pokemonDetail.officialFrontDefaultImg,
-          'official_front_shiny_img': pokemonDetail.officialFrontShinyImg,
-          'types': jsonEncode(pokemonDetail.types),
-          'stats': jsonEncode(pokemonDetail.stats),
-          'abilities': jsonEncode(pokemonDetail.abilities),
-        },
-        conflictAlgorithm: ConflictAlgorithm.ignore);
+    await db.insert('PokemonDetail', {
+      'id': pokemonDetail.id,
+      'name': pokemonDetail.name,
+      'weight': pokemonDetail.weight,
+      'height': pokemonDetail.height,
+      'is_default': pokemonDetail.isDefault ? 1 : 0,
+      'species_name': pokemonDetail.speciesName,
+      'official_front_default_img': pokemonDetail.officialFrontDefaultImg,
+      'official_front_shiny_img': pokemonDetail.officialFrontShinyImg,
+      'types': jsonEncode(pokemonDetail.types),
+      'stats': jsonEncode(pokemonDetail.stats),
+      'abilities': jsonEncode(pokemonDetail.abilities),
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
   }
 
   // Para insertar una lista de Detalles de Pokemon
@@ -50,23 +45,19 @@ class PokemonDB{
     final batch = db.batch();
 
     for (var detail in pokemonDetails) {
-      batch.insert(
-        'PokemonDetail',
-        {
-          'id': detail.id,
-          'name': detail.name,
-          'weight': detail.weight,
-          'height': detail.height,
-          'is_default': detail.isDefault ? 1 : 0,
-          'species_name': detail.speciesName,
-          'official_front_default_img': detail.officialFrontDefaultImg,
-          'official_front_shiny_img': detail.officialFrontShinyImg,
-          'types': jsonEncode(detail.types),
-          'stats': jsonEncode(detail.stats),
-          'abilities': jsonEncode(detail.abilities),
-        },
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
+      batch.insert('PokemonDetail', {
+        'id': detail.id,
+        'name': detail.name,
+        'weight': detail.weight,
+        'height': detail.height,
+        'is_default': detail.isDefault ? 1 : 0,
+        'species_name': detail.speciesName,
+        'official_front_default_img': detail.officialFrontDefaultImg,
+        'official_front_shiny_img': detail.officialFrontShinyImg,
+        'types': jsonEncode(detail.types),
+        'stats': jsonEncode(detail.stats),
+        'abilities': jsonEncode(detail.abilities),
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
     }
 
     await batch.commit();
@@ -78,16 +69,12 @@ class PokemonDB{
     final batch = db.batch();
 
     for (var gallery in pokemonGalleries) {
-      batch.insert(
-        'PokemonGallery',
-        {
-          'id': gallery.id,
-          'name': gallery.name,
-          'types': jsonEncode(gallery.types),
-          'sprites': jsonEncode(gallery.sprites)
-        },
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
+      batch.insert('PokemonGallery', {
+        'id': gallery.id,
+        'name': gallery.name,
+        'types': jsonEncode(gallery.types),
+        'sprites': jsonEncode(gallery.sprites),
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
     }
 
     await batch.commit();
@@ -96,13 +83,9 @@ class PokemonDB{
   // Para insertar pokemon favorito
   static Future<void> insertFavoritePokemon(int pokemonId) async {
     final db = await DBProvider.db.database;
-    await db.insert(
-      'FavoritePokemonDetail',
-      {
-        'pokemon_detail_id': pokemonId,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('FavoritePokemonDetail', {
+      'pokemon_detail_id': pokemonId,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   // Para insertar un nuevo pokemon del día (Solo utilizado la primera vez)
@@ -117,14 +100,12 @@ class PokemonDB{
 
   // Para actualizar el pokemon del día ya existente por el nuevo
   static Future<void> updateDailyPokemon(int pokemonId, String lastFetchedDate) async {
-    final db =  await DBProvider.db.database;
-    await db.update(
-      'DailyPokemon',
-      {'pokemon_id': pokemonId, 'last_fetched_date': lastFetchedDate},
-      where: 'id = 1',
-    );
+    final db = await DBProvider.db.database;
+    await db.update('DailyPokemon', {
+      'pokemon_id': pokemonId,
+      'last_fetched_date': lastFetchedDate,
+    }, where: 'id = 1');
   }
-
 
   /// *************   OPERACIONES DE SELECCION   ************* ///
   // Para obtener todos los Pokemon contenidos dentro de PokemonList
@@ -133,11 +114,7 @@ class PokemonDB{
     final List<Map<String, dynamic>> maps = await db.query('Pokemon');
 
     return List.generate(maps.length, (i) {
-      return Pokemon(
-        id: maps[i]['id'],
-        name: maps[i]['name'],
-        url: maps[i]['url'],
-      );
+      return Pokemon(id: maps[i]['id'], name: maps[i]['name'], url: maps[i]['url']);
     });
   }
 
@@ -156,12 +133,8 @@ class PokemonDB{
         speciesName: maps[i]['species_name'],
         officialFrontDefaultImg: maps[i]['official_front_default_img'],
         officialFrontShinyImg: maps[i]['official_front_shiny_img'],
-        types: (jsonDecode(maps[0]['types']) as List)
-            .map((type) => Type.fromJson(type))
-            .toList(),
-        stats: (jsonDecode(maps[0]['stats']) as List)
-            .map((stat) => Stat.fromJson(stat))
-            .toList(),
+        types: (jsonDecode(maps[0]['types']) as List).map((type) => Type.fromJson(type)).toList(),
+        stats: (jsonDecode(maps[0]['stats']) as List).map((stat) => Stat.fromJson(stat)).toList(),
         abilities: (jsonDecode(maps[0]['abilities']) as List)
             .map((ability) => Ability.fromJson(ability))
             .toList(),
@@ -179,9 +152,7 @@ class PokemonDB{
       return PokemonGallery(
         id: maps[i]['id'],
         name: maps[i]['name'],
-        types: (jsonDecode(maps[0]['types']) as List)
-            .map((type) => Type.fromJson(type))
-            .toList(),
+        types: (jsonDecode(maps[0]['types']) as List).map((type) => Type.fromJson(type)).toList(),
         sprites: (jsonDecode(maps[i]['sprites']) as List).cast<String?>(),
       );
     });
@@ -206,12 +177,8 @@ class PokemonDB{
         speciesName: maps[0]['species_name'],
         officialFrontDefaultImg: maps[0]['official_front_default_img'],
         officialFrontShinyImg: maps[0]['official_front_shiny_img'],
-        types: (jsonDecode(maps[0]['types']) as List)
-            .map((type) => Type.fromJson(type))
-            .toList(),
-        stats: (jsonDecode(maps[0]['stats']) as List)
-            .map((stat) => Stat.fromJson(stat))
-            .toList(),
+        types: (jsonDecode(maps[0]['types']) as List).map((type) => Type.fromJson(type)).toList(),
+        stats: (jsonDecode(maps[0]['stats']) as List).map((stat) => Stat.fromJson(stat)).toList(),
         abilities: (jsonDecode(maps[0]['abilities']) as List)
             .map((ability) => Ability.fromJson(ability))
             .toList(),
@@ -235,9 +202,7 @@ class PokemonDB{
       return PokemonGallery(
         id: maps[0]['id'],
         name: maps[0]['name'],
-        types: (jsonDecode(maps[0]['types']) as List)
-            .map((type) => Type.fromJson(type))
-            .toList(),
+        types: (jsonDecode(maps[0]['types']) as List).map((type) => Type.fromJson(type)).toList(),
         sprites: (jsonDecode(maps[0]['sprites']) as List).cast<String?>(),
       );
     } else {
@@ -271,8 +236,11 @@ class PokemonDB{
   // Para obtener el pokemon del dia actual
   static Future<Map<String, dynamic>?> getLastDailyPokemon() async {
     final db = await DBProvider.db.database;
-    final List<Map<String, dynamic>> result =
-    await db.query('DailyPokemon', orderBy: 'id DESC', limit: 1);
+    final List<Map<String, dynamic>> result = await db.query(
+      'DailyPokemon',
+      orderBy: 'id DESC',
+      limit: 1,
+    );
 
     if (result.isNotEmpty) {
       final pokemonId = result.first['pokemon_id'];
@@ -281,10 +249,7 @@ class PokemonDB{
       // Fetch the PokemonDetail separately using the ID
       final pokemonDetail = await ApiService.fetchPokemonDetailById(pokemonId);
 
-      return {
-        'pokemon': pokemonDetail,
-        'last_fetched_date': lastFetchedDate,
-      };
+      return {'pokemon': pokemonDetail, 'last_fetched_date': lastFetchedDate};
     }
     return null;
   }
@@ -319,7 +284,6 @@ class PokemonDB{
     );
   }
 
-
   /// *************   OPERACIONES AUXILIARES   ************* ///
   // Para revisar si un Pokemon específico está marcado como favorito
   static Future<bool> isPokemonFavorite(int pokemonId) async {
@@ -338,7 +302,7 @@ class PokemonDB{
 
     // En caso que se haya buscado por nombre
     if (int.tryParse(searchText) == null) {
-      List<Map<String, dynamic>> maps = await db.query(
+      final List<Map<String, dynamic>> maps = await db.query(
         'PokemonDetail',
         where: 'name LIKE ?',
         whereArgs: ['%$searchText%'],
@@ -354,12 +318,8 @@ class PokemonDB{
           speciesName: maps[i]['species_name'],
           officialFrontDefaultImg: maps[i]['official_front_default_img'],
           officialFrontShinyImg: maps[i]['official_front_shiny_img'],
-          types: (jsonDecode(maps[0]['types']) as List)
-              .map((type) => Type.fromJson(type))
-              .toList(),
-          stats: (jsonDecode(maps[0]['stats']) as List)
-              .map((stat) => Stat.fromJson(stat))
-              .toList(),
+          types: (jsonDecode(maps[0]['types']) as List).map((type) => Type.fromJson(type)).toList(),
+          stats: (jsonDecode(maps[0]['stats']) as List).map((stat) => Stat.fromJson(stat)).toList(),
           abilities: (jsonDecode(maps[0]['abilities']) as List)
               .map((ability) => Ability.fromJson(ability))
               .toList(),
@@ -384,7 +344,7 @@ class PokemonDB{
 
     // En caso que se haya buscado por nombre
     if (int.tryParse(searchText) == null) {
-      List<Map<String, dynamic>> maps = await db.query(
+      final List<Map<String, dynamic>> maps = await db.query(
         'PokemonGallery',
         where: 'name LIKE ?',
         whereArgs: ['%$searchText%'],
@@ -394,9 +354,7 @@ class PokemonDB{
         return PokemonGallery(
           id: maps[i]['id'],
           name: maps[i]['name'],
-          types: (jsonDecode(maps[0]['types']) as List)
-              .map((type) => Type.fromJson(type))
-              .toList(),
+          types: (jsonDecode(maps[0]['types']) as List).map((type) => Type.fromJson(type)).toList(),
           sprites: (jsonDecode(maps[i]['sprites']) as List).cast<String?>(),
         );
       });
@@ -418,12 +376,15 @@ class PokemonDB{
 
     // En caso que se haya buscado por nombre
     if (int.tryParse(searchText) == null) {
-      List<Map<String, dynamic>> maps = await db.rawQuery('''
+      final List<Map<String, dynamic>> maps = await db.rawQuery(
+        '''
       SELECT PokemonDetail.*
       FROM PokemonDetail
       JOIN FavoritePokemonDetail ON PokemonDetail.id = FavoritePokemonDetail.pokemon_detail_id
       WHERE PokemonDetail.name LIKE ?
-    ''', ['%$searchText%']);
+    ''',
+        ['%$searchText%'],
+      );
 
       return List.generate(maps.length, (i) {
         return PokemonDetail(
@@ -435,12 +396,8 @@ class PokemonDB{
           speciesName: maps[i]['species_name'],
           officialFrontDefaultImg: maps[i]['official_front_default_img'],
           officialFrontShinyImg: maps[i]['official_front_shiny_img'],
-          types: (jsonDecode(maps[0]['types']) as List)
-              .map((type) => Type.fromJson(type))
-              .toList(),
-          stats: (jsonDecode(maps[0]['stats']) as List)
-              .map((stat) => Stat.fromJson(stat))
-              .toList(),
+          types: (jsonDecode(maps[0]['types']) as List).map((type) => Type.fromJson(type)).toList(),
+          stats: (jsonDecode(maps[0]['stats']) as List).map((stat) => Stat.fromJson(stat)).toList(),
           abilities: (jsonDecode(maps[0]['abilities']) as List)
               .map((ability) => Ability.fromJson(ability))
               .toList(),
@@ -451,14 +408,14 @@ class PokemonDB{
 
     // En caso que se haya buscado por ID
     final int id = int.parse(searchText);
-    List<Map<String, dynamic>> favoritePokemonMaps = await db.query(
+    final List<Map<String, dynamic>> favoritePokemonMaps = await db.query(
       'FavoritePokemonDetail',
       where: 'pokemon_detail_id = ?',
       whereArgs: [id],
     );
 
     if (favoritePokemonMaps.isNotEmpty) {
-      int pokemonDetailId = favoritePokemonMaps[0]['pokemon_detail_id'];
+      final int pokemonDetailId = favoritePokemonMaps[0]['pokemon_detail_id'];
       final PokemonDetail? pokemonDetail = await getPokemonDetailById(pokemonDetailId);
 
       if (pokemonDetail != null) {
@@ -475,5 +432,4 @@ class PokemonDB{
 
     return count == 0;
   }
-
 }

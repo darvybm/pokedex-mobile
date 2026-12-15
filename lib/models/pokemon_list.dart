@@ -1,20 +1,10 @@
-import 'package:temp/models/pokemon.dart';
+import 'package:pokedex/models/pokemon.dart';
 
 class PokemonList {
-  final int count;
-  final String? next;
-  final String? previous;
-  final List<Pokemon> results;
-
-  PokemonList({
-    required this.count,
-    this.next,
-    this.previous,
-    required this.results,
-  });
+  PokemonList({required this.count, this.next, this.previous, required this.results});
 
   factory PokemonList.fromJson(Map<String, dynamic> json) {
-    List<Pokemon> results = (json['results'] as List)
+    final List<Pokemon> results = (json['results'] as List)
         .map((result) => Pokemon.fromJson(result))
         .toList();
 
@@ -25,4 +15,8 @@ class PokemonList {
       results: results,
     );
   }
+  final int count;
+  final String? next;
+  final String? previous;
+  final List<Pokemon> results;
 }

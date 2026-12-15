@@ -4,10 +4,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DBProvider {
+  DBProvider._();
   static Database? _database;
   static final DBProvider db = DBProvider._();
-
-  DBProvider._();
 
   Future<Database> get database async {
     // If database exists, return database
@@ -20,16 +19,19 @@ class DBProvider {
   }
 
   // Create the database and the Pokemon table
-  initDB() async {
-    Directory documentsDirectory = await getApplicationDocumentsDirectory();
+  Future<Database> initDB() async {
+    final Directory documentsDirectory = await getApplicationDocumentsDirectory();
     final path = join(documentsDirectory.path, 'pokedex.db');
 
     // TESTING: Para eliminar base de datos:
     // return databaseFactory.deleteDatabase(path);
 
-    return await openDatabase(path, version: 1, onOpen: (db) {},
-        onCreate: (Database db, int version) async {
-          await db.execute('''
+    return await openDatabase(
+      path,
+      version: 1,
+      onOpen: (db) {},
+      onCreate: (Database db, int version) async {
+        await db.execute('''
             CREATE TABLE Pokemon(
               id INTEGER PRIMARY KEY,
               name TEXT,
@@ -37,7 +39,7 @@ class DBProvider {
             )
             ''');
 
-          await db.execute('''
+        await db.execute('''
             CREATE TABLE PokemonDetail(
               id INTEGER PRIMARY KEY,
               name TEXT,
@@ -53,7 +55,7 @@ class DBProvider {
             )
           '''); // Types, stats, abilites stored as JSON-encoded string
 
-          await db.execute('''
+        await db.execute('''
             CREATE TABLE FavoritePokemonDetail(
               id INTEGER PRIMARY KEY,
               pokemon_detail_id INTEGER,
@@ -61,7 +63,7 @@ class DBProvider {
             )
           ''');
 
-          await db.execute('''
+        await db.execute('''
             CREATE TABLE DailyPokemon(
               id INTEGER PRIMARY KEY,
               pokemon_id INTEGER,
@@ -69,7 +71,7 @@ class DBProvider {
             )
           ''');
 
-          await db.execute('''
+        await db.execute('''
             CREATE TABLE PokemonGallery(
               id INTEGER PRIMARY KEY,
               name TEXT,
@@ -77,6 +79,7 @@ class DBProvider {
               sprites TEXT
             )
           ''');
-        });
+      },
+    );
   }
 }

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:temp/models/pokemon_detail.dart';
-import 'package:temp/pages/favorite_page.dart';
-import 'package:temp/pages/gallery_page.dart';
-import 'package:temp/pages/home_page.dart';
-import 'package:temp/pages/pokedex_page.dart';
-import 'package:temp/pages/pokemon_detail_page.dart';
-import 'package:temp/database/db_provider.dart';
-import 'package:temp/pages/pokemon_gallery_detail_page.dart';
+import 'package:pokedex/database/db_provider.dart';
+import 'package:pokedex/models/pokemon_detail.dart';
+import 'package:pokedex/pages/favorite_page.dart';
+import 'package:pokedex/pages/gallery_page.dart';
+import 'package:pokedex/pages/home_page.dart';
+import 'package:pokedex/pages/pokedex_page.dart';
+import 'package:pokedex/pages/pokemon_detail_page.dart';
+import 'package:pokedex/pages/pokemon_gallery_detail_page.dart';
 
 import 'models/pokemon_gallery.dart';
 
@@ -17,11 +17,11 @@ void main() async {
   // Inicializando Base de Datos
   await DBProvider.db.initDB();
 
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  MyApp({super.key});
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -33,8 +33,8 @@ class MyApp extends StatelessWidget {
       routes: {
         '/': (context) => const HomePage(),
         '/pokedex': (context) => const PokedexPage(),
-        '/gallery': (context) => GalleryPage(),
-        '/favorite': (context) => const FavoritePage()
+        '/gallery': (context) => const GalleryPage(),
+        '/favorite': (context) => const FavoritePage(),
       },
       onGenerateRoute: (settings) {
         if (settings.name == '/pokemonDetail') {

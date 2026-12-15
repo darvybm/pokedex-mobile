@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:temp/utils/colors.dart';
-import 'package:temp/utils/screen_sizes.dart';
+import 'package:pokedex/utils/colors.dart';
+import 'package:pokedex/utils/screen_sizes.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const CustomAppBar({super.key, required this.title});
   final String title;
-
-  const CustomAppBar({required this.title});
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight + 15);
@@ -29,9 +28,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         title: Row(
           children: [
             Padding(
-              padding: EdgeInsets.only(
-                  left: ScreenUtil.screenWidth(context) * 0.02
-              ),
+              padding: EdgeInsets.only(left: ScreenUtil.screenWidth(context) * 0.02),
               child: SvgPicture.asset(
                 'assets/images/icons/pokeballcon.svg',
                 colorFilter: const ColorFilter.mode(MyColors.greyDark, BlendMode.srcIn),
@@ -52,7 +49,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         actions: [
           if (ModalRoute.of(context)?.settings.name != '/') // Check if not on the home page
             IconButton(
-              icon: Icon(Icons.home, color: MyColors.greyDark),
+              icon: const Icon(Icons.home, color: MyColors.greyDark),
               onPressed: () {
                 // Navigate to the home screen
                 Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);

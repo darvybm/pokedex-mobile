@@ -2,14 +2,14 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:temp/models/pokemon_detail.dart';
-import 'package:temp/models/pokemon_list.dart';
-import 'package:temp/utils/colors.dart';
-import 'package:temp/utils/screen_sizes.dart';
-import 'package:temp/widgets/appbar_widget.dart';
-import 'package:temp/widgets/pokemon_card.dart';
-import 'package:temp/services/api_service.dart';
-import 'package:temp/database/pokemon_database.dart';
+import 'package:pokedex/database/pokemon_database.dart';
+import 'package:pokedex/models/pokemon_detail.dart';
+import 'package:pokedex/models/pokemon_list.dart';
+import 'package:pokedex/services/api_service.dart';
+import 'package:pokedex/utils/colors.dart';
+import 'package:pokedex/utils/screen_sizes.dart';
+import 'package:pokedex/widgets/appbar_widget.dart';
+import 'package:pokedex/widgets/pokemon_card.dart';
 
 class PokedexPage extends StatefulWidget {
   const PokedexPage({super.key});
@@ -28,7 +28,7 @@ class _PokedexPageState extends State<PokedexPage> {
   @override
   void initState() {
     super.initState();
-    _pokemonList = PokemonList(count: 0, next: "", previous: "", results: []);
+    _pokemonList = PokemonList(count: 0, next: '', previous: '', results: []);
     _searchController = TextEditingController();
     _scrollController.addListener(_scrollListener);
     ApiService.fetchData(updateState);
@@ -51,6 +51,7 @@ class _PokedexPageState extends State<PokedexPage> {
       _isLoading = false;
     });
   }
+
   void updateSearchState(List<PokemonDetail> newPokemonDetails) {
     setState(() {
       _pokemonDetailList.clear();
@@ -85,9 +86,7 @@ class _PokedexPageState extends State<PokedexPage> {
         print(e);
       }
     } else {
-      setState(() {
-        _pokemonDetailList.clear();
-      });
+      setState(_pokemonDetailList.clear);
       ApiService.fetchData(updateState);
     }
   }
@@ -111,10 +110,10 @@ class _PokedexPageState extends State<PokedexPage> {
           _isLoading = false;
         });
       }
-    }else{
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('¡Has llegado al final de tu Pokedex!')),
-      );
+    } else {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('¡Has llegado al final de tu Pokedex!')));
     }
   }
 
@@ -137,7 +136,7 @@ class _PokedexPageState extends State<PokedexPage> {
             right: -ScreenUtil.screenWidth(context) * 0.3,
             child: SvgPicture.asset(
               'assets/images/icons/pokeballcon.svg',
-              colorFilter: ColorFilter.mode(Colors.black.withOpacity(0.05), BlendMode.srcIn),
+              colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.05), BlendMode.srcIn),
               width: ScreenUtil.diagonal(context) * 0.5,
             ),
           ),
@@ -155,108 +154,104 @@ class _PokedexPageState extends State<PokedexPage> {
                   // Widget de Cartas de Pokemones
                   Expanded(
                     child: _pokemonDetailList.isEmpty
-                    ? _searchController.text.isEmpty
-                      // En caso de que la lista esté cargando por primera vez
-                      ? const Center(child: LoadingAnimation(),)
-                      // En caso de que la busqueda no encuentre Pokemon
-                        : Center(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Image.asset(
-                              'assets/images/pokemons/psyduck.png',
-                              width: 250,
-                              height: 250,
-                            ),
-                            const Text(
-                              'Pokemon No Encontrado',
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            ElevatedButton(
-                              onPressed: () {
-                                setState(() {
-                                  _isLoading = true;
-                                });
-                                _searchController.clear();
-                                handleSearch();
-                              },
-                              style: ElevatedButton.styleFrom(
-                                foregroundColor: Colors.black,
-                                backgroundColor: Colors.transparent,
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.cloud_sync, size: 22),
-                                  Text(
-                                    ' Recargar',
-                                    style: TextStyle(
-                                      fontSize: 18,
+                        ? _searchController.text.isEmpty
+                              // En caso de que la lista esté cargando por primera vez
+                              ? const Center(child: LoadingAnimation())
+                              // En caso de que la busqueda no encuentre Pokemon
+                              : Center(
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Image.asset(
+                                          'assets/images/pokemons/psyduck.png',
+                                          width: 250,
+                                          height: 250,
+                                        ),
+                                        const Text(
+                                          'Pokemon No Encontrado',
+                                          style: TextStyle(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        ElevatedButton(
+                                          onPressed: () {
+                                            setState(() {
+                                              _isLoading = true;
+                                            });
+                                            _searchController.clear();
+                                            handleSearch();
+                                          },
+                                          style: ElevatedButton.styleFrom(
+                                            foregroundColor: Colors.black,
+                                            backgroundColor: Colors.transparent,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 16,
+                                            ),
+                                          ),
+                                          child: const Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(Icons.cloud_sync, size: 22),
+                                              Text(' Recargar', style: TextStyle(fontSize: 18)),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 150),
+                                      ],
                                     ),
                                   ),
-                                ],
-                              ),
+                                )
+                        // En caso de que la lista sí contenga Pokemones
+                        : GridView.builder(
+                            controller: _scrollController,
+                            shrinkWrap: true,
+                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
                             ),
-                            const SizedBox(height: 150),
-                          ],
-                        ),
-                      ),
-                    )
-                    // En caso de que la lista sí contenga Pokemones
-                    : GridView.builder(
-                      controller: _scrollController,
-                      shrinkWrap: true,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2),
-                      itemCount: _pokemonDetailList.length + 2,
-                      itemBuilder: (context, index) {
-                        if (index == _pokemonDetailList.length) {
-                          if (_isLoading) {
-                            return const Center(
-                              child: LoadingAnimation(),
-                            );
-                          } else {
-                            return Container(); //Placeholder para mantener dimensiones de pag
-                          }
-                        } else if (index == _pokemonDetailList.length + 1) {
-                          if (_isLoading) {
-                            return const Center(
-                              child: LoadingAnimation(),
-                            );
-                          } else {
-                            return Container(); //Placeholder para mantener dimensiones de pag
-                          }
-                        }
-                        final PokemonDetail pokemonDetail = _pokemonDetailList[index];
-                        return Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: ScreenUtil.diagonal(context) * 0.008,
-                            horizontal: ScreenUtil.diagonal(context) * 0.008,
-                          ),
-                          child: GestureDetector(
-                            onTap: () {
-                              Navigator.pushNamed(
-                                context,
-                                '/pokemonDetail',
-                                arguments: pokemonDetail, // Pasar el objeto PokemonDetail como argumento
+                            itemCount: _pokemonDetailList.length + 2,
+                            itemBuilder: (context, index) {
+                              if (index == _pokemonDetailList.length) {
+                                if (_isLoading) {
+                                  return const Center(child: LoadingAnimation());
+                                } else {
+                                  return Container(); //Placeholder para mantener dimensiones de pag
+                                }
+                              } else if (index == _pokemonDetailList.length + 1) {
+                                if (_isLoading) {
+                                  return const Center(child: LoadingAnimation());
+                                } else {
+                                  return Container(); //Placeholder para mantener dimensiones de pag
+                                }
+                              }
+                              final PokemonDetail pokemonDetail = _pokemonDetailList[index];
+                              return Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: ScreenUtil.diagonal(context) * 0.008,
+                                  horizontal: ScreenUtil.diagonal(context) * 0.008,
+                                ),
+                                child: GestureDetector(
+                                  onTap: () {
+                                    Navigator.pushNamed(
+                                      context,
+                                      '/pokemonDetail',
+                                      arguments:
+                                          pokemonDetail, // Pasar el objeto PokemonDetail como argumento
+                                    );
+                                  },
+                                  child: PokemonCard(index: index, pokemon: pokemonDetail),
+                                ),
                               );
                             },
-                            child: PokemonCard(index: index, pokemon: pokemonDetail),
                           ),
-                        );
-                      },
-                    )
-
-                  )
+                  ),
                 ],
               ),
-            )
-          )
+            ),
+          ),
         ],
       ),
     );
@@ -264,56 +259,44 @@ class _PokedexPageState extends State<PokedexPage> {
 
   Widget searchFieldWidget() {
     return Container(
-        decoration: BoxDecoration(
-            color: MyColors.greyLight,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.grey,
-                blurRadius: 6,
-                offset: Offset(0, 0),
-                spreadRadius: -20,
-              )
-            ]),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _searchController,
-                onChanged: (value) => _onSearchChanged(),
-                enabled: !_isLoading,
-                decoration: const InputDecoration(
-                  hintText: "Buscar por nombre o número",
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.all(16),
-                ),
+      decoration: BoxDecoration(
+        color: MyColors.greyLight,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [BoxShadow(color: Colors.grey, blurRadius: 6, spreadRadius: -20)],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => _onSearchChanged(),
+              enabled: !_isLoading,
+              decoration: const InputDecoration(
+                hintText: 'Buscar por nombre o número',
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.all(16),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.only(right: _searchController.text.isEmpty ? 20 : 10),
-              child: GestureDetector(
-                child: _searchController.text.isEmpty
-                    ? const Icon(
-                        Icons.search,
-                        color: MyColors.greyDark,
-                      )
-                    : IconButton(
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: MyColors.greyDark,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _isLoading = true;
-                          });
-                          _searchController.clear();
-                          handleSearch();
-                        },
-                      ),
-              ),
-            )
-          ],
-        )
+          ),
+          Padding(
+            padding: EdgeInsets.only(right: _searchController.text.isEmpty ? 20 : 10),
+            child: GestureDetector(
+              child: _searchController.text.isEmpty
+                  ? const Icon(Icons.search, color: MyColors.greyDark)
+                  : IconButton(
+                      icon: const Icon(Icons.close_rounded, color: MyColors.greyDark),
+                      onPressed: () {
+                        setState(() {
+                          _isLoading = true;
+                        });
+                        _searchController.clear();
+                        handleSearch();
+                      },
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -324,13 +307,16 @@ class LoadingAnimation extends StatefulWidget {
   State<LoadingAnimation> createState() => _LoadingAnimationState();
 }
 
-class _LoadingAnimationState extends State<LoadingAnimation> with SingleTickerProviderStateMixin{
+class _LoadingAnimationState extends State<LoadingAnimation> with SingleTickerProviderStateMixin {
   late AnimationController _pokeballRotationController;
 
   @override
   void initState() {
     super.initState();
-    _pokeballRotationController = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
+    _pokeballRotationController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
   }
 
   @override
@@ -361,4 +347,3 @@ class _LoadingAnimationState extends State<LoadingAnimation> with SingleTickerPr
     super.dispose();
   }
 }
-

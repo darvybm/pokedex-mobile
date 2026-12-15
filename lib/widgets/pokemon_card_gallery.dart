@@ -1,15 +1,15 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:temp/models/pokemon_detail.dart';
-import 'package:temp/utils/colors.dart';
-import 'package:temp/utils/screen_sizes.dart';
-import 'package:temp/utils/general_utils.dart';
+import 'package:pokedex/models/pokemon_detail.dart';
+import 'package:pokedex/utils/colors.dart';
+import 'package:pokedex/utils/general_utils.dart';
+import 'package:pokedex/utils/screen_sizes.dart';
 
 class PokemonCardGallery extends StatelessWidget {
+  const PokemonCardGallery({super.key, required this.index, required this.pokemon});
   final int index;
   final PokemonDetail pokemon;
-  const PokemonCardGallery({super.key, required this.index, required this.pokemon});
 
   @override
   Widget build(BuildContext context) {
@@ -22,18 +22,12 @@ class PokemonCardGallery extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              MyColors.getColorByType(pokemon.types[0].name).withOpacity(0.8),
-              MyColors.getColorByType(pokemon.types[0].name)[1000]!.withOpacity(0.8),
+              MyColors.getColorByType(pokemon.types[0].name).withValues(alpha: 0.8),
+              MyColors.getColorByType(pokemon.types[0].name)[1000]!.withValues(alpha: 0.8),
             ],
           ),
           borderRadius: BorderRadius.circular(20),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.grey,
-              offset: Offset(0, 10),
-              blurRadius: 10,
-            ),
-          ],
+          boxShadow: const [BoxShadow(color: Colors.grey, offset: Offset(0, 10), blurRadius: 10)],
         ),
         child: Stack(
           children: [
@@ -42,14 +36,17 @@ class PokemonCardGallery extends StatelessWidget {
               left: 0,
               child: SvgPicture.asset(
                 'assets/images/icons/pokeballcon.svg',
-                colorFilter: ColorFilter.mode(Colors.black.withOpacity(0.05), BlendMode.srcIn),
+                colorFilter: ColorFilter.mode(
+                  Colors.black.withValues(alpha: 0.05),
+                  BlendMode.srcIn,
+                ),
                 width: ScreenUtil.diagonal(context) * 0.1,
               ),
             ),
             Row(
               children: [
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
                     children: [
                       Padding(
@@ -57,25 +54,26 @@ class PokemonCardGallery extends StatelessWidget {
                         child: Text(
                           GeneralUtils.capitalizeFirstLetter(pokemon.name),
                           style: TextStyle(
-                              fontSize: ScreenUtil.diagonal(context) * 0.02,
-                              fontWeight: FontWeight.bold,
-                              color: MyColors.greyLight
+                            fontSize: ScreenUtil.diagonal(context) * 0.02,
+                            fontWeight: FontWeight.bold,
+                            color: MyColors.greyLight,
                           ),
                         ),
                       ),
                       if (pokemon.officialFrontDefaultImg != null)
-
                         Row(
                           children: [
                             CachedNetworkImage(
                               imageUrl: pokemon.officialFrontDefaultImg!,
                               width: ScreenUtil.diagonal(context) * 0.09,
-                              placeholder: (context, url) => SizedBox(height: ScreenUtil.diagonal(context) * 0.09),
+                              placeholder: (context, url) =>
+                                  SizedBox(height: ScreenUtil.diagonal(context) * 0.09),
                             ),
                             CachedNetworkImage(
                               imageUrl: pokemon.officialFrontShinyImg!,
                               width: ScreenUtil.diagonal(context) * 0.09,
-                              placeholder: (context, url) => SizedBox(height: ScreenUtil.diagonal(context) * 0.09),
+                              placeholder: (context, url) =>
+                                  SizedBox(height: ScreenUtil.diagonal(context) * 0.09),
                             ),
                           ],
                         )
@@ -92,13 +90,18 @@ class PokemonCardGallery extends StatelessWidget {
                 ),
                 const Spacer(),
                 Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: ScreenUtil.diagonal(context)!.toDouble() * 0.02 ?? 0,
-                    ),                  child: SvgPicture.asset(
-                      'assets/images/icons/galleryIcon.svg',
-                  width: ScreenUtil.diagonal(context) * 0.07,
-                  colorFilter: ColorFilter.mode(MyColors.greyLight.withOpacity(0.5), BlendMode.srcIn))
-                )
+                  padding: EdgeInsets.symmetric(
+                    horizontal: ScreenUtil.diagonal(context).toDouble() * 0.02 ?? 0,
+                  ),
+                  child: SvgPicture.asset(
+                    'assets/images/icons/galleryIcon.svg',
+                    width: ScreenUtil.diagonal(context) * 0.07,
+                    colorFilter: ColorFilter.mode(
+                      MyColors.greyLight.withValues(alpha: 0.5),
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
               ],
             ),
           ],
@@ -117,16 +120,20 @@ Widget typeWidget(BuildContext context, String type) {
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       color: MyColors.getColorByType(type),
-        boxShadow: [
-          BoxShadow(offset: Offset(1, 1), blurRadius: 2, color: Colors.black.withOpacity(0.3), spreadRadius: 1.5)
-        ]
+      boxShadow: [
+        BoxShadow(
+          offset: const Offset(1, 1),
+          blurRadius: 2,
+          color: Colors.black.withValues(alpha: 0.3),
+          spreadRadius: 1.5,
+        ),
+      ],
     ),
     child: Center(
       child: SvgPicture.asset(
         'assets/images/types/$type.svg',
-      width: ScreenUtil.diagonal(context) * 0.025, // Ancho del ícono dentro del círculo
+        width: ScreenUtil.diagonal(context) * 0.025, // Ancho del ícono dentro del círculo
       ),
     ),
   );
 }
-

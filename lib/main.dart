@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:temp/models/pokemon_detail.dart';
-import 'package:temp/pages/api_test_page.dart';
 import 'package:temp/pages/favorite_page.dart';
 import 'package:temp/pages/gallery_page.dart';
 import 'package:temp/pages/home_page.dart';
@@ -32,7 +31,6 @@ class MyApp extends StatelessWidget {
       title: 'Pokedex App',
       initialRoute: '/',
       routes: {
-        '/pruebaAPI': (context) => const ApiTestPage(),
         '/': (context) => const HomePage(),
         '/pokedex': (context) => const PokedexPage(),
         '/gallery': (context) => GalleryPage(),

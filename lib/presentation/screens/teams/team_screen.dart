@@ -9,6 +9,8 @@ import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/providers/team_providers.dart';
+import 'package:pokedex/presentation/screens/battle/battle_sets_screen.dart';
+import 'package:pokedex/presentation/screens/battle/battle_test_screen.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
 import 'package:pokedex/presentation/screens/teams/add_to_team_screen.dart';
 import 'package:pokedex/presentation/screens/teams/share_team_screen.dart';
@@ -16,6 +18,7 @@ import 'package:pokedex/presentation/screens/teams/team_editor_sheet.dart';
 import 'package:pokedex/presentation/screens/teams/team_widgets.dart';
 import 'package:pokedex/presentation/screens/teams/teams_list_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/ball_outline.dart';
 import 'package:pokedex/presentation/widgets/pokeball_loader.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
@@ -119,6 +122,7 @@ class _TeamViewState extends ConsumerState<_TeamView> {
           ),
           const SizedBox(height: 16),
           _MembersGrid(team: team, analysis: analysis.value),
+          if (team.memberIds.isNotEmpty) ...[const SizedBox(height: 16), _BattleCard(team: team)],
           const SizedBox(height: 16),
           if (team.memberIds.isEmpty)
             NoticeCard(message: l10n.teamEmptyMembers)
@@ -176,6 +180,129 @@ class _TeamViewState extends ConsumerState<_TeamView> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Battle
+// -----------------------------------------------------------------------------
+
+class _BattleCard extends StatelessWidget {
+  const _BattleCard({required this.team});
+
+  final Team team;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: PopColors.ink, borderRadius: BorderRadius.circular(28)),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -40,
+            top: -40,
+            child: BallOutline(size: 170, color: PopColors.white.withValues(alpha: 0.08)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.battleTitle,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: PopColors.white,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.battleCardSubtitle,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                    color: PopColors.white.withValues(alpha: 0.75),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _CardButton(
+                        label: l10n.battleTest,
+                        icon: Icons.bolt_rounded,
+                        primary: true,
+                        onPressed: () => BattleTestScreen.open(context, teamId: team.id),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _CardButton(
+                        label: l10n.battleSets,
+                        icon: Icons.tune_rounded,
+                        onPressed: () => BattleSetsScreen.open(context, teamId: team.id),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardButton extends StatelessWidget {
+  const _CardButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.primary = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = primary ? PopColors.ink : PopColors.white;
+    return Material(
+      color: primary ? PopColors.coral : PopColors.white.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(999),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: foreground),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: foreground),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

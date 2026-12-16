@@ -161,7 +161,8 @@ class _PokemonDetailScreenState extends ConsumerState<PokemonDetailScreen> {
   String _compactSubtitle(BuildContext context) {
     final l10n = context.l10n;
     final number = Formatters.pokedexNumber(widget.summary.id);
-    final moves = ref.watch(pokemonProvider(widget.summary.id)).value?.moves.length;
+    final pokemon = ref.watch(pokemonProvider(widget.summary.id)).value;
+    final moves = pokemon?.movesIn(pokemon.defaultMoveGame).length;
     final detail = switch (_tab) {
       1 => moves == null ? null : l10n.moveCount(moves),
       2 => l10n.tabEvolution,

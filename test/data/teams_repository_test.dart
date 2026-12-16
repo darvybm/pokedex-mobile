@@ -81,6 +81,7 @@ void main() {
           );
           await db.execute('CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
           await db.insert('favorite', {'pokemon_id': 25, 'added_at': 0});
+          await db.insert('metadata', {'key': 'catalog_synced_at', 'value': '2026-01-01'});
         },
       ),
     );
@@ -95,6 +96,9 @@ void main() {
     expect(await upgraded.db.query('favorite'), hasLength(1));
     expect(await upgraded.db.query('collection_entry'), isEmpty);
     expect(await upgraded.db.query('shiny_hunt'), isEmpty);
-    expect(await upgraded.db.getVersion(), 3);
+    expect(await upgraded.db.query('battle_set'), isEmpty);
+    // The catalog syncs again to pick up alternate forms.
+    expect(await upgraded.db.query('metadata', where: "key = 'catalog_synced_at'"), isEmpty);
+    expect(await upgraded.db.getVersion(), 5);
   });
 }

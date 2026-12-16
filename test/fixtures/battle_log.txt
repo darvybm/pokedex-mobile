@@ -1,0 +1,170 @@
+|gametype|singles
+|player|p1|p1||
+|player|p2|p2||
+|gen|9
+|tier|[Gen 9] Custom Game
+|clearpoke
+|poke|p1|Charizard, M|
+|poke|p1|Pikachu, F|
+|poke|p1|Snorlax, F|
+|poke|p2|Venusaur, M|
+|poke|p2|Gengar, F|
+|poke|p2|Garchomp, M|
+|teampreview
+|
+|teamsize|p1|3
+|teamsize|p2|3
+|start
+|split|p1
+|switch|p1a: M1|Charizard, M|298/298
+|switch|p1a: M1|Charizard, M|298/298
+|split|p2
+|switch|p2a: M1|Venusaur, M|364/364
+|switch|p2a: M1|Venusaur, M|364/364
+|turn|1
+|debug|ModifySpA handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Gastro Acid or Neutralizing Gas
+|debug|ModifySpA handler suppressed by Gastro Acid or Neutralizing Gas
+|debug|ModifySpA handler suppressed by Gastro Acid or Neutralizing Gas
+|debug|ModifyDamage handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyDamage handler suppressed by Embargo, Klutz or Magic Room
+|
+|move|p1a: M1|Hurricane|p2a: M1
+|-supereffective|p2a: M1
+|split|p2
+|-damage|p2a: M1|44/364
+|-damage|p2a: M1|44/364
+|move|p2a: M1|Sludge Bomb|p1a: M1
+|split|p1
+|-damage|p1a: M1|132/298
+|-damage|p1a: M1|132/298
+|
+|split|p2
+|-heal|p2a: M1|66/364|[from] item: Leftovers
+|-heal|p2a: M1|66/364|[from] item: Leftovers
+|upkeep
+|turn|2
+|debug|ModifySpA handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Gastro Acid or Neutralizing Gas
+|debug|ModifySpA handler suppressed by Gastro Acid or Neutralizing Gas
+|debug|ModifySpA handler suppressed by Gastro Acid or Neutralizing Gas
+|debug|ModifyDamage handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyDamage handler suppressed by Embargo, Klutz or Magic Room
+|
+|move|p1a: M1|Hurricane|p2a: M1
+|-supereffective|p2a: M1
+|split|p2
+|-damage|p2a: M1|0 fnt
+|-damage|p2a: M1|0 fnt
+|faint|p2a: M1
+|
+|upkeep
+|debug|ModifyDamage handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyDamage handler suppressed by Embargo, Klutz or Magic Room
+|
+|split|p2
+|switch|p2a: M2|Gengar, F|262/262
+|switch|p2a: M2|Gengar, F|262/262
+|turn|3
+|debug|ModifySpA handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifySpA handler suppressed by Gastro Acid or Neutralizing Gas
+|
+|move|p2a: M2|Sludge Wave|p1a: M1
+|split|p1
+|-damage|p1a: M1|0 fnt
+|-damage|p1a: M1|0 fnt
+|faint|p1a: M1
+|split|p2
+|-damage|p2a: M2|236/262|[from] item: Life Orb
+|-damage|p2a: M2|236/262|[from] item: Life Orb
+|
+|upkeep
+|debug|ModifySpA handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifyAtk handler suppressed by Embargo, Klutz or Magic Room
+|debug|ModifySpA handler suppressed by Gastro Acid or Neutralizing Gas
+|
+|split|p1
+|switch|p1a: M2|Pikachu, F|212/212
+|switch|p1a: M2|Pikachu, F|212/212
+|turn|4
+|debug|ModifySpA handler suppressed by Gastro Acid or Neutralizing Gas
+|
+|move|p2a: M2|Toxic Spikes|p1a: M2
+|-sidestart|p1: p1|move: Toxic Spikes
+|move|p1a: M2|Knock Off|p2a: M2
+|-supereffective|p2a: M2
+|split|p2
+|-damage|p2a: M2|0 fnt
+|-damage|p2a: M2|0 fnt
+|-enditem|p2a: M2|Life Orb|[from] move: Knock Off|[of] p1a: M2
+|faint|p2a: M2
+|
+|upkeep
+|
+|split|p2
+|switch|p2a: M3|Garchomp, M|358/358
+|switch|p2a: M3|Garchomp, M|358/358
+|turn|5
+|debug|ModifyAtk handler suppressed by Gastro Acid or Neutralizing Gas
+|debug|ModifyAtk handler suppressed by Gastro Acid or Neutralizing Gas
+|debug|ModifyAtk handler suppressed by Gastro Acid or Neutralizing Gas
+|
+|move|p2a: M3|Earthquake|p1a: M2
+|-supereffective|p1a: M2
+|split|p1
+|-damage|p1a: M2|0 fnt
+|-damage|p1a: M2|0 fnt
+|faint|p1a: M2
+|
+|upkeep
+|debug|ModifyAtk handler suppressed by Gastro Acid or Neutralizing Gas
+|debug|ModifyAtk handler suppressed by Gastro Acid or Neutralizing Gas
+|debug|ModifyAtk handler suppressed by Gastro Acid or Neutralizing Gas
+|
+|split|p1
+|switch|p1a: M3|Snorlax, F|524/524
+|switch|p1a: M3|Snorlax, F|524/524
+|-status|p1a: M3|psn
+|turn|6
+|
+|move|p2a: M3|Outrage|p1a: M3
+|split|p1
+|-damage|p1a: M3|305/524 psn
+|-damage|p1a: M3|305/524 psn
+|move|p1a: M3|Body Slam|p2a: M3
+|split|p2
+|-damage|p2a: M3|243/358
+|-damage|p2a: M3|243/358
+|split|p1
+|-damage|p1a: M3|240/524 psn|[from] ability: Rough Skin|[of] p2a: M3
+|-damage|p1a: M3|240/524 psn|[from] ability: Rough Skin|[of] p2a: M3
+|split|p1
+|-damage|p1a: M3|153/524 psn|[from] item: Rocky Helmet|[of] p2a: M3
+|-damage|p1a: M3|153/524 psn|[from] item: Rocky Helmet|[of] p2a: M3
+|
+|split|p1
+|-heal|p1a: M3|185/524 psn|[from] item: Leftovers
+|-heal|p1a: M3|185/524 psn|[from] item: Leftovers
+|split|p1
+|-damage|p1a: M3|120/524 psn|[from] psn
+|-damage|p1a: M3|120/524 psn|[from] psn
+|upkeep
+|turn|7
+|
+|move|p2a: M3|Outrage|p1a: M3|[from] lockedmove
+|split|p1
+|-damage|p1a: M3|0 fnt
+|-damage|p1a: M3|0 fnt
+|faint|p1a: M3
+|-start|p2a: M3|confusion|[fatigue]
+|
+|win|p2

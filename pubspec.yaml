@@ -24,6 +24,7 @@ dependencies:
   share_plus: ^13.3.1
   gal: ^3.0.2
   flutter_cache_manager: ^3.6.0
+  flutter_js: 0.8.7
 
 dev_dependencies:
   flutter_test:
@@ -39,6 +40,8 @@ flutter:
 
   assets:
     - assets/images/types/
+    - assets/battle/showdown.js
+    - assets/battle/LICENSE-pokemon-showdown.txt
 
   fonts:
     - family: PlusJakartaSans

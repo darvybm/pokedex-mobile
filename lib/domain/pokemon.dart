@@ -16,6 +16,7 @@ class Pokemon {
     required this.stats,
     required this.moves,
     required this.gallery,
+    this.moveGames = const [],
     this.baseExperience,
   });
 
@@ -28,14 +29,31 @@ class Pokemon {
   final List<PokemonAbility> abilities;
   final List<PokemonStat> stats;
 
-  /// Sorted: level-up moves by level, then machine, egg, tutor and other.
+  /// How it learns each move in every game (version group) with data.
+  /// Within a game: level-up moves by level, then machine, egg, tutor and
+  /// other.
   final List<PokemonMoveEntry> moves;
+
+  /// Version groups with move data, newest first, e.g. `scarlet-violet`.
+  final List<String> moveGames;
 
   /// Every artwork variant PokeAPI has for this Pokémon, in display order.
   final List<GalleryImage> gallery;
 
   /// Experience given for defeating it; `null` for some newer forms.
   final int? baseExperience;
+
+  /// The game to show moves for first: the newest one with level-up data.
+  String? get defaultMoveGame {
+    for (final game in moveGames) {
+      if (moves.any((m) => m.game == game && m.method == MoveLearnMethod.levelUp)) return game;
+    }
+    return moveGames.firstOrNull;
+  }
+
+  /// The moves it learns in [game].
+  List<PokemonMoveEntry> movesIn(String? game) =>
+      game == null ? moves : moves.where((m) => m.game == game).toList();
 
   double get heightMetres => heightDecimetres / 10;
 
@@ -94,18 +112,67 @@ class PokemonStat {
   final int effort;
 }
 
+/// Version groups (games) in release order, as PokeAPI names them. PokeAPI's
+/// own ids aren't chronological (Japan-only Red/Green came last).
+const moveGameReleaseOrder = [
+  'red-green-japan',
+  'red-blue',
+  'blue-japan',
+  'yellow',
+  'gold-silver',
+  'crystal',
+  'ruby-sapphire',
+  'emerald',
+  'colosseum',
+  'firered-leafgreen',
+  'xd',
+  'diamond-pearl',
+  'platinum',
+  'heartgold-soulsilver',
+  'black-white',
+  'black-2-white-2',
+  'x-y',
+  'omega-ruby-alpha-sapphire',
+  'sun-moon',
+  'ultra-sun-ultra-moon',
+  'lets-go-pikachu-lets-go-eevee',
+  'sword-shield',
+  'the-isle-of-armor',
+  'the-crown-tundra',
+  'brilliant-diamond-shining-pearl',
+  'legends-arceus',
+  'scarlet-violet',
+  'the-teal-mask',
+  'the-indigo-disk',
+  'legends-za',
+  'mega-dimension',
+  'champions',
+];
+
 /// Learn methods in display order.
 enum MoveLearnMethod { levelUp, machine, egg, tutor, other }
 
 @immutable
 class PokemonMoveEntry {
-  const PokemonMoveEntry({required this.name, required this.method, required this.level});
+  const PokemonMoveEntry({
+    required this.name,
+    required this.method,
+    required this.level,
+    this.game = '',
+  });
 
   final String name;
   final MoveLearnMethod method;
 
-  /// Level at which the move is learned; 0 when not learned by level-up.
+  /// Level at which the move is learned. For level-up moves, 0 means it is
+  /// learned on evolving; for other methods it is always 0.
   final int level;
+
+  /// Version group slug, e.g. `scarlet-violet`.
+  final String game;
+
+  /// Learned the moment it evolves (shown as "Evo." in the games).
+  bool get onEvolution => method == MoveLearnMethod.levelUp && level == 0;
 }
 
 /// Artwork families shown as filters in the gallery.

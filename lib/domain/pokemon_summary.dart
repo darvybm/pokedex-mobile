@@ -8,6 +8,10 @@ import 'package:pokedex/domain/sprites.dart';
 class PokemonSummary {
   const PokemonSummary({required this.id, required this.name, required this.types});
 
+  /// Ids from here on are alternate forms (megas, regional forms…), not
+  /// National Pokédex entries.
+  static const firstAlternateFormId = 10000;
+
   final int id;
 
   /// API slug, e.g. `mr-mime`. Use `displayName` from the presentation layer to show it.
@@ -17,6 +21,8 @@ class PokemonSummary {
   final List<PokemonType> types;
 
   String get artworkUrl => Sprites.officialArtwork(id);
+
+  bool get isAlternateForm => id >= firstAlternateFormId;
 
   @override
   bool operator ==(Object other) =>

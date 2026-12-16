@@ -38,6 +38,49 @@ extension LocalizationContext on BuildContext {
 }
 
 extension LocalizedLabels on AppLocalizations {
+  /// A nature by its English (battle engine) name.
+  String battleNatureName(String english) => switch (english) {
+    'Hardy' => natureHardy,
+    'Lonely' => natureLonely,
+    'Brave' => natureBrave,
+    'Adamant' => natureAdamant,
+    'Naughty' => natureNaughty,
+    'Bold' => natureBold,
+    'Docile' => natureDocile,
+    'Relaxed' => natureRelaxed,
+    'Impish' => natureImpish,
+    'Lax' => natureLax,
+    'Timid' => natureTimid,
+    'Hasty' => natureHasty,
+    'Serious' => natureSerious,
+    'Jolly' => natureJolly,
+    'Naive' => natureNaive,
+    'Modest' => natureModest,
+    'Mild' => natureMild,
+    'Quiet' => natureQuiet,
+    'Bashful' => natureBashful,
+    'Rash' => natureRash,
+    'Calm' => natureCalm,
+    'Gentle' => natureGentle,
+    'Sassy' => natureSassy,
+    'Careful' => natureCareful,
+    'Quirky' => natureQuirky,
+    _ => english,
+  };
+
+  /// A stat by its battle engine key (`atk`, `spe`, `accuracy`…).
+  String battleStatName(String key) => switch (key) {
+    'hp' => statHp,
+    'atk' => statAttack,
+    'def' => statDefense,
+    'spa' => statSpecialAttack,
+    'spd' => statSpecialDefense,
+    'spe' => statSpeed,
+    'accuracy' => battleStatAccuracy,
+    'evasion' => battleStatEvasion,
+    _ => key,
+  };
+
   String typeName(PokemonType type) => switch (type) {
     PokemonType.normal => typeNormal,
     PokemonType.fire => typeFire,
@@ -100,6 +143,7 @@ extension LocalizedLabels on AppLocalizations {
 
   /// How one move is learned, e.g. "Lv. 16" or "TM".
   String learnMethod(PokemonMoveEntry move) => switch (move.method) {
+    MoveLearnMethod.levelUp when move.onEvolution => learnOnEvolution,
     MoveLearnMethod.levelUp => learnLevel(move.level),
     _ => learnMethodName(move.method),
   };

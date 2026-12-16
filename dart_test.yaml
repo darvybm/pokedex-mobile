@@ -1,0 +1,4 @@
+tags:
+  # Plays battles on the real engine through Node (tool/showdown).
+  engine:
+    timeout: 30m

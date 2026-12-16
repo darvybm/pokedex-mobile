@@ -10,8 +10,17 @@ class CatalogDao {
 
   final Database _db;
 
+  /// Alternate forms (megas, regional forms…) are in the catalog so search
+  /// finds them, but lists, counts and the daily pick are about the National
+  /// Pokédex.
+  static const _speciesOnly = 'id < ${PokemonSummary.firstAlternateFormId}';
+
+  /// National Pokédex entries (alternate forms not counted).
   Future<int> count() async =>
-      Sqflite.firstIntValue(await _db.rawQuery('SELECT COUNT(*) FROM pokemon')) ?? 0;
+      Sqflite.firstIntValue(
+        await _db.rawQuery('SELECT COUNT(*) FROM pokemon WHERE $_speciesOnly'),
+      ) ??
+      0;
 
   /// Replaces the whole catalog in one transaction.
   Future<void> replaceAll(Iterable<PokemonSummary> entries) => _db.transaction((txn) async {
@@ -56,6 +65,8 @@ class CatalogDao {
     final args = <Object>[];
 
     final search = normalizeSearch(query.search);
+    // Forms show up when searching (or among favorites), not when browsing.
+    if (search.isEmpty && !query.favoritesOnly) where.add('p.$_speciesOnly');
     if (search.isNotEmpty) {
       if (int.tryParse(search) case final number?) {
         where.add("(p.id = ? OR p.name LIKE ? ESCAPE '\\')");
@@ -108,9 +119,9 @@ class CatalogDao {
     orderBy: 'id',
   )).map(_fromRow).toList();
 
-  /// The whole catalog in Pokédex order (about a thousand small rows).
+  /// The whole National Pokédex in order (about a thousand small rows).
   Future<List<PokemonSummary>> all() async =>
-      (await _db.query('pokemon', orderBy: 'id')).map(_fromRow).toList();
+      (await _db.query('pokemon', where: _speciesOnly, orderBy: 'id')).map(_fromRow).toList();
 
   Future<PokemonSummary?> byId(int id) async {
     final rows = await _db.query('pokemon', where: 'id = ?', whereArgs: [id], limit: 1);
@@ -125,9 +136,15 @@ class CatalogDao {
     return {for (final row in rows) row['id']! as int: _fromRow(row)};
   }
 
-  /// The entry at [index] (0-based) in Pokédex order.
+  /// The National Pokédex entry at [index] (0-based).
   Future<PokemonSummary?> atIndex(int index) async {
-    final rows = await _db.query('pokemon', orderBy: 'id', limit: 1, offset: index);
+    final rows = await _db.query(
+      'pokemon',
+      where: _speciesOnly,
+      orderBy: 'id',
+      limit: 1,
+      offset: index,
+    );
     return rows.isEmpty ? null : _fromRow(rows.first);
   }
 

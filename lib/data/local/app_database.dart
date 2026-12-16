@@ -4,18 +4,20 @@ import 'package:sqflite/sqflite.dart';
 /// Owns the SQLite connection and schema.
 ///
 /// Tables:
-/// - `pokemon`: the National Pokédex catalog (id, name, types), synced from PokeAPI.
+/// - `pokemon`: the National Pokédex catalog (id, name, types), synced from PokeAPI;
+///   since v5 it also holds alternate forms (ids from 10000), for search.
 /// - `favorite`: ids the user saved, with the time they were added.
 /// - `response_cache`: raw JSON responses keyed by API path, for offline reads.
 /// - `metadata`: small key/value settings such as the last catalog sync.
 /// - `team` and `team_member` (since v2): the user's teams and their slots.
 /// - `collection_entry` (since v3): Pokémon the user marked as seen or caught.
 /// - `shiny_hunt` (since v3): encounter counters for shiny hunts.
+/// - `battle_set` (since v4): the battle set of each team member, as JSON.
 class AppDatabase {
   AppDatabase._(this.db);
 
   static const fileName = 'pokedex.db';
-  static const _schemaVersion = 3;
+  static const _schemaVersion = 5;
 
   final Database db;
 
@@ -65,6 +67,7 @@ class AppDatabase {
         )''');
     _createTeamTables(batch);
     _createProgressTables(batch);
+    _createBattleTables(batch);
     await batch.commit(noResult: true);
   }
 
@@ -72,6 +75,9 @@ class AppDatabase {
     final batch = db.batch();
     if (from < 2) _createTeamTables(batch);
     if (from < 3) _createProgressTables(batch);
+    if (from < 4) _createBattleTables(batch);
+    // v5 adds alternate forms to the catalog: sync it again on next launch.
+    if (from < 5) batch.delete('metadata', where: 'key = ?', whereArgs: ['catalog_synced_at']);
     await batch.commit(noResult: true);
   }
 
@@ -107,6 +113,15 @@ class AppDatabase {
         started_at INTEGER NOT NULL,
         found_at INTEGER
       )''');
+
+  static void _createBattleTables(Batch batch) => batch.execute('''
+    CREATE TABLE battle_set (
+      team_id INTEGER NOT NULL REFERENCES team (id) ON DELETE CASCADE,
+      pokemon_id INTEGER NOT NULL,
+      data TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (team_id, pokemon_id)
+    )''');
 
   Future<void> close() => db.close();
 }

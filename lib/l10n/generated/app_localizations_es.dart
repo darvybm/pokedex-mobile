@@ -481,6 +481,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String get evoSpecial => 'Condición especial';
 
   @override
+  String get evoMega => 'Megaevolución';
+
+  @override
+  String get movesGame => 'Juego';
+
+  @override
+  String get learnOnEvolution => 'Al evolucionar';
+
+  @override
+  String get learnOnEvolutionShort => 'Evo.';
+
+  @override
+  String get setMegaStone => 'Megaevoluciona en combate · una por equipo';
+
+  @override
+  String get evoMegaSubtitle => 'Megaevoluciona en combate';
+
+  @override
+  String evoMegaHolding(String item) {
+    return 'Equipado con $item';
+  }
+
+  @override
+  String evoMegaKnowing(String move) {
+    return 'Sabiendo $move';
+  }
+
+  @override
   String get evoSpecialSubtitle => 'Consulta los detalles en el juego';
 
   @override
@@ -1631,4 +1659,295 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get typeFairy => 'Hada';
+
+  @override
+  String get battleTitle => 'Combate';
+
+  @override
+  String get battleCardSubtitle =>
+      'Ajusta cómo pelea cada miembro y prueba el equipo contra otro de los tuyos.';
+
+  @override
+  String get battleSets => 'Sets de combate';
+
+  @override
+  String get battleSetsSubtitle =>
+      'Movimientos, habilidad, objeto, naturaleza y EV de cada miembro';
+
+  @override
+  String get battleTest => 'Probar combate';
+
+  @override
+  String get battlePickOpponent => 'Elige el equipo rival';
+
+  @override
+  String get battleNoOpponents => 'Crea otro equipo con Pokémon para enfrentarlo.';
+
+  @override
+  String get battlePreparing => 'Preparando combate…';
+
+  @override
+  String battleVersus(String a, String b) {
+    return '$a vs. $b';
+  }
+
+  @override
+  String battleWinner(String team) {
+    return 'Gana $team';
+  }
+
+  @override
+  String get battleDrawResult => 'Empate';
+
+  @override
+  String battleTurns(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count turnos',
+      one: '1 turno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String battleRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Le quedan $count Pokémon',
+      one: 'Le queda 1 Pokémon',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get battleAgain => 'Otro combate';
+
+  @override
+  String get battleLogTitle => 'Qué pasó';
+
+  @override
+  String get battleFailed => 'No se pudo simular el combate. Inténtalo de nuevo.';
+
+  @override
+  String battleLogTurn(int turn) {
+    return 'Turno $turn';
+  }
+
+  @override
+  String battleLogSwitch(String team, String pokemon) {
+    return '$team saca a $pokemon';
+  }
+
+  @override
+  String battleLogMove(String pokemon, String move) {
+    return '$pokemon usó $move';
+  }
+
+  @override
+  String battleLogDamage(String pokemon, String percent) {
+    return '$pokemon perdió un $percent de sus PS';
+  }
+
+  @override
+  String battleLogHeal(String pokemon, String percent) {
+    return '$pokemon recuperó un $percent de sus PS';
+  }
+
+  @override
+  String get battleLogSuper => '¡Es muy eficaz!';
+
+  @override
+  String get battleLogResisted => 'No es muy eficaz…';
+
+  @override
+  String battleLogImmune(String pokemon) {
+    return 'No afecta a $pokemon…';
+  }
+
+  @override
+  String get battleLogCrit => '¡Un golpe crítico!';
+
+  @override
+  String battleLogMiss(String pokemon) {
+    return '¡$pokemon esquivó el ataque!';
+  }
+
+  @override
+  String battleLogFaint(String pokemon) {
+    return '¡$pokemon se debilitó!';
+  }
+
+  @override
+  String battleLogBurn(String pokemon) {
+    return '¡$pokemon se quemó!';
+  }
+
+  @override
+  String battleLogParalysis(String pokemon) {
+    return '¡$pokemon está paralizado!';
+  }
+
+  @override
+  String battleLogSleep(String pokemon) {
+    return '¡$pokemon se durmió!';
+  }
+
+  @override
+  String battleLogFreeze(String pokemon) {
+    return '¡$pokemon se congeló!';
+  }
+
+  @override
+  String battleLogPoison(String pokemon) {
+    return '¡$pokemon fue envenenado!';
+  }
+
+  @override
+  String battleLogToxic(String pokemon) {
+    return '¡$pokemon fue gravemente envenenado!';
+  }
+
+  @override
+  String battleLogStatUp(String pokemon, String stat) {
+    return '¡Subió $stat de $pokemon!';
+  }
+
+  @override
+  String battleLogStatDown(String pokemon, String stat) {
+    return '¡Bajó $stat de $pokemon!';
+  }
+
+  @override
+  String battleLogWin(String team) {
+    return '¡$team gana el combate!';
+  }
+
+  @override
+  String get battleLogDraw => 'El combate terminó en empate.';
+
+  @override
+  String get battleStatAccuracy => 'precisión';
+
+  @override
+  String get battleStatEvasion => 'evasión';
+
+  @override
+  String setEditorTitle(String pokemon) {
+    return 'Cómo pelea $pokemon';
+  }
+
+  @override
+  String get setSuggested => 'Set sugerido';
+
+  @override
+  String get setEdited => 'Set editado';
+
+  @override
+  String get setMoves => 'Movimientos';
+
+  @override
+  String get setAbility => 'Habilidad';
+
+  @override
+  String get setItem => 'Objeto';
+
+  @override
+  String get setNature => 'Naturaleza';
+
+  @override
+  String get setEvs => 'Puntos de esfuerzo (EV)';
+
+  @override
+  String setEvsLeft(int count) {
+    return 'Quedan $count de 510';
+  }
+
+  @override
+  String get setSave => 'Guardar set';
+
+  @override
+  String get setReset => 'Usar la sugerencia';
+
+  @override
+  String get setSaved => 'Set guardado';
+
+  @override
+  String get setNoItem => 'Sin objeto';
+
+  @override
+  String get setPickMove => 'Elige un movimiento';
+
+  @override
+  String get setSearchMoves => 'Busca un movimiento';
+
+  @override
+  String get setHidden => 'Habilidad oculta';
+
+  @override
+  String get setNeutralNature => 'No cambia estadísticas';
+
+  @override
+  String get setMoveRequired => 'Elige al menos un movimiento';
+
+  @override
+  String get setRemoveMove => 'Quitar movimiento';
+
+  @override
+  String get natureHardy => 'Fuerte';
+
+  @override
+  String get natureLonely => 'Huraña';
+
+  @override
+  String get natureNaughty => 'Pícara';
+
+  @override
+  String get natureBold => 'Osada';
+
+  @override
+  String get natureDocile => 'Dócil';
+
+  @override
+  String get natureRelaxed => 'Plácida';
+
+  @override
+  String get natureImpish => 'Agitada';
+
+  @override
+  String get natureLax => 'Floja';
+
+  @override
+  String get natureHasty => 'Activa';
+
+  @override
+  String get natureSerious => 'Seria';
+
+  @override
+  String get natureNaive => 'Ingenua';
+
+  @override
+  String get natureMild => 'Afable';
+
+  @override
+  String get natureBashful => 'Tímida';
+
+  @override
+  String get natureRash => 'Alocada';
+
+  @override
+  String get natureCalm => 'Serena';
+
+  @override
+  String get natureGentle => 'Amable';
+
+  @override
+  String get natureSassy => 'Grosera';
+
+  @override
+  String get natureCareful => 'Cauta';
+
+  @override
+  String get natureQuirky => 'Rara';
 }

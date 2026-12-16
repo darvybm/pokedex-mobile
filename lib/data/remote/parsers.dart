@@ -6,6 +6,7 @@ import 'package:pokedex/domain/encounters.dart';
 import 'package:pokedex/domain/evolution.dart';
 import 'package:pokedex/domain/game_item.dart';
 import 'package:pokedex/domain/pokemon.dart';
+import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
 import 'package:pokedex/domain/species.dart';
 import 'package:pokedex/domain/species_stats.dart';
@@ -17,31 +18,28 @@ import 'package:pokedex/domain/species_stats.dart';
 abstract final class PokeApiParsers {
   /// Pokémon ids at or above this value are alternate forms (megas,
   /// regional variants...) rather than National Pokédex entries.
-  static const firstAlternateFormId = 10000;
+  static const firstAlternateFormId = PokemonSummary.firstAlternateFormId;
 
-  /// `/pokemon?limit=N` -> `{id: name}` for National Pokédex entries only.
+  /// `/pokemon?limit=N` -> `{id: name}`, alternate forms included.
   static Map<int, String> catalogIndex(Json json) => _guard('catalog index', () {
-    final entries = <int, String>{};
-    for (final result in json.objects('results')) {
-      final id = idFromResourceUrl(result.string('url'));
-      if (id < firstAlternateFormId) entries[id] = result.string('name');
-    }
-    return entries;
+    return {
+      for (final result in json.objects('results'))
+        idFromResourceUrl(result.string('url')): result.string('name'),
+    };
   });
 
   /// `/type/{name}` -> `{pokemonId: slot}` for every Pokémon of that type.
   static Map<int, int> typeMembers(Json json) => _guard('type members', () {
-    final members = <int, int>{};
-    for (final entry in json.objects('pokemon')) {
-      final id = idFromResourceUrl(entry.object('pokemon').string('url'));
-      if (id < firstAlternateFormId) members[id] = entry.integer('slot');
-    }
-    return members;
+    return {
+      for (final entry in json.objects('pokemon'))
+        idFromResourceUrl(entry.object('pokemon').string('url')): entry.integer('slot'),
+    };
   });
 
   static Pokemon pokemon(Json json) => _guard('pokemon', () {
     final typeEntries = json.objects('types')
       ..sort((a, b) => a.integer('slot').compareTo(b.integer('slot')));
+    final (:moves, games: moveGames) = _moves(json.objects('moves'));
 
     return Pokemon(
       id: json.integer('id'),
@@ -68,7 +66,8 @@ abstract final class PokeApiParsers {
               effort: entry.integerOrNull('effort') ?? 0,
             ),
       ],
-      moves: _moves(json.objects('moves')),
+      moves: moves,
+      moveGames: moveGames,
       gallery: _gallery(json.object('sprites').objectOrNull('other')),
       baseExperience: json.integerOrNull('base_experience'),
     );
@@ -95,28 +94,45 @@ abstract final class PokeApiParsers {
     ];
   }
 
-  /// Uses each move's most recent version group, then sorts for display.
-  static List<PokemonMoveEntry> _moves(List<Json> entries) {
+  /// Every (move, game) pair, sorted for display, and the games with real
+  /// learn data, newest first. Games whose moves only use methods we can't
+  /// describe (Pokémon Champions' `train`) are left out.
+  static ({List<PokemonMoveEntry> moves, List<String> games}) _moves(List<Json> entries) {
     final moves = <PokemonMoveEntry>[];
+    final gameOrder = <String, int>{};
+    final described = <String>{};
     for (final entry in entries) {
-      final details = entry.objects('version_group_details');
-      if (details.isEmpty) continue;
-      final latest = details.reduce((a, b) => _versionGroupId(a) >= _versionGroupId(b) ? a : b);
-      moves.add(
-        PokemonMoveEntry(
-          name: entry.object('move').string('name'),
-          method: _learnMethod(latest.object('move_learn_method').string('name')),
-          level: latest.integer('level_learned_at'),
-        ),
-      );
+      final name = entry.object('move').string('name');
+      for (final detail in entry.objects('version_group_details')) {
+        final game = detail.object('version_group').string('name');
+        final method = _learnMethod(detail.object('move_learn_method').string('name'));
+        gameOrder[game] = _versionGroupId(detail);
+        if (method != MoveLearnMethod.other) described.add(game);
+        moves.add(
+          PokemonMoveEntry(
+            name: name,
+            method: method,
+            level: method == MoveLearnMethod.levelUp ? detail.integer('level_learned_at') : 0,
+            game: game,
+          ),
+        );
+      }
     }
-    moves.sort((a, b) {
-      final byMethod = a.method.index.compareTo(b.method.index);
-      if (byMethod != 0) return byMethod;
-      final byLevel = a.level.compareTo(b.level);
-      return byLevel != 0 ? byLevel : a.name.compareTo(b.name);
-    });
-    return moves;
+    int rank(String game) {
+      final index = moveGameReleaseOrder.indexOf(game);
+      return index >= 0 ? index : moveGameReleaseOrder.length + gameOrder[game]!;
+    }
+
+    final games = described.toList()..sort((a, b) => rank(b).compareTo(rank(a)));
+    moves
+      ..removeWhere((m) => !described.contains(m.game))
+      ..sort((a, b) {
+        final byMethod = a.method.index.compareTo(b.method.index);
+        if (byMethod != 0) return byMethod;
+        final byLevel = a.level.compareTo(b.level);
+        return byLevel != 0 ? byLevel : a.name.compareTo(b.name);
+      });
+    return (moves: moves, games: games);
   }
 
   static int _versionGroupId(Json detail) =>

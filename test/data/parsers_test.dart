@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/data/remote/parsers.dart';
+import 'package:pokedex/domain/pokemon.dart';
 
 Map<String, dynamic> _entry(String text, String language, String version) => {
   'flavor_text': text,
@@ -9,7 +10,52 @@ Map<String, dynamic> _entry(String text, String language, String version) => {
 
 Map<String, dynamic> _named(String name) => {'name': name, 'url': ''};
 
+Map<String, dynamic> _learned(String game, int gameId, String method, int level) => {
+  'version_group': {'name': game, 'url': 'https://pokeapi.co/api/v2/version-group/$gameId/'},
+  'move_learn_method': _named(method),
+  'level_learned_at': level,
+};
+
 void main() {
+  test('keeps moves per game, newest first, and skips games without learn data', () {
+    final pokemon = PokeApiParsers.pokemon({
+      'id': 254,
+      'name': 'sceptile',
+      'species': {'url': 'https://pokeapi.co/api/v2/pokemon-species/254/'},
+      'types': <dynamic>[],
+      'height': 17,
+      'weight': 522,
+      'abilities': <dynamic>[],
+      'stats': <dynamic>[],
+      'sprites': <String, dynamic>{},
+      'moves': [
+        {
+          'move': _named('leaf-blade'),
+          'version_group_details': [
+            _learned('ruby-sapphire', 5, 'level-up', 29),
+            _learned('scarlet-violet', 25, 'level-up', 0),
+            _learned('red-green-japan', 28, 'level-up', 99),
+            _learned('legends-za', 31, 'level-up', 38),
+            _learned('champions', 32, 'train', 0),
+          ],
+        },
+        {
+          'move': _named('earthquake'),
+          'version_group_details': [_learned('scarlet-violet', 25, 'machine', 0)],
+        },
+      ],
+    });
+
+    expect(pokemon.moveGames, ['legends-za', 'scarlet-violet', 'ruby-sapphire', 'red-green-japan']);
+    expect(pokemon.defaultMoveGame, 'legends-za');
+    final violet = pokemon.movesIn('scarlet-violet');
+    expect(violet.map((m) => (m.name, m.method, m.onEvolution)), [
+      ('leaf-blade', MoveLearnMethod.levelUp, true),
+      ('earthquake', MoveLearnMethod.machine, false),
+    ]);
+    expect(pokemon.movesIn('legends-za').single.level, 38);
+  });
+
   group('species', () {
     final json = <String, dynamic>{
       'id': 1,

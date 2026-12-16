@@ -885,6 +885,54 @@ abstract class AppLocalizations {
   /// **'Special condition'**
   String get evoSpecial;
 
+  /// No description provided for @evoMega.
+  ///
+  /// In en, this message translates to:
+  /// **'Mega Evolution'**
+  String get evoMega;
+
+  /// No description provided for @movesGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Game'**
+  String get movesGame;
+
+  /// No description provided for @learnOnEvolution.
+  ///
+  /// In en, this message translates to:
+  /// **'On evolution'**
+  String get learnOnEvolution;
+
+  /// No description provided for @learnOnEvolutionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Evo.'**
+  String get learnOnEvolutionShort;
+
+  /// No description provided for @setMegaStone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mega Evolves in battle · one per team'**
+  String get setMegaStone;
+
+  /// No description provided for @evoMegaSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mega Evolves in battle'**
+  String get evoMegaSubtitle;
+
+  /// No description provided for @evoMegaHolding.
+  ///
+  /// In en, this message translates to:
+  /// **'Holding {item}'**
+  String evoMegaHolding(String item);
+
+  /// No description provided for @evoMegaKnowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Knowing {move}'**
+  String evoMegaKnowing(String move);
+
   /// No description provided for @evoSpecialSubtitle.
   ///
   /// In en, this message translates to:
@@ -2636,6 +2684,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fairy'**
   String get typeFairy;
+
+  /// No description provided for @battleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battle'**
+  String get battleTitle;
+
+  /// No description provided for @battleCardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tune how each member fights and test the team against another one of yours.'**
+  String get battleCardSubtitle;
+
+  /// No description provided for @battleSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Battle sets'**
+  String get battleSets;
+
+  /// No description provided for @battleSetsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves, ability, item, nature and EVs of each member'**
+  String get battleSetsSubtitle;
+
+  /// No description provided for @battleTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test a battle'**
+  String get battleTest;
+
+  /// No description provided for @battlePickOpponent.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the rival team'**
+  String get battlePickOpponent;
+
+  /// No description provided for @battleNoOpponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Create another team with Pokémon to battle against it.'**
+  String get battleNoOpponents;
+
+  /// No description provided for @battlePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the battle ready…'**
+  String get battlePreparing;
+
+  /// No description provided for @battleVersus.
+  ///
+  /// In en, this message translates to:
+  /// **'{a} vs {b}'**
+  String battleVersus(String a, String b);
+
+  /// No description provided for @battleWinner.
+  ///
+  /// In en, this message translates to:
+  /// **'{team} wins'**
+  String battleWinner(String team);
+
+  /// No description provided for @battleDrawResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get battleDrawResult;
+
+  /// No description provided for @battleTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 turn} other{{count} turns}}'**
+  String battleTurns(int count);
+
+  /// No description provided for @battleRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Pokémon left} other{{count} Pokémon left}}'**
+  String battleRemaining(int count);
+
+  /// No description provided for @battleAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Another battle'**
+  String get battleAgain;
+
+  /// No description provided for @battleLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened'**
+  String get battleLogTitle;
+
+  /// No description provided for @battleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The battle couldn\'t be simulated. Try again.'**
+  String get battleFailed;
+
+  /// No description provided for @battleLogTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn {turn}'**
+  String battleLogTurn(int turn);
+
+  /// No description provided for @battleLogSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'{team} sends out {pokemon}'**
+  String battleLogSwitch(String team, String pokemon);
+
+  /// No description provided for @battleLogMove.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} used {move}'**
+  String battleLogMove(String pokemon, String move);
+
+  /// No description provided for @battleLogDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} lost {percent} of its HP'**
+  String battleLogDamage(String pokemon, String percent);
+
+  /// No description provided for @battleLogHeal.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} recovered {percent} of its HP'**
+  String battleLogHeal(String pokemon, String percent);
+
+  /// No description provided for @battleLogSuper.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s super effective!'**
+  String get battleLogSuper;
+
+  /// No description provided for @battleLogResisted.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s not very effective…'**
+  String get battleLogResisted;
+
+  /// No description provided for @battleLogImmune.
+  ///
+  /// In en, this message translates to:
+  /// **'It doesn\'t affect {pokemon}…'**
+  String battleLogImmune(String pokemon);
+
+  /// No description provided for @battleLogCrit.
+  ///
+  /// In en, this message translates to:
+  /// **'A critical hit!'**
+  String get battleLogCrit;
+
+  /// No description provided for @battleLogMiss.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} avoided the attack!'**
+  String battleLogMiss(String pokemon);
+
+  /// No description provided for @battleLogFaint.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} fainted!'**
+  String battleLogFaint(String pokemon);
+
+  /// No description provided for @battleLogBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} was burned!'**
+  String battleLogBurn(String pokemon);
+
+  /// No description provided for @battleLogParalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} is paralyzed!'**
+  String battleLogParalysis(String pokemon);
+
+  /// No description provided for @battleLogSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} fell asleep!'**
+  String battleLogSleep(String pokemon);
+
+  /// No description provided for @battleLogFreeze.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} was frozen solid!'**
+  String battleLogFreeze(String pokemon);
+
+  /// No description provided for @battleLogPoison.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} was poisoned!'**
+  String battleLogPoison(String pokemon);
+
+  /// No description provided for @battleLogToxic.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} was badly poisoned!'**
+  String battleLogToxic(String pokemon);
+
+  /// No description provided for @battleLogStatUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon}\'s {stat} rose!'**
+  String battleLogStatUp(String pokemon, String stat);
+
+  /// No description provided for @battleLogStatDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon}\'s {stat} fell!'**
+  String battleLogStatDown(String pokemon, String stat);
+
+  /// No description provided for @battleLogWin.
+  ///
+  /// In en, this message translates to:
+  /// **'{team} wins the battle!'**
+  String battleLogWin(String team);
+
+  /// No description provided for @battleLogDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'The battle ended in a draw.'**
+  String get battleLogDraw;
+
+  /// No description provided for @battleStatAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'accuracy'**
+  String get battleStatAccuracy;
+
+  /// No description provided for @battleStatEvasion.
+  ///
+  /// In en, this message translates to:
+  /// **'evasion'**
+  String get battleStatEvasion;
+
+  /// No description provided for @setEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How {pokemon} fights'**
+  String setEditorTitle(String pokemon);
+
+  /// No description provided for @setSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested set'**
+  String get setSuggested;
+
+  /// No description provided for @setEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited set'**
+  String get setEdited;
+
+  /// No description provided for @setMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves'**
+  String get setMoves;
+
+  /// No description provided for @setAbility.
+  ///
+  /// In en, this message translates to:
+  /// **'Ability'**
+  String get setAbility;
+
+  /// No description provided for @setItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Held item'**
+  String get setItem;
+
+  /// No description provided for @setNature.
+  ///
+  /// In en, this message translates to:
+  /// **'Nature'**
+  String get setNature;
+
+  /// No description provided for @setEvs.
+  ///
+  /// In en, this message translates to:
+  /// **'Effort values (EVs)'**
+  String get setEvs;
+
+  /// No description provided for @setEvsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 510 left'**
+  String setEvsLeft(int count);
+
+  /// No description provided for @setSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save set'**
+  String get setSave;
+
+  /// No description provided for @setReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the suggestion'**
+  String get setReset;
+
+  /// No description provided for @setSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Set saved'**
+  String get setSaved;
+
+  /// No description provided for @setNoItem.
+  ///
+  /// In en, this message translates to:
+  /// **'No item'**
+  String get setNoItem;
+
+  /// No description provided for @setPickMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a move'**
+  String get setPickMove;
+
+  /// No description provided for @setSearchMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a move'**
+  String get setSearchMoves;
+
+  /// No description provided for @setHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden ability'**
+  String get setHidden;
+
+  /// No description provided for @setNeutralNature.
+  ///
+  /// In en, this message translates to:
+  /// **'No stat changes'**
+  String get setNeutralNature;
+
+  /// No description provided for @setMoveRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one move'**
+  String get setMoveRequired;
+
+  /// No description provided for @setRemoveMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove move'**
+  String get setRemoveMove;
+
+  /// No description provided for @natureHardy.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardy'**
+  String get natureHardy;
+
+  /// No description provided for @natureLonely.
+  ///
+  /// In en, this message translates to:
+  /// **'Lonely'**
+  String get natureLonely;
+
+  /// No description provided for @natureNaughty.
+  ///
+  /// In en, this message translates to:
+  /// **'Naughty'**
+  String get natureNaughty;
+
+  /// No description provided for @natureBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get natureBold;
+
+  /// No description provided for @natureDocile.
+  ///
+  /// In en, this message translates to:
+  /// **'Docile'**
+  String get natureDocile;
+
+  /// No description provided for @natureRelaxed.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxed'**
+  String get natureRelaxed;
+
+  /// No description provided for @natureImpish.
+  ///
+  /// In en, this message translates to:
+  /// **'Impish'**
+  String get natureImpish;
+
+  /// No description provided for @natureLax.
+  ///
+  /// In en, this message translates to:
+  /// **'Lax'**
+  String get natureLax;
+
+  /// No description provided for @natureHasty.
+  ///
+  /// In en, this message translates to:
+  /// **'Hasty'**
+  String get natureHasty;
+
+  /// No description provided for @natureSerious.
+  ///
+  /// In en, this message translates to:
+  /// **'Serious'**
+  String get natureSerious;
+
+  /// No description provided for @natureNaive.
+  ///
+  /// In en, this message translates to:
+  /// **'Naive'**
+  String get natureNaive;
+
+  /// No description provided for @natureMild.
+  ///
+  /// In en, this message translates to:
+  /// **'Mild'**
+  String get natureMild;
+
+  /// No description provided for @natureBashful.
+  ///
+  /// In en, this message translates to:
+  /// **'Bashful'**
+  String get natureBashful;
+
+  /// No description provided for @natureRash.
+  ///
+  /// In en, this message translates to:
+  /// **'Rash'**
+  String get natureRash;
+
+  /// No description provided for @natureCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get natureCalm;
+
+  /// No description provided for @natureGentle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle'**
+  String get natureGentle;
+
+  /// No description provided for @natureSassy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sassy'**
+  String get natureSassy;
+
+  /// No description provided for @natureCareful.
+  ///
+  /// In en, this message translates to:
+  /// **'Careful'**
+  String get natureCareful;
+
+  /// No description provided for @natureQuirky.
+  ///
+  /// In en, this message translates to:
+  /// **'Quirky'**
+  String get natureQuirky;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

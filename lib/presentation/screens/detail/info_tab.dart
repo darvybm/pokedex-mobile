@@ -88,7 +88,7 @@ class InfoTab extends ConsumerWidget {
                   const SizedBox(height: 12),
                   SectionTitle(title: l10n.tabEvolution, fontSize: 17),
                   const SizedBox(height: 10),
-                  _EvolutionRow(chainId: chainId, currentSpeciesId: pokemon.speciesId),
+                  _EvolutionRow(chainId: chainId, current: pokemon),
                 ],
                 const SizedBox(height: 16),
                 _LinkRow(
@@ -108,39 +108,67 @@ class InfoTab extends ConsumerWidget {
   }
 }
 
+/// The chain as avatars, then each stage's Mega Evolutions.
 class _EvolutionRow extends ConsumerWidget {
-  const _EvolutionRow({required this.chainId, required this.currentSpeciesId});
+  const _EvolutionRow({required this.chainId, required this.current});
 
   final int chainId;
-  final int currentSpeciesId;
+  final Pokemon current;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(evolutionChainProvider(chainId)).value;
     if (result == null) return const SizedBox(height: 96);
     final nodes = result.chain.nodes;
-    if (nodes.length < 2) {
+    final megas = [
+      for (final node in nodes)
+        ...?ref
+            .watch(speciesProvider((node.speciesId, context.languageCode)))
+            .value
+            ?.varieties
+            .where((v) => v.isMega),
+    ];
+    if (nodes.length < 2 && megas.isEmpty) {
       return Text(
         context.l10n.noEvolutions,
         style: const TextStyle(fontWeight: FontWeight.w600, color: PopColors.muted),
       );
     }
 
+    final avatars = [
+      for (final node in nodes)
+        if (result.species[node.speciesId] case final summary?)
+          (summary: summary, depth: node.depth, label: null as String?),
+      for (final mega in megas)
+        (
+          summary: PokemonSummary(
+            id: mega.pokemonId,
+            name: mega.name,
+            types: ref.watch(pokemonProvider(mega.pokemonId)).value?.types ?? const [],
+          ),
+          depth: 99,
+          // `charizard-mega-x` -> "Mega X": the full name doesn't fit.
+          label: Formatters.displayName(mega.name.substring(mega.name.indexOf('mega'))),
+        ),
+    ];
+
     return SizedBox(
       height: 96,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: nodes.length,
-        separatorBuilder: (_, index) => nodes[index + 1].depth > nodes[index].depth
+        itemCount: avatars.length,
+        separatorBuilder: (_, index) => avatars[index + 1].depth > avatars[index].depth
             ? const Padding(
                 padding: EdgeInsets.only(bottom: 22),
                 child: Icon(Icons.arrow_forward_rounded, color: PopColors.muted, size: 20),
               )
             : const SizedBox(width: 8),
         itemBuilder: (context, index) {
-          final summary = result.species[nodes[index].speciesId];
-          if (summary == null) return const SizedBox.shrink();
-          return _EvolutionAvatar(summary: summary, current: summary.id == currentSpeciesId);
+          final (:summary, :label, depth: _) = avatars[index];
+          final isCurrent = summary.isAlternateForm
+              ? summary.id == current.id
+              : summary.id == current.speciesId && !current.name.contains('-mega');
+          return _EvolutionAvatar(summary: summary, current: isCurrent, label: label);
         },
       ),
     );
@@ -148,10 +176,13 @@ class _EvolutionRow extends ConsumerWidget {
 }
 
 class _EvolutionAvatar extends StatelessWidget {
-  const _EvolutionAvatar({required this.summary, required this.current});
+  const _EvolutionAvatar({required this.summary, required this.current, this.label});
 
   final PokemonSummary summary;
   final bool current;
+
+  /// Shorter name to show (the full one is still read out).
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +213,7 @@ class _EvolutionAvatar extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                name,
+                label ?? name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

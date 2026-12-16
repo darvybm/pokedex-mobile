@@ -95,6 +95,9 @@ class SpeciesVariety {
   final String name;
   final bool isDefault;
 
+  /// Mega Evolutions, e.g. `charizard-mega-x`.
+  bool get isMega => name.contains('-mega');
+
   /// The region in the slug for regional forms, otherwise `null`.
   String? get region {
     for (final region in regions) {

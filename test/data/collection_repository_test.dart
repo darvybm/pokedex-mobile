@@ -88,6 +88,28 @@ void main() {
     );
   });
 
+  test('alternate forms are found by search but stay out of lists and counts', () async {
+    await catalog.replaceAll([
+      const PokemonSummary(id: 6, name: 'charizard', types: [PokemonType.fire]),
+      const PokemonSummary(id: 7, name: 'squirtle', types: [PokemonType.water]),
+      const PokemonSummary(
+        id: 10034,
+        name: 'charizard-mega-x',
+        types: [PokemonType.fire, PokemonType.dragon],
+      ),
+    ]);
+    Future<List<int>> ids(PokemonQuery query) async =>
+        (await catalog.page(query, limit: 50, offset: 0)).map((p) => p.id).toList();
+
+    expect(await ids(const PokemonQuery()), [6, 7]);
+    expect(await ids(const PokemonQuery(search: 'charizard')), [6, 10034]);
+    expect(await ids(const PokemonQuery(search: 'mega')), [10034]);
+    expect(await ids(const PokemonQuery(search: 'char', type: PokemonType.dragon)), [10034]);
+    expect(await catalog.count(), 2);
+    expect((await catalog.all()).map((p) => p.id), [6, 7]);
+    expect((await catalog.byIds([10034]))[10034]?.name, 'charizard-mega-x');
+  });
+
   test('a completed hunt is dated and marks the Pokémon as caught', () async {
     final hunt = await repository.startHunt(214);
     await repository.saveHunt(hunt.copyWith(encounters: 348));

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pokedex/domain/evolution.dart';
+import 'package:pokedex/domain/mega_evolutions.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/species.dart';
 import 'package:pokedex/domain/sprites.dart';
@@ -15,8 +16,9 @@ import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/state_views.dart';
 
-/// The whole evolution chain as cards, with what triggers each step, and
-/// the species' regional forms.
+/// The whole evolution chain as cards, with what triggers each step, each
+/// stage's Mega Evolutions (with the Mega Stone that triggers them) and the
+/// species' regional forms.
 class EvolutionTab extends ConsumerWidget {
   const EvolutionTab({super.key, required this.summary});
 
@@ -51,22 +53,56 @@ class EvolutionTab extends ConsumerWidget {
 
     final nodes = result?.chain.nodes ?? const <EvolutionNode>[];
     final forms = species.regionalForms;
+    final viewingMega = pokemon.name.contains('-mega');
+
+    List<SpeciesVariety> megasOf(int speciesId) {
+      final stage = speciesId == species.id
+          ? species
+          : ref.watch(speciesProvider((speciesId, context.languageCode))).value;
+      return stage?.varieties.where((v) => v.isMega).toList() ?? const [];
+    }
+
+    List<Widget> megaStages(int speciesId) => [
+      for (final mega in megasOf(speciesId)) ...[
+        _MegaConditionRow(formName: mega.name),
+        _MegaCard(variety: mega, baseId: speciesId, current: mega.pokemonId == pokemon.id),
+        const SizedBox(height: 8),
+      ],
+    ];
+
+    final ownMegas = megaStages(species.id);
+    final defaultName =
+        species.varieties.where((v) => v.isDefault).firstOrNull?.name ?? summary.name;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       children: [
-        if (nodes.length < 2)
+        if (nodes.length < 2 && ownMegas.isEmpty)
           NoticeCard(message: l10n.noEvolutions)
-        else
+        else if (nodes.length < 2) ...[
+          // No evolutions, but Mega Evolutions: the species, then its megas.
+          _StageCard(
+            summary: PokemonSummary(
+              id: species.id,
+              name: defaultName,
+              types: ref.watch(pokemonProvider(species.id)).value?.types ?? const [],
+            ),
+            phase: 0,
+            current: !viewingMega,
+          ),
+          const SizedBox(height: 8),
+          ...ownMegas,
+        ] else
           for (final node in nodes)
             if (result!.species[node.speciesId] case final entry?) ...[
               if (node.condition case final condition?) _ConditionRow(condition: condition),
               _StageCard(
                 summary: entry,
                 phase: result.chain.phaseOf(node),
-                current: node.speciesId == pokemon.speciesId,
+                current: node.speciesId == pokemon.speciesId && !viewingMega,
               ),
               const SizedBox(height: 8),
+              ...megaStages(node.speciesId),
             ],
         if (forms.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -83,21 +119,35 @@ class EvolutionTab extends ConsumerWidget {
 }
 
 class _StageCard extends StatelessWidget {
-  const _StageCard({required this.summary, required this.phase, required this.current});
+  const _StageCard({
+    required this.summary,
+    required this.phase,
+    required this.current,
+    this.label,
+    this.number,
+  });
 
   final PokemonSummary summary;
   final int phase;
   final bool current;
 
+  /// Replaces the stage name (e.g. for a Mega Evolution).
+  final String? label;
+
+  /// Pokédex number to show; defaults to the summary's own.
+  final int? number;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final type = summary.types.firstOrNull;
-    final stage = switch (phase) {
-      < 0 => l10n.evoBaby,
-      0 => l10n.evoBasic,
-      _ => l10n.evoStage(phase),
-    };
+    final stage =
+        label ??
+        switch (phase) {
+          < 0 => l10n.evoBaby,
+          0 => l10n.evoBasic,
+          _ => l10n.evoStage(phase),
+        };
 
     return Material(
       color: current ? type?.color ?? NeutralTones.color : type?.softColor ?? NeutralTones.soft,
@@ -129,7 +179,7 @@ class _StageCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${Formatters.pokedexNumber(summary.id)} · $stage',
+                          '${Formatters.pokedexNumber(number ?? summary.id)} · $stage',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -274,6 +324,98 @@ class _ConditionRow extends ConsumerWidget {
                 Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                 Text(
                   time == null ? subtitle : '$subtitle · $time',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: PopColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.arrow_downward_rounded, size: 20, color: PopColors.muted),
+        ],
+      ),
+    );
+  }
+}
+
+/// A Mega Evolution as a stage card, below the Pokémon it comes from.
+class _MegaCard extends ConsumerWidget {
+  const _MegaCard({required this.variety, required this.baseId, required this.current});
+
+  final SpeciesVariety variety;
+  final int baseId;
+  final bool current;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _StageCard(
+    summary: PokemonSummary(
+      id: variety.pokemonId,
+      name: variety.name,
+      types: ref.watch(pokemonProvider(variety.pokemonId)).value?.types ?? const [],
+    ),
+    phase: 0,
+    current: current,
+    label: context.l10n.evoMega,
+    number: baseId,
+  );
+}
+
+/// What triggers a Mega Evolution: its Mega Stone (Rayquaza: a move).
+class _MegaConditionRow extends ConsumerWidget {
+  const _MegaConditionRow({required this.formName});
+
+  final String formName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final language = context.languageCode;
+    final trigger = megaEvolutions[formName];
+    final item = trigger?.item;
+    final move = trigger?.move;
+    final title = switch ((item, move)) {
+      (final item?, _) => l10n.evoMegaHolding(
+        ref.watch(itemNameProvider((item, language))).value ?? Formatters.displayName(item),
+      ),
+      (_, final move?) => l10n.evoMegaKnowing(
+        ref.watch(moveProvider((move, language))).value?.localizedName ??
+            Formatters.displayName(move),
+      ),
+      _ => l10n.evoMega,
+    };
+    const icon = Icon(Icons.auto_awesome_rounded, size: 20, color: PopColors.ink);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(color: PopColors.surface, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: item == null
+                ? icon
+                : CachedNetworkImage(
+                    imageUrl: Sprites.item(item),
+                    cacheManager: ArtworkCache.instance,
+                    width: 30,
+                    height: 30,
+                    filterQuality: FilterQuality.none,
+                    placeholder: (_, _) => icon,
+                    errorWidget: (_, _, _) => icon,
+                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                Text(
+                  l10n.evoMegaSubtitle,
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,

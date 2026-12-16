@@ -10,6 +10,52 @@ abstract final class GameNames {
     return languageCode == 'es' ? names.$2 : names.$1;
   }
 
+  /// A version group (the games that share move data), e.g.
+  /// `scarlet-violet` -> "Escarlata/Púrpura".
+  static String versionGroup(String slug, String languageCode) {
+    final names = _versionGroups[slug];
+    if (names == null) return Formatters.displayName(slug);
+    return languageCode == 'es' ? names.$2 : names.$1;
+  }
+
+  static const _versionGroups = <String, (String, String)>{
+    'red-green-japan': ('Red/Green (JP)', 'Rojo/Verde (JP)'),
+    'red-blue': ('Red/Blue', 'Rojo/Azul'),
+    'blue-japan': ('Blue (JP)', 'Azul (JP)'),
+    'yellow': ('Yellow', 'Amarillo'),
+    'gold-silver': ('Gold/Silver', 'Oro/Plata'),
+    'crystal': ('Crystal', 'Cristal'),
+    'ruby-sapphire': ('Ruby/Sapphire', 'Rubí/Zafiro'),
+    'emerald': ('Emerald', 'Esmeralda'),
+    'colosseum': ('Colosseum', 'Colosseum'),
+    'firered-leafgreen': ('FireRed/LeafGreen', 'Rojo Fuego/Verde Hoja'),
+    'xd': ('XD', 'XD'),
+    'diamond-pearl': ('Diamond/Pearl', 'Diamante/Perla'),
+    'platinum': ('Platinum', 'Platino'),
+    'heartgold-soulsilver': ('HeartGold/SoulSilver', 'Oro HeartGold/Plata SoulSilver'),
+    'black-white': ('Black/White', 'Negro/Blanco'),
+    'black-2-white-2': ('Black 2/White 2', 'Negro 2/Blanco 2'),
+    'x-y': ('X/Y', 'X/Y'),
+    'omega-ruby-alpha-sapphire': ('Omega Ruby/Alpha Sapphire', 'Rubí Omega/Zafiro Alfa'),
+    'sun-moon': ('Sun/Moon', 'Sol/Luna'),
+    'ultra-sun-ultra-moon': ('Ultra Sun/Ultra Moon', 'Ultrasol/Ultraluna'),
+    'lets-go-pikachu-lets-go-eevee': ("Let's Go", "Let's Go"),
+    'sword-shield': ('Sword/Shield', 'Espada/Escudo'),
+    'the-isle-of-armor': ('The Isle of Armor', 'La isla de la armadura'),
+    'the-crown-tundra': ('The Crown Tundra', 'Las nieves de la corona'),
+    'brilliant-diamond-shining-pearl': (
+      'Brilliant Diamond/Shining Pearl',
+      'Diamante Brillante/Perla Reluciente',
+    ),
+    'legends-arceus': ('Legends: Arceus', 'Leyendas: Arceus'),
+    'scarlet-violet': ('Scarlet/Violet', 'Escarlata/Púrpura'),
+    'the-teal-mask': ('The Teal Mask', 'La máscara turquesa'),
+    'the-indigo-disk': ('The Indigo Disk', 'El disco índigo'),
+    'legends-za': ('Legends: Z-A', 'Leyendas: Z-A'),
+    'mega-dimension': ('Mega Dimension', 'Megadimensión'),
+    'champions': ('Champions', 'Champions'),
+  };
+
   /// `kanto-route-2-south-towards-viridian-city` -> `Route 2 South Towards Viridian City`.
   /// Generation a game belongs to, e.g. 1 for `red`; null if unknown.
   static int? generation(String slug) => _generations[slug];

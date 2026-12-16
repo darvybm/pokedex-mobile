@@ -16,6 +16,7 @@ class Pokemon {
     required this.stats,
     required this.moves,
     required this.gallery,
+    this.baseExperience,
   });
 
   final int id;
@@ -32,6 +33,9 @@ class Pokemon {
 
   /// Every artwork variant PokeAPI has for this Pokémon, in display order.
   final List<GalleryImage> gallery;
+
+  /// Experience given for defeating it; `null` for some newer forms.
+  final int? baseExperience;
 
   double get heightMetres => heightDecimetres / 10;
 
@@ -78,13 +82,16 @@ enum StatKind {
 
 @immutable
 class PokemonStat {
-  const PokemonStat({required this.kind, required this.baseValue});
+  const PokemonStat({required this.kind, required this.baseValue, this.effort = 0});
 
   /// Highest possible base stat in the main series.
   static const maxBaseValue = 255;
 
   final StatKind kind;
   final int baseValue;
+
+  /// Effort values a trainer's Pokémon gains for defeating this one.
+  final int effort;
 }
 
 /// Learn methods in display order.

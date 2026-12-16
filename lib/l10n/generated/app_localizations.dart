@@ -363,6 +363,114 @@ abstract class AppLocalizations {
   /// **'Open gallery'**
   String get galleryOpen;
 
+  /// No description provided for @infoTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Training'**
+  String get infoTraining;
+
+  /// No description provided for @infoBreeding.
+  ///
+  /// In en, this message translates to:
+  /// **'Breeding'**
+  String get infoBreeding;
+
+  /// No description provided for @infoDexEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Pokédex entries'**
+  String get infoDexEntries;
+
+  /// No description provided for @infoMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More data'**
+  String get infoMore;
+
+  /// No description provided for @infoCaptureRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch rate'**
+  String get infoCaptureRate;
+
+  /// No description provided for @infoBaseFriendship.
+  ///
+  /// In en, this message translates to:
+  /// **'Base friendship'**
+  String get infoBaseFriendship;
+
+  /// No description provided for @infoBaseExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'Base experience'**
+  String get infoBaseExperience;
+
+  /// No description provided for @infoGrowthRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Growth rate'**
+  String get infoGrowthRate;
+
+  /// No description provided for @infoEvYield.
+  ///
+  /// In en, this message translates to:
+  /// **'Effort values (EVs) it gives'**
+  String get infoEvYield;
+
+  /// No description provided for @infoEggGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Egg groups'**
+  String get infoEggGroups;
+
+  /// No description provided for @infoEggCycles.
+  ///
+  /// In en, this message translates to:
+  /// **'Egg cycles'**
+  String get infoEggCycles;
+
+  /// No description provided for @infoGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get infoGender;
+
+  /// No description provided for @infoGenderless.
+  ///
+  /// In en, this message translates to:
+  /// **'Genderless'**
+  String get infoGenderless;
+
+  /// No description provided for @infoMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male {percent}'**
+  String infoMale(String percent);
+
+  /// No description provided for @infoFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female {percent}'**
+  String infoFemale(String percent);
+
+  /// No description provided for @infoHabitat.
+  ///
+  /// In en, this message translates to:
+  /// **'Habitat'**
+  String get infoHabitat;
+
+  /// No description provided for @infoColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pokédex color'**
+  String get infoColor;
+
+  /// No description provided for @infoEntryFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Pokédex text in {game}'**
+  String infoEntryFrom(String game);
+
   /// No description provided for @statTotal.
   ///
   /// In en, this message translates to:
@@ -1311,17 +1419,47 @@ abstract class AppLocalizations {
   /// **'Types they hit hard with moves of their own type'**
   String get teamAttackSubtitle;
 
-  /// No description provided for @teamAttackCovered.
+  /// No description provided for @teamAttackSummary.
   ///
   /// In en, this message translates to:
-  /// **'With advantage · {count}'**
-  String teamAttackCovered(int count);
+  /// **'You hit {covered} of {total} types hard'**
+  String teamAttackSummary(int covered, int total);
 
-  /// No description provided for @teamAttackMissing.
+  /// No description provided for @teamAttackAll.
   ///
   /// In en, this message translates to:
-  /// **'No advantage · {count}'**
-  String teamAttackMissing(int count);
+  /// **'Every type has someone who hits it hard.'**
+  String get teamAttackAll;
+
+  /// No description provided for @teamAttackGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody hits these hard:'**
+  String get teamAttackGaps;
+
+  /// No description provided for @teamAttackColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Against'**
+  String get teamAttackColumn;
+
+  /// No description provided for @teamAttackNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'nobody'**
+  String get teamAttackNobody;
+
+  /// No description provided for @teamAttackLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Each cell shows the type of the move that hits hard.'**
+  String get teamAttackLegend;
+
+  /// No description provided for @teamAttackSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'A {type} move would also cover {types}.'**
+  String teamAttackSuggestion(String type, String types);
 
   /// No description provided for @teamCoverageSemantics.
   ///
@@ -1826,6 +1964,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'types covered'**
   String get shareCoverageLabel;
+
+  /// No description provided for @shareFormatStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Story'**
+  String get shareFormatStory;
+
+  /// No description provided for @shareFormatPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get shareFormatPost;
+
+  /// No description provided for @shareFormatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Image format'**
+  String get shareFormatLabel;
+
+  /// No description provided for @shareEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'My Pokémon team'**
+  String get shareEyebrow;
 
   /// No description provided for @shareCardColor.
   ///

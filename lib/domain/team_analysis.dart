@@ -103,6 +103,32 @@ class TeamAnalysis {
       if (types.any((attack) => TypeChart.multiplier(attack, defense) > 1)) defense,
   };
 
+  /// Defending types no member hits super effectively, in type order.
+  List<PokemonType> get uncovered => [
+    for (final defense in PokemonType.values)
+      if (!coverage.contains(defense)) defense,
+  ];
+
+  /// The member's own type that hits [defense] super effectively, if any.
+  static PokemonType? hittingType(Pokemon member, PokemonType defense) =>
+      member.types.where((attack) => TypeChart.multiplier(attack, defense) > 1).firstOrNull;
+
+  /// The attacking type that would hit the most uncovered types, with those
+  /// types; null when everything is covered.
+  ({PokemonType type, List<PokemonType> covers})? get coverageSuggestion {
+    final gaps = uncovered;
+    if (gaps.isEmpty) return null;
+    ({PokemonType type, List<PokemonType> covers})? best;
+    for (final attack in PokemonType.values) {
+      final covers = [
+        for (final gap in gaps)
+          if (TypeChart.multiplier(attack, gap) > 1) gap,
+      ];
+      if (covers.length > (best?.covers.length ?? 0)) best = (type: attack, covers: covers);
+    }
+    return best;
+  }
+
   int get averageTotal =>
       isEmpty ? 0 : (members.fold(0, (sum, m) => sum + m.baseStatTotal) / members.length).round();
 

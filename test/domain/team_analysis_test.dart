@@ -72,6 +72,16 @@ void main() {
       expect(analysis.leader(StatKind.speed), charizard);
     });
 
+    test('says who hits each type and which type would close the gaps', () {
+      expect(analysis.uncovered, hasLength(5));
+      expect(TeamAnalysis.hittingType(charizard, PokemonType.grass), PokemonType.fire);
+      expect(TeamAnalysis.hittingType(charizard, PokemonType.fighting), PokemonType.flying);
+      expect(TeamAnalysis.hittingType(pikachu, PokemonType.fire), isNull);
+      final suggestion = analysis.coverageSuggestion!;
+      expect(suggestion.type, PokemonType.ground);
+      expect(suggestion.covers, [PokemonType.fire, PokemonType.electric, PokemonType.poison]);
+    });
+
     test('orders the defensive table from most to least dangerous', () {
       expect(analysis.dangers.map((e) => e.type), [
         PokemonType.psychic,

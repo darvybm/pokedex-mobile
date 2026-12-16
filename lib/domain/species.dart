@@ -15,6 +15,16 @@ class PokemonSpecies {
     required this.isMythical,
     required this.isBaby,
     required this.varieties,
+    this.captureRate,
+    this.baseHappiness,
+    this.growthRate,
+    this.eggGroups = const [],
+    this.genderRate = -1,
+    this.hatchCounter,
+    this.habitat,
+    this.color,
+    this.shape,
+    this.entries = const [],
   });
 
   final int id;
@@ -31,9 +41,45 @@ class PokemonSpecies {
   /// Alternate forms with their own Pokémon entry, e.g. `raichu-alola`.
   final List<SpeciesVariety> varieties;
 
+  /// 3 (hardest) to 255 (easiest).
+  final int? captureRate;
+  final int? baseHappiness;
+
+  /// API slugs, e.g. `medium-slow`, `monster`, `grassland`, `yellow`, `quadruped`.
+  final String? growthRate;
+  final List<String> eggGroups;
+  final String? habitat;
+  final String? color;
+  final String? shape;
+
+  /// Chance of being female in eighths; -1 when genderless.
+  final int genderRate;
+
+  /// Egg cycles; each takes about 257 steps (255 before Gen 8, 128 in Gen 9).
+  final int? hatchCounter;
+
+  /// Pokédex text per game, newest first, in the user's language when
+  /// available and in English otherwise.
+  final List<DexEntry> entries;
+
+  bool get isGenderless => genderRate < 0;
+
+  /// 0 to 1.
+  double get femaleRatio => isGenderless ? 0 : genderRate / 8;
+
   /// Regional forms only (Alola, Galar, Hisui, Paldea).
   List<SpeciesVariety> get regionalForms =>
       varieties.where((v) => !v.isDefault && v.region != null).toList();
+}
+
+/// The Pokédex text one game shows for a species.
+@immutable
+class DexEntry {
+  const DexEntry({required this.version, required this.text});
+
+  /// Version slug, e.g. `scarlet`.
+  final String version;
+  final String text;
 }
 
 /// A form of a species, backed by its own `/pokemon/{id}` entry.

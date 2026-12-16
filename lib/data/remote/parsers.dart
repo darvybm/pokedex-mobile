@@ -62,10 +62,15 @@ abstract final class PokeApiParsers {
       stats: [
         for (final entry in json.objects('stats'))
           if (StatKind.fromApiName(entry.object('stat').string('name')) case final kind?)
-            PokemonStat(kind: kind, baseValue: entry.integer('base_stat')),
+            PokemonStat(
+              kind: kind,
+              baseValue: entry.integer('base_stat'),
+              effort: entry.integerOrNull('effort') ?? 0,
+            ),
       ],
       moves: _moves(json.objects('moves')),
       gallery: _gallery(json.object('sprites').objectOrNull('other')),
+      baseExperience: json.integerOrNull('base_experience'),
     );
   });
 
@@ -153,8 +158,38 @@ abstract final class PokeApiParsers {
             isDefault: entry.boolean('is_default'),
           ),
       ],
+      captureRate: json.integerOrNull('capture_rate'),
+      baseHappiness: json.integerOrNull('base_happiness'),
+      growthRate: json.objectOrNull('growth_rate')?.string('name'),
+      eggGroups: [for (final group in json.objects('egg_groups')) group.string('name')],
+      genderRate: json.integerOrNull('gender_rate') ?? -1,
+      hatchCounter: json.integerOrNull('hatch_counter'),
+      habitat: json.objectOrNull('habitat')?.string('name'),
+      color: json.objectOrNull('color')?.string('name'),
+      shape: json.objectOrNull('shape')?.string('name'),
+      entries: dexEntries(json.objects('flavor_text_entries'), languageCode),
     );
   });
+
+  /// One entry per game, newest first. Games with the same text as the next
+  /// newer one (e.g. Red and Blue) are kept apart: the picker lists games.
+  static List<DexEntry> dexEntries(List<Json> entries, String languageCode) {
+    for (final code in {languageCode, 'en'}) {
+      final seen = <String>{};
+      final result = <DexEntry>[
+        for (final e in entries.reversed)
+          if (e.object('language').string('name') == code &&
+              e.objectOrNull('version') != null &&
+              seen.add(e.object('version').string('name')))
+            DexEntry(
+              version: e.object('version').string('name'),
+              text: cleanFlavorText(e.string('flavor_text')),
+            ),
+      ];
+      if (result.isNotEmpty) return result;
+    }
+    return const [];
+  }
 
   /// `/evolution-chain/{id}` in depth-first order. Branching chains (e.g. Eevee)
   /// list each evolution right after its parent.

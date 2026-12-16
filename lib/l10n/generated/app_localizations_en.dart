@@ -172,6 +172,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get galleryOpen => 'Open gallery';
 
   @override
+  String get infoTraining => 'Training';
+
+  @override
+  String get infoBreeding => 'Breeding';
+
+  @override
+  String get infoDexEntries => 'Pokédex entries';
+
+  @override
+  String get infoMore => 'More data';
+
+  @override
+  String get infoCaptureRate => 'Catch rate';
+
+  @override
+  String get infoBaseFriendship => 'Base friendship';
+
+  @override
+  String get infoBaseExperience => 'Base experience';
+
+  @override
+  String get infoGrowthRate => 'Growth rate';
+
+  @override
+  String get infoEvYield => 'Effort values (EVs) it gives';
+
+  @override
+  String get infoEggGroups => 'Egg groups';
+
+  @override
+  String get infoEggCycles => 'Egg cycles';
+
+  @override
+  String get infoGender => 'Gender';
+
+  @override
+  String get infoGenderless => 'Genderless';
+
+  @override
+  String infoMale(String percent) {
+    return 'Male $percent';
+  }
+
+  @override
+  String infoFemale(String percent) {
+    return 'Female $percent';
+  }
+
+  @override
+  String get infoHabitat => 'Habitat';
+
+  @override
+  String get infoColor => 'Pokédex color';
+
+  @override
+  String infoEntryFrom(String game) {
+    return 'Pokédex text in $game';
+  }
+
+  @override
   String get statTotal => 'Total';
 
   @override
@@ -760,13 +820,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teamAttackSubtitle => 'Types they hit hard with moves of their own type';
 
   @override
-  String teamAttackCovered(int count) {
-    return 'With advantage · $count';
+  String teamAttackSummary(int covered, int total) {
+    return 'You hit $covered of $total types hard';
   }
 
   @override
-  String teamAttackMissing(int count) {
-    return 'No advantage · $count';
+  String get teamAttackAll => 'Every type has someone who hits it hard.';
+
+  @override
+  String get teamAttackGaps => 'Nobody hits these hard:';
+
+  @override
+  String get teamAttackColumn => 'Against';
+
+  @override
+  String get teamAttackNobody => 'nobody';
+
+  @override
+  String get teamAttackLegend => 'Each cell shows the type of the move that hits hard.';
+
+  @override
+  String teamAttackSuggestion(String type, String types) {
+    return 'A $type move would also cover $types.';
   }
 
   @override
@@ -1124,6 +1199,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareCoverageLabel => 'types covered';
+
+  @override
+  String get shareFormatStory => 'Story';
+
+  @override
+  String get shareFormatPost => 'Post';
+
+  @override
+  String get shareFormatLabel => 'Image format';
+
+  @override
+  String get shareEyebrow => 'My Pokémon team';
 
   @override
   String get shareCardColor => 'Card color';

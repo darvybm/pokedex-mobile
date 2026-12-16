@@ -728,50 +728,276 @@ class _AttackSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final covered = analysis.coverage;
+    final members = analysis.members;
     final total = PokemonType.values.length;
-    final withAdvantage = [
-      for (final t in PokemonType.values)
-        if (covered.contains(t)) t,
-    ];
-    final without = [
-      for (final t in PokemonType.values)
-        if (!covered.contains(t)) t,
-    ];
+    final covered = analysis.coverage.length;
+    final uncovered = analysis.uncovered;
+    final suggestion = analysis.coverageSuggestion;
+
+    // Who hits each defending type, then the thinnest rows first so gaps and
+    // single points of failure sit at the top of the table.
+    final rows = [
+      for (final defense in PokemonType.values)
+        (type: defense, hits: [for (final m in members) TeamAnalysis.hittingType(m, defense)]),
+    ]..sort((x, y) => x.hits.nonNulls.length.compareTo(y.hits.nonNulls.length));
 
     return SectionCard(
       title: l10n.teamAttackTitle,
       subtitle: l10n.teamAttackSubtitle,
       children: [
-        Semantics(
-          label: l10n.teamCoverageSemantics(covered.length, total),
-          excludeSemantics: true,
-          child: Row(
-            children: [
-              for (var i = 0; i < total; i++) ...[
-                if (i > 0) const SizedBox(width: 3),
-                Expanded(
-                  child: Container(
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: i < covered.length ? PopColors.ink : const Color(0xFFD3D0DE),
-                      borderRadius: BorderRadius.circular(999),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _CoverageRing(covered: covered, total: total),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.teamAttackSummary(covered, total),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, height: 1.25),
+                  ),
+                  const SizedBox(height: 6),
+                  if (uncovered.isEmpty)
+                    Text(
+                      l10n.teamAttackAll,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: PopColors.subtle,
+                      ),
+                    )
+                  else ...[
+                    Text(
+                      l10n.teamAttackGaps,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: PopColors.subtle,
+                      ),
                     ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: [
+                        for (final t in uncovered)
+                          TypeIcon(type: t, size: 24, label: l10n.typeName(t)),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final labelWidth = constraints.maxWidth * 0.34;
+            final cellWidth = (constraints.maxWidth - labelWidth) / members.length;
+            final avatarSize = (cellWidth - 4).clamp(24, 36).toDouble();
+            final iconSize = (cellWidth - 14).clamp(16, 22).toDouble();
+            return Column(
+              children: [
+                Row(
+                  children: [
+                    SizedBox(
+                      width: labelWidth,
+                      child: Text(
+                        l10n.teamAttackColumn,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: PopColors.subtle,
+                        ),
+                      ),
+                    ),
+                    for (final m in members)
+                      SizedBox(
+                        width: cellWidth,
+                        child: Center(
+                          child: PokemonAvatar(
+                            id: m.id,
+                            types: m.types,
+                            size: avatarSize,
+                            label: _name(m),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                for (final row in rows)
+                  Semantics(
+                    label: [
+                      l10n.typeName(row.type),
+                      if (row.hits.nonNulls.isEmpty)
+                        l10n.teamAttackNobody
+                      else
+                        for (final (i, hit) in row.hits.indexed)
+                          if (hit != null) '${_name(members[i])} (${l10n.typeName(hit)})',
+                    ].join(', '),
+                    excludeSemantics: true,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      decoration: BoxDecoration(
+                        color: row.hits.nonNulls.isEmpty
+                            ? PopColors.badBackground.withValues(alpha: .55)
+                            : null,
+                        border: const Border(top: BorderSide(color: _tableLine)),
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: labelWidth,
+                            child: Row(
+                              children: [
+                                const SizedBox(width: 2),
+                                TypeIcon(type: row.type, size: 24),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    l10n.typeName(row.type),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: row.hits.nonNulls.isEmpty
+                                          ? PopColors.badForeground
+                                          : PopColors.ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          for (final hit in row.hits)
+                            SizedBox(
+                              width: cellWidth,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 2),
+                                child: _HitCell(type: hit, iconSize: iconSize),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        Text(
+          l10n.teamAttackLegend,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            height: 1.45,
+            color: PopColors.subtle,
+          ),
+        ),
+        if (suggestion != null)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: suggestion.type.softColor,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                TypeIcon(type: suggestion.type, size: 32),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.teamAttackSuggestion(
+                      l10n.typeName(suggestion.type),
+                      suggestion.covers.map(l10n.typeName).join(', '),
+                    ),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, height: 1.35),
                   ),
                 ),
               ],
-            ],
+            ),
           ),
-        ),
-        if (withAdvantage.isNotEmpty) ...[
-          _SubTitle(l10n.teamAttackCovered(withAdvantage.length)),
-          _TypeChips(types: withAdvantage),
-        ],
-        if (without.isNotEmpty) ...[
-          _SubTitle(l10n.teamAttackMissing(without.length)),
-          _TypeChips(types: without),
-        ],
       ],
+    );
+  }
+}
+
+/// One cell of the attack table: the type of the move that hits hard, or a
+/// faint dot when this member has no advantage.
+class _HitCell extends StatelessWidget {
+  const _HitCell({required this.type, required this.iconSize});
+
+  final PokemonType? type;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final hit = type;
+    return Container(
+      height: 30,
+      alignment: Alignment.center,
+      decoration: hit == null
+          ? null
+          : BoxDecoration(color: hit.softColor, borderRadius: BorderRadius.circular(10)),
+      child: hit == null
+          ? Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(color: Color(0xFFD3D0DE), shape: BoxShape.circle),
+            )
+          : TypeIcon(type: hit, size: iconSize),
+    );
+  }
+}
+
+class _CoverageRing extends StatelessWidget {
+  const _CoverageRing({required this.covered, required this.total});
+
+  final int covered;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: context.l10n.teamCoverageSemantics(covered, total),
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: 68,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CircularProgressIndicator(
+              value: covered / total,
+              strokeWidth: 7,
+              strokeCap: StrokeCap.round,
+              color: covered == total ? PopColors.goodForeground : PopColors.coral,
+              backgroundColor: PopColors.line,
+            ),
+            Center(
+              child: Text.rich(
+                TextSpan(
+                  text: '$covered',
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                  children: [
+                    TextSpan(
+                      text: '/$total',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: PopColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

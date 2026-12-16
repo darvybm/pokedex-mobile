@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
+import 'package:pokedex/domain/species.dart';
 import 'package:pokedex/presentation/formatters.dart';
+import 'package:pokedex/presentation/game_names.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/screens/abilities_screen.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
+import 'package:pokedex/presentation/species_terms.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/state_views.dart';
 
-/// Description, base stats, a compact evolution row and a link to abilities.
+/// Description, base stats, a compact evolution row, a link to abilities and
+/// then training, breeding, Pokédex entries and a few extra facts.
 class InfoTab extends ConsumerWidget {
   const InfoTab({super.key, required this.summary});
 
@@ -90,6 +95,12 @@ class InfoTab extends ConsumerWidget {
                   label: l10n.abilitiesAndNatures,
                   onTap: () => AbilitiesScreen.open(context, summary: summary, pokemon: pokemon),
                 ),
+                if (species != null) ...[
+                  _TrainingSection(pokemon: pokemon, species: species),
+                  _BreedingSection(species: species),
+                  if (species.entries.isNotEmpty) _DexEntries(entries: species.entries),
+                  _MoreSection(species: species),
+                ],
               ],
             );
           },
@@ -219,6 +230,340 @@ class _LinkRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Section heading used by the sections added under the abilities link.
+class _Heading extends StatelessWidget {
+  const _Heading(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 10),
+      child: SectionTitle(title: title, fontSize: 17),
+    );
+  }
+}
+
+/// Two tiles side by side, each as tall as the taller one.
+class _TileRow extends StatelessWidget {
+  const _TileRow(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: child),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TrainingSection extends StatelessWidget {
+  const _TrainingSection({required this.pokemon, required this.species});
+
+  final Pokemon pokemon;
+  final PokemonSpecies species;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final language = context.languageCode;
+    String number(int? value) => value == null ? '—' : context.formatInteger(value);
+    final evs = [
+      for (final stat in pokemon.stats)
+        if (stat.effort > 0) '+${stat.effort} ${l10n.statName(stat.kind)}',
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Heading(l10n.infoTraining),
+        _TileRow([
+          ValueTile(
+            label: l10n.infoCaptureRate,
+            value: number(species.captureRate),
+            progress: species.captureRate == null ? null : species.captureRate! / 255,
+          ),
+          ValueTile(
+            label: l10n.infoBaseFriendship,
+            value: number(species.baseHappiness),
+            progress: species.baseHappiness == null ? null : species.baseHappiness! / 140,
+          ),
+        ]),
+        _TileRow([
+          ValueTile(label: l10n.infoBaseExperience, value: number(pokemon.baseExperience)),
+          ValueTile(
+            label: l10n.infoGrowthRate,
+            value: species.growthRate == null
+                ? '—'
+                : SpeciesTerms.growthRate(species.growthRate!, language),
+            valueSize: 17,
+          ),
+        ]),
+        if (evs.isNotEmpty)
+          ValueTile(label: l10n.infoEvYield, value: evs.join(' · '), valueSize: 17),
+      ],
+    );
+  }
+}
+
+class _BreedingSection extends StatelessWidget {
+  const _BreedingSection({required this.species});
+
+  final PokemonSpecies species;
+
+  static const _male = Color(0xFF5B8DEF);
+  static const _female = Color(0xFFF2709C);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final language = context.languageCode;
+    final female = species.femaleRatio;
+    final male = 1 - female;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Heading(l10n.infoBreeding),
+        Semantics(
+          label: species.isGenderless
+              ? '${l10n.infoGender}: ${l10n.infoGenderless}'
+              : '${l10n.infoGender}: ${l10n.infoMale(context.formatPercent(male))}, '
+                    '${l10n.infoFemale(context.formatPercent(female))}',
+          excludeSemantics: true,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            decoration: BoxDecoration(
+              color: PopColors.surface,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.infoGender,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: PopColors.subtle,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                if (species.isGenderless)
+                  Text(
+                    l10n.infoGenderless,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                  )
+                else ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '♂ ${l10n.infoMale(context.formatPercent(male))}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF2F5FC4),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '♀ ${l10n.infoFemale(context.formatPercent(female))}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFC23A6B),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: SizedBox(
+                      height: 8,
+                      child: Row(
+                        children: [
+                          if (male > 0)
+                            Expanded(
+                              flex: (male * 1000).round(),
+                              child: const ColoredBox(color: _male),
+                            ),
+                          if (male > 0 && female > 0) const SizedBox(width: 3),
+                          if (female > 0)
+                            Expanded(
+                              flex: (female * 1000).round(),
+                              child: const ColoredBox(color: _female),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        _TileRow([
+          ValueTile(
+            label: l10n.infoEggGroups,
+            value: species.eggGroups.isEmpty
+                ? '—'
+                : species.eggGroups.map((g) => SpeciesTerms.eggGroup(g, language)).join(', '),
+            valueSize: 17,
+          ),
+          ValueTile(
+            label: l10n.infoEggCycles,
+            value: species.hatchCounter == null
+                ? '—'
+                : context.formatInteger(species.hatchCounter!),
+          ),
+        ]),
+      ],
+    );
+  }
+}
+
+/// The Pokédex text of each game, with a game picker.
+class _DexEntries extends StatefulWidget {
+  const _DexEntries({required this.entries});
+
+  final List<DexEntry> entries;
+
+  @override
+  State<_DexEntries> createState() => _DexEntriesState();
+}
+
+class _DexEntriesState extends State<_DexEntries> {
+  int _selected = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final language = context.languageCode;
+    final entries = widget.entries;
+    final entry = entries[_selected.clamp(0, entries.length - 1)];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Heading(l10n.infoDexEntries),
+        SizedBox(
+          height: 38,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: entries.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            itemBuilder: (context, index) => PopChip(
+              label: GameNames.version(entries[index].version, language),
+              selected: index == _selected,
+              height: 38,
+              fontSize: 13,
+              onTap: () => setState(() => _selected = index),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          label: l10n.infoEntryFrom(GameNames.version(entry.version, language)),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: PopColors.surface,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              child: Text(
+                entry.text,
+                key: ValueKey(entry.version),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  height: 1.5,
+                  color: PopColors.body,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MoreSection extends StatelessWidget {
+  const _MoreSection({required this.species});
+
+  final PokemonSpecies species;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final language = context.languageCode;
+    final color = species.color;
+    final habitat = species.habitat;
+    if (color == null && habitat == null) return const SizedBox.shrink();
+    final swatch = color == null ? null : SpeciesTerms.swatch(color);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Heading(l10n.infoMore),
+        _TileRow([
+          if (habitat != null)
+            ValueTile(
+              label: l10n.infoHabitat,
+              value: SpeciesTerms.habitat(habitat, language),
+              valueSize: 17,
+            ),
+          if (color != null)
+            Stack(
+              fit: StackFit.expand,
+              children: [
+                ValueTile(
+                  label: l10n.infoColor,
+                  value: SpeciesTerms.color(color, language),
+                  valueSize: 17,
+                ),
+                if (swatch != null)
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: swatch,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: PopColors.line, width: 2),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+        ]),
+      ],
     );
   }
 }

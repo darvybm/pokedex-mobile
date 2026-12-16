@@ -46,6 +46,22 @@ class PokemonDetailScreen extends ConsumerStatefulWidget {
 class _PokemonDetailScreenState extends ConsumerState<PokemonDetailScreen> {
   late int _tab = widget.initialTab;
 
+  /// How far the Info tab has scrolled the artwork away, 0 (full) to 1.
+  final _collapse = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _collapse.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
+      _collapse.value = (notification.metrics.pixels / _ArtworkStage.height).clamp(0, 1);
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -87,7 +103,11 @@ class _PokemonDetailScreenState extends ConsumerState<PokemonDetailScreen> {
                 ),
               ),
               if (expanded)
-                _ArtworkStage(summary: summary, mainType: mainType)
+                ValueListenableBuilder(
+                  valueListenable: _collapse,
+                  builder: (context, collapse, _) =>
+                      _ArtworkStage(summary: summary, mainType: mainType, collapse: collapse),
+                )
               else
                 const SizedBox(height: 24),
               Expanded(
@@ -105,20 +125,26 @@ class _PokemonDetailScreenState extends ConsumerState<PokemonDetailScreen> {
                         child: PillTabs(
                           labels: [l10n.tabAbout, l10n.tabMoves, l10n.tabEvolution, l10n.tabWhere],
                           selected: _tab,
-                          onSelected: (tab) => setState(() => _tab = tab),
+                          onSelected: (tab) => setState(() {
+                            _tab = tab;
+                            _collapse.value = 0;
+                          }),
                         ),
                       ),
                       Expanded(
                         // Each tab keeps its own scroll position instead of
                         // inheriting the previous tab's offset.
-                        child: KeyedSubtree(
-                          key: PageStorageKey<int>(_tab),
-                          child: switch (_tab) {
-                            0 => InfoTab(summary: summary),
-                            1 => MovesTab(summary: summary),
-                            2 => EvolutionTab(summary: summary),
-                            _ => WhereTab(summary: summary),
-                          },
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: expanded ? _onScroll : null,
+                          child: KeyedSubtree(
+                            key: PageStorageKey<int>(_tab),
+                            child: switch (_tab) {
+                              0 => InfoTab(summary: summary),
+                              1 => MovesTab(summary: summary),
+                              2 => EvolutionTab(summary: summary),
+                              _ => WhereTab(summary: summary),
+                            },
+                          ),
                         ),
                       ),
                     ],
@@ -321,28 +347,52 @@ class _TopBar extends ConsumerWidget {
 }
 
 class _ArtworkStage extends StatelessWidget {
-  const _ArtworkStage({required this.summary, required this.mainType});
+  const _ArtworkStage({required this.summary, required this.mainType, this.collapse = 0});
+
+  static const height = 196.0;
 
   final PokemonSummary summary;
   final PokemonType? mainType;
 
+  /// 0 shows the artwork in full; 1 hides it, giving the room to the tab.
+  final double collapse;
+
   @override
   Widget build(BuildContext context) {
+    // The white panel is painted after the stage, so the artwork slides
+    // behind it while it shrinks and fades.
+    final fade = (1 - collapse * 1.4).clamp(0.0, 1.0);
     return SizedBox(
-      height: 196,
+      height: height * (1 - collapse),
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
         children: [
-          const Positioned(top: -44, child: DecorCircle(size: 290)),
-          const Positioned(top: -4, child: DecorCircle(size: 210, opacity: 0.25, ringWidth: 18)),
+          Positioned(
+            top: -44,
+            child: Opacity(opacity: fade, child: const DecorCircle(size: 290)),
+          ),
+          Positioned(
+            top: -4,
+            child: Opacity(
+              opacity: fade,
+              child: const DecorCircle(size: 210, opacity: 0.25, ringWidth: 18),
+            ),
+          ),
           Positioned(
             top: -20,
-            child: PokemonArtwork(
-              url: summary.artworkUrl,
-              size: 220,
-              fallbackType: mainType,
-              semanticLabel: Formatters.displayName(summary.name),
+            child: Opacity(
+              opacity: fade,
+              child: Transform.scale(
+                scale: 1 - collapse * 0.35,
+                alignment: Alignment.topCenter,
+                child: PokemonArtwork(
+                  url: summary.artworkUrl,
+                  size: 220,
+                  fallbackType: mainType,
+                  semanticLabel: Formatters.displayName(summary.name),
+                ),
+              ),
             ),
           ),
         ],

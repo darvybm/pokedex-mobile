@@ -174,6 +174,66 @@ class AppLocalizationsEs extends AppLocalizations {
   String get galleryOpen => 'Ver galería';
 
   @override
+  String get infoTraining => 'Entrenamiento';
+
+  @override
+  String get infoBreeding => 'Crianza';
+
+  @override
+  String get infoDexEntries => 'Entradas de la Pokédex';
+
+  @override
+  String get infoMore => 'Más datos';
+
+  @override
+  String get infoCaptureRate => 'Ratio de captura';
+
+  @override
+  String get infoBaseFriendship => 'Amistad base';
+
+  @override
+  String get infoBaseExperience => 'Experiencia base';
+
+  @override
+  String get infoGrowthRate => 'Crecimiento';
+
+  @override
+  String get infoEvYield => 'Puntos de esfuerzo (EV) que da';
+
+  @override
+  String get infoEggGroups => 'Grupos huevo';
+
+  @override
+  String get infoEggCycles => 'Ciclos de huevo';
+
+  @override
+  String get infoGender => 'Género';
+
+  @override
+  String get infoGenderless => 'Sin género';
+
+  @override
+  String infoMale(String percent) {
+    return 'Macho $percent';
+  }
+
+  @override
+  String infoFemale(String percent) {
+    return 'Hembra $percent';
+  }
+
+  @override
+  String get infoHabitat => 'Hábitat';
+
+  @override
+  String get infoColor => 'Color en la Pokédex';
+
+  @override
+  String infoEntryFrom(String game) {
+    return 'Texto de la Pokédex en $game';
+  }
+
+  @override
   String get statTotal => 'Total';
 
   @override
@@ -764,13 +824,28 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tipos a los que golpean fuerte con movimientos de su propio tipo';
 
   @override
-  String teamAttackCovered(int count) {
-    return 'Con ventaja · $count';
+  String teamAttackSummary(int covered, int total) {
+    return 'Golpeas fuerte a $covered de $total tipos';
   }
 
   @override
-  String teamAttackMissing(int count) {
-    return 'Sin ventaja · $count';
+  String get teamAttackAll => 'Todos los tipos tienen a alguien que los golpea fuerte.';
+
+  @override
+  String get teamAttackGaps => 'Nadie golpea fuerte a:';
+
+  @override
+  String get teamAttackColumn => 'Contra';
+
+  @override
+  String get teamAttackNobody => 'nadie';
+
+  @override
+  String get teamAttackLegend => 'Cada casilla muestra el tipo del movimiento que golpea fuerte.';
+
+  @override
+  String teamAttackSuggestion(String type, String types) {
+    return 'Un movimiento de tipo $type cubriría también $types.';
   }
 
   @override
@@ -1129,6 +1204,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shareCoverageLabel => 'tipos cubiertos';
+
+  @override
+  String get shareFormatStory => 'Historia';
+
+  @override
+  String get shareFormatPost => 'Publicación';
+
+  @override
+  String get shareFormatLabel => 'Formato de la imagen';
+
+  @override
+  String get shareEyebrow => 'Mi equipo Pokémon';
 
   @override
   String get shareCardColor => 'Color de la tarjeta';

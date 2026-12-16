@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/navigation_providers.dart';
-import 'package:pokedex/presentation/screens/coming_soon_screen.dart';
+import 'package:pokedex/presentation/screens/collection/collection_screen.dart';
 import 'package:pokedex/presentation/screens/home_screen.dart';
 import 'package:pokedex/presentation/screens/pokedex_screen.dart';
 import 'package:pokedex/presentation/screens/teams/team_screen.dart';
@@ -17,7 +17,6 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tab = ref.watch(shellTabProvider);
-    final l10n = context.l10n;
 
     return PopScope(
       // Android back returns to Home before leaving the app.
@@ -28,12 +27,7 @@ class AppShell extends ConsumerWidget {
       child: Scaffold(
         body: IndexedStack(
           index: tab.index,
-          children: [
-            const HomeScreen(),
-            const PokedexScreen(),
-            ComingSoonScreen(title: l10n.tabCollection, showBack: false),
-            const TeamScreen(),
-          ],
+          children: const [HomeScreen(), PokedexScreen(), CollectionScreen(), TeamScreen()],
         ),
         bottomNavigationBar: _BottomBar(
           selected: tab,

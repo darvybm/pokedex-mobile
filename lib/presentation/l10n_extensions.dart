@@ -2,9 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
 import 'package:pokedex/core/failures.dart';
+import 'package:pokedex/domain/collection.dart';
+import 'package:pokedex/domain/game_item.dart';
 import 'package:pokedex/domain/natures.dart';
 import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
+import 'package:pokedex/domain/region.dart';
 import 'package:pokedex/domain/species.dart';
 import 'package:pokedex/l10n/generated/app_localizations.dart';
 
@@ -23,6 +26,15 @@ extension LocalizationContext on BuildContext {
   /// `0.4` + `m` -> `0.4 m`.
   String formatMeasure(double value, String unit) =>
       '${NumberFormat('0.0', _numberLocale).format(value)} $unit';
+
+  /// `0.081` -> `8.1 %` in Spanish, `8.1%` in English. Whole percentages
+  /// drop the decimal.
+  String formatPercent(double ratio, {int decimals = 1}) {
+    final value = ratio * 100;
+    final pattern = decimals == 0 ? '0' : '0.${'#' * decimals}';
+    final number = NumberFormat(pattern, _numberLocale).format(value);
+    return languageCode == 'es' ? '$number %' : '$number%';
+  }
 }
 
 extension LocalizedLabels on AppLocalizations {
@@ -45,6 +57,36 @@ extension LocalizedLabels on AppLocalizations {
     PokemonType.dark => typeDark,
     PokemonType.steel => typeSteel,
     PokemonType.fairy => typeFairy,
+  };
+
+  String regionName(Region region) => switch (region) {
+    Region.kanto => regionKanto,
+    Region.johto => regionJohto,
+    Region.hoenn => regionHoenn,
+    Region.sinnoh => regionSinnoh,
+    Region.unova => regionUnova,
+    Region.kalos => regionKalos,
+    Region.alola => regionAlola,
+    Region.galar => regionGalar,
+    Region.paldea => regionPaldea,
+  };
+
+  /// "Generation IV".
+  String generationName(Region region) => generationLabel(romanNumeral(region.generation));
+
+  static String romanNumeral(int number) =>
+      const ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][number];
+
+  String collectionStatus(CollectionStatus status) => switch (status) {
+    CollectionStatus.caught => statusCaught,
+    CollectionStatus.seen => statusSeen,
+    CollectionStatus.unseen => statusUnseen,
+  };
+
+  String itemGroupName(ItemGroup group) => switch (group) {
+    ItemGroup.evolution => itemGroupEvolution,
+    ItemGroup.berries => itemGroupBerries,
+    ItemGroup.held => itemGroupHeld,
   };
 
   String statName(StatKind kind) => switch (kind) {

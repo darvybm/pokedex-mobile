@@ -1066,6 +1066,367 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get regionKanto => 'Kanto';
+
+  @override
+  String get regionJohto => 'Johto';
+
+  @override
+  String get regionHoenn => 'Hoenn';
+
+  @override
+  String get regionSinnoh => 'Sinnoh';
+
+  @override
+  String get regionUnova => 'Teselia';
+
+  @override
+  String get regionKalos => 'Kalos';
+
+  @override
+  String get regionAlola => 'Alola';
+
+  @override
+  String get regionGalar => 'Galar';
+
+  @override
+  String get regionPaldea => 'Paldea';
+
+  @override
+  String generationLabel(String number) {
+    return 'Generación $number';
+  }
+
+  @override
+  String regionsSubtitle(String regions, String count) {
+    return '$regions regiones · $count Pokémon';
+  }
+
+  @override
+  String get regionStarters => 'Iniciales:';
+
+  @override
+  String get regionLegendaries => 'Legendarios:';
+
+  @override
+  String regionOpen(String count, String region) {
+    return 'Ver los $count Pokémon de $region';
+  }
+
+  @override
+  String get collectionTitle => 'Mi colección';
+
+  @override
+  String get collectionSubtitle => 'Tu avance en la Pokédex';
+
+  @override
+  String collectionCaughtOf(String total, String percent) {
+    return 'capturados de $total · $percent';
+  }
+
+  @override
+  String collectionSeenCount(String count) {
+    return '$count vistos';
+  }
+
+  @override
+  String get collectionByRegion => 'Por región';
+
+  @override
+  String collectionMissing(String count) {
+    return 'Faltan $count';
+  }
+
+  @override
+  String get collectionHint => 'Toca un Pokémon para marcarlo como visto o capturado.';
+
+  @override
+  String get collectionEmptyFilter => 'Todavía no hay Pokémon en esta lista';
+
+  @override
+  String get collectionMark => 'Marcar en la colección';
+
+  @override
+  String get filterCaught => 'Capturados';
+
+  @override
+  String get filterSeen => 'Vistos';
+
+  @override
+  String get filterMissing => 'Faltan';
+
+  @override
+  String get statusCaught => 'Capturado';
+
+  @override
+  String get statusSeen => 'Visto';
+
+  @override
+  String get statusUnseen => 'Sin ver';
+
+  @override
+  String get statusCaughtHint => 'Lo tienes';
+
+  @override
+  String get statusSeenHint => 'Te lo has cruzado';
+
+  @override
+  String get statusUnseenHint => 'Aún no lo encuentras';
+
+  @override
+  String get shiniesTitle => 'Variocolores';
+
+  @override
+  String shiniesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count conseguidos',
+      one: '1 conseguido',
+      zero: 'Ninguno conseguido',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shiniesHunting(int count) {
+    return '$count en búsqueda';
+  }
+
+  @override
+  String shinyFoundAfter(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Conseguido tras $formatted encuentros',
+      one: 'Conseguido al primer encuentro',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shinyHuntingTitle => 'En búsqueda';
+
+  @override
+  String get shinyHuntingSubtitle => 'Suma uno cada vez que te aparezca';
+
+  @override
+  String shinyEncounters(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted encuentros',
+      one: '1 encuentro',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shinyChance(String percent) {
+    return '$percent de que ya hubiera salido';
+  }
+
+  @override
+  String shinyAddOne(String name) {
+    return 'Sumar un encuentro con $name';
+  }
+
+  @override
+  String get shinyOddsTitle => 'Probabilidad';
+
+  @override
+  String get shinyOddsSubtitle => 'Encuentro normal, sin bonificaciones';
+
+  @override
+  String shinyOddsValue(String odds) {
+    return '1 de $odds';
+  }
+
+  @override
+  String get shinyOddsCurrent => 'Desde X e Y';
+
+  @override
+  String get shinyOddsLegacy => 'Juegos anteriores';
+
+  @override
+  String get shinyNewHunt => 'Nueva búsqueda';
+
+  @override
+  String get shinyPickTitle => '¿Qué variocolor buscas?';
+
+  @override
+  String shinyAlreadyHunting(String name) {
+    return 'Ya estás buscando a $name';
+  }
+
+  @override
+  String get shinyFoundAction => '¡Ya salió!';
+
+  @override
+  String get shinySubtractOne => 'Restar un encuentro';
+
+  @override
+  String get shinyDelete => 'Eliminar búsqueda';
+
+  @override
+  String shinyDeleteConfirm(String name) {
+    return '¿Eliminar la búsqueda de $name? Se perderá el contador.';
+  }
+
+  @override
+  String shinyFoundToast(String name) {
+    return '¡Enhorabuena! $name ya figura como capturado';
+  }
+
+  @override
+  String get shinyEmpty =>
+      'Empieza una búsqueda y cuenta cada encuentro hasta que salga el variocolor.';
+
+  @override
+  String get shinyFoundListTitle => 'Conseguidos';
+
+  @override
+  String get shinyNormalForm => 'Normal';
+
+  @override
+  String get quizPractice => 'Práctica';
+
+  @override
+  String quizStreak(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Racha: $count días',
+      one: 'Racha: 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quizAttempts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count intentos',
+      one: '1 intento',
+      zero: 'Sin intentos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quizHintType(String type) {
+    return 'Pista: es de tipo $type';
+  }
+
+  @override
+  String quizHintTypeRegion(String type, String region) {
+    return 'Pista: es de tipo $type y es de $region';
+  }
+
+  @override
+  String quizCorrect(String name) {
+    return '¡Es $name!';
+  }
+
+  @override
+  String get quizWrong => 'No es ese. Prueba otra vez.';
+
+  @override
+  String quizFailed(String name) {
+    return 'Era $name';
+  }
+
+  @override
+  String get quizComeBack => 'Vuelve mañana por otro reto.';
+
+  @override
+  String get quizPracticeAgain => 'Practicar con otro';
+
+  @override
+  String get quizSilhouette => 'Silueta de un Pokémon';
+
+  @override
+  String get quizSolvedToday => 'Resuelto hoy';
+
+  @override
+  String get itemsSubtitle => 'Piedras, bayas y equipables';
+
+  @override
+  String get itemsSearchHint => 'Buscar objeto';
+
+  @override
+  String get itemGroupEvolution => 'Evolutivos';
+
+  @override
+  String get itemGroupBerries => 'Bayas';
+
+  @override
+  String get itemGroupHeld => 'Equipables';
+
+  @override
+  String get itemSectionEvolution => 'Objetos evolutivos';
+
+  @override
+  String get itemFeatured => 'Objeto evolutivo';
+
+  @override
+  String itemEvolvesList(String names) {
+    return '$names y otros';
+  }
+
+  @override
+  String get itemEvolutions => 'Qué hace evolucionar';
+
+  @override
+  String get itemsEmpty => 'Ningún objeto coincide';
+
+  @override
+  String get itemNoDescription => 'Sin descripción por ahora.';
+
+  @override
+  String get filterTitle => 'Filtrar';
+
+  @override
+  String get filterOpen => 'Filtros';
+
+  @override
+  String filterActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filtros activos',
+      one: '1 filtro activo',
+      zero: 'Sin filtros',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get filterClear => 'Borrar';
+
+  @override
+  String get filterType => 'Tipo';
+
+  @override
+  String get filterGeneration => 'Generación';
+
+  @override
+  String get filterNotCaught => 'Me faltan';
+
+  @override
+  String filterShowResults(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ver $formatted Pokémon',
+      one: 'Ver 1 Pokémon',
+      zero: 'Ningún Pokémon coincide',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get typeNormal => 'Normal';
 
   @override

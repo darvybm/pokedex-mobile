@@ -1749,6 +1749,534 @@ abstract class AppLocalizations {
   /// **'{name}: my Pokémon team'**
   String shareMessage(String name);
 
+  /// No description provided for @regionKanto.
+  ///
+  /// In en, this message translates to:
+  /// **'Kanto'**
+  String get regionKanto;
+
+  /// No description provided for @regionJohto.
+  ///
+  /// In en, this message translates to:
+  /// **'Johto'**
+  String get regionJohto;
+
+  /// No description provided for @regionHoenn.
+  ///
+  /// In en, this message translates to:
+  /// **'Hoenn'**
+  String get regionHoenn;
+
+  /// No description provided for @regionSinnoh.
+  ///
+  /// In en, this message translates to:
+  /// **'Sinnoh'**
+  String get regionSinnoh;
+
+  /// No description provided for @regionUnova.
+  ///
+  /// In en, this message translates to:
+  /// **'Unova'**
+  String get regionUnova;
+
+  /// No description provided for @regionKalos.
+  ///
+  /// In en, this message translates to:
+  /// **'Kalos'**
+  String get regionKalos;
+
+  /// No description provided for @regionAlola.
+  ///
+  /// In en, this message translates to:
+  /// **'Alola'**
+  String get regionAlola;
+
+  /// No description provided for @regionGalar.
+  ///
+  /// In en, this message translates to:
+  /// **'Galar'**
+  String get regionGalar;
+
+  /// No description provided for @regionPaldea.
+  ///
+  /// In en, this message translates to:
+  /// **'Paldea'**
+  String get regionPaldea;
+
+  /// No description provided for @generationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation {number}'**
+  String generationLabel(String number);
+
+  /// No description provided for @regionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{regions} regions · {count} Pokémon'**
+  String regionsSubtitle(String regions, String count);
+
+  /// No description provided for @regionStarters.
+  ///
+  /// In en, this message translates to:
+  /// **'Starters:'**
+  String get regionStarters;
+
+  /// No description provided for @regionLegendaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Legendaries:'**
+  String get regionLegendaries;
+
+  /// No description provided for @regionOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'See the {count} Pokémon of {region}'**
+  String regionOpen(String count, String region);
+
+  /// No description provided for @collectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My collection'**
+  String get collectionTitle;
+
+  /// No description provided for @collectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Pokédex progress'**
+  String get collectionSubtitle;
+
+  /// No description provided for @collectionCaughtOf.
+  ///
+  /// In en, this message translates to:
+  /// **'caught of {total} · {percent}'**
+  String collectionCaughtOf(String total, String percent);
+
+  /// No description provided for @collectionSeenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} seen'**
+  String collectionSeenCount(String count);
+
+  /// No description provided for @collectionByRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'By region'**
+  String get collectionByRegion;
+
+  /// No description provided for @collectionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to go'**
+  String collectionMissing(String count);
+
+  /// No description provided for @collectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a Pokémon to mark it as seen or caught.'**
+  String get collectionHint;
+
+  /// No description provided for @collectionEmptyFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'No Pokémon in this list yet'**
+  String get collectionEmptyFilter;
+
+  /// No description provided for @collectionMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark in collection'**
+  String get collectionMark;
+
+  /// No description provided for @filterCaught.
+  ///
+  /// In en, this message translates to:
+  /// **'Caught'**
+  String get filterCaught;
+
+  /// No description provided for @filterSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get filterSeen;
+
+  /// No description provided for @filterMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing'**
+  String get filterMissing;
+
+  /// No description provided for @statusCaught.
+  ///
+  /// In en, this message translates to:
+  /// **'Caught'**
+  String get statusCaught;
+
+  /// No description provided for @statusSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get statusSeen;
+
+  /// No description provided for @statusUnseen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not seen'**
+  String get statusUnseen;
+
+  /// No description provided for @statusCaughtHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You have it'**
+  String get statusCaughtHint;
+
+  /// No description provided for @statusSeenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You came across it'**
+  String get statusSeenHint;
+
+  /// No description provided for @statusUnseenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found yet'**
+  String get statusUnseenHint;
+
+  /// No description provided for @shiniesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shinies'**
+  String get shiniesTitle;
+
+  /// No description provided for @shiniesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None found} =1{1 found} other{{count} found}}'**
+  String shiniesFound(int count);
+
+  /// No description provided for @shiniesHunting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hunting'**
+  String shiniesHunting(int count);
+
+  /// No description provided for @shinyFoundAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Found on the first encounter} other{Found after {formatted} encounters}}'**
+  String shinyFoundAfter(int count, String formatted);
+
+  /// No description provided for @shinyHuntingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hunting'**
+  String get shinyHuntingTitle;
+
+  /// No description provided for @shinyHuntingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one each time it appears'**
+  String get shinyHuntingSubtitle;
+
+  /// No description provided for @shinyEncounters.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 encounter} other{{formatted} encounters}}'**
+  String shinyEncounters(int count, String formatted);
+
+  /// No description provided for @shinyChance.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} chance it would have appeared'**
+  String shinyChance(String percent);
+
+  /// No description provided for @shinyAddOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an encounter with {name}'**
+  String shinyAddOne(String name);
+
+  /// No description provided for @shinyOddsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Odds'**
+  String get shinyOddsTitle;
+
+  /// No description provided for @shinyOddsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal encounter, no bonuses'**
+  String get shinyOddsSubtitle;
+
+  /// No description provided for @shinyOddsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'1 in {odds}'**
+  String shinyOddsValue(String odds);
+
+  /// No description provided for @shinyOddsCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Since X and Y'**
+  String get shinyOddsCurrent;
+
+  /// No description provided for @shinyOddsLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier games'**
+  String get shinyOddsLegacy;
+
+  /// No description provided for @shinyNewHunt.
+  ///
+  /// In en, this message translates to:
+  /// **'New hunt'**
+  String get shinyNewHunt;
+
+  /// No description provided for @shinyPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which shiny are you after?'**
+  String get shinyPickTitle;
+
+  /// No description provided for @shinyAlreadyHunting.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already hunting {name}'**
+  String shinyAlreadyHunting(String name);
+
+  /// No description provided for @shinyFoundAction.
+  ///
+  /// In en, this message translates to:
+  /// **'It appeared!'**
+  String get shinyFoundAction;
+
+  /// No description provided for @shinySubtractOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove one encounter'**
+  String get shinySubtractOne;
+
+  /// No description provided for @shinyDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete hunt'**
+  String get shinyDelete;
+
+  /// No description provided for @shinyDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the hunt for {name}? Its counter will be lost.'**
+  String shinyDeleteConfirm(String name);
+
+  /// No description provided for @shinyFoundToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Congratulations! {name} is now caught in your collection'**
+  String shinyFoundToast(String name);
+
+  /// No description provided for @shinyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a hunt and count every encounter until the shiny shows up.'**
+  String get shinyEmpty;
+
+  /// No description provided for @shinyFoundListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Found'**
+  String get shinyFoundListTitle;
+
+  /// No description provided for @shinyNormalForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get shinyNormalForm;
+
+  /// No description provided for @quizPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get quizPractice;
+
+  /// No description provided for @quizStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Streak: 1 day} other{Streak: {count} days}}'**
+  String quizStreak(int count);
+
+  /// No description provided for @quizAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No attempts left} =1{1 attempt left} other{{count} attempts left}}'**
+  String quizAttempts(int count);
+
+  /// No description provided for @quizHintType.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint: it\'s a {type} type'**
+  String quizHintType(String type);
+
+  /// No description provided for @quizHintTypeRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint: it\'s a {type} type from {region}'**
+  String quizHintTypeRegion(String type, String region);
+
+  /// No description provided for @quizCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s {name}!'**
+  String quizCorrect(String name);
+
+  /// No description provided for @quizWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Not that one. Try again.'**
+  String get quizWrong;
+
+  /// No description provided for @quizFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It was {name}'**
+  String quizFailed(String name);
+
+  /// No description provided for @quizComeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back tomorrow for a new one.'**
+  String get quizComeBack;
+
+  /// No description provided for @quizPracticeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice with another'**
+  String get quizPracticeAgain;
+
+  /// No description provided for @quizSilhouette.
+  ///
+  /// In en, this message translates to:
+  /// **'Silhouette of a Pokémon'**
+  String get quizSilhouette;
+
+  /// No description provided for @quizSolvedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Solved today'**
+  String get quizSolvedToday;
+
+  /// No description provided for @itemsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stones, berries and held items'**
+  String get itemsSubtitle;
+
+  /// No description provided for @itemsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search item'**
+  String get itemsSearchHint;
+
+  /// No description provided for @itemGroupEvolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Evolution'**
+  String get itemGroupEvolution;
+
+  /// No description provided for @itemGroupBerries.
+  ///
+  /// In en, this message translates to:
+  /// **'Berries'**
+  String get itemGroupBerries;
+
+  /// No description provided for @itemGroupHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held items'**
+  String get itemGroupHeld;
+
+  /// No description provided for @itemSectionEvolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Evolution items'**
+  String get itemSectionEvolution;
+
+  /// No description provided for @itemFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'Evolution item'**
+  String get itemFeatured;
+
+  /// No description provided for @itemEvolvesList.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} and more'**
+  String itemEvolvesList(String names);
+
+  /// No description provided for @itemEvolutions.
+  ///
+  /// In en, this message translates to:
+  /// **'What it evolves'**
+  String get itemEvolutions;
+
+  /// No description provided for @itemsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No items match'**
+  String get itemsEmpty;
+
+  /// No description provided for @itemNoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'No description yet.'**
+  String get itemNoDescription;
+
+  /// No description provided for @filterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filterTitle;
+
+  /// No description provided for @filterOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get filterOpen;
+
+  /// No description provided for @filterActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No filters} =1{1 active filter} other{{count} active filters}}'**
+  String filterActive(int count);
+
+  /// No description provided for @filterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get filterClear;
+
+  /// No description provided for @filterType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get filterType;
+
+  /// No description provided for @filterGeneration.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation'**
+  String get filterGeneration;
+
+  /// No description provided for @filterNotCaught.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing'**
+  String get filterNotCaught;
+
+  /// No description provided for @filterShowResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No Pokémon match} =1{See 1 Pokémon} other{See {formatted} Pokémon}}'**
+  String filterShowResults(int count, String formatted);
+
   /// No description provided for @typeNormal.
   ///
   /// In en, this message translates to:

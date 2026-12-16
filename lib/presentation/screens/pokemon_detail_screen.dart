@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:pokedex/domain/collection.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
 import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
+import 'package:pokedex/presentation/providers/collection_providers.dart';
 import 'package:pokedex/presentation/providers/favorites_provider.dart';
 import 'package:pokedex/presentation/providers/navigation_providers.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/providers/team_providers.dart';
+import 'package:pokedex/presentation/screens/collection/collection_status_sheet.dart';
 import 'package:pokedex/presentation/screens/compare_screen.dart';
 import 'package:pokedex/presentation/screens/detail/evolution_tab.dart';
 import 'package:pokedex/presentation/screens/detail/info_tab.dart';
@@ -148,6 +151,8 @@ class _TopBar extends ConsumerWidget {
     final name = Formatters.displayName(summary.name);
     final isFavorite = ref.watch(favoriteIdsProvider).value?.contains(summary.id) ?? false;
     final inTeam = ref.watch(teamsProvider).value?.active?.contains(summary.id) ?? false;
+    final status =
+        ref.watch(collectionProvider).value?.statusOf(summary.id) ?? CollectionStatus.unseen;
     const glass = Color(0xB3FFFFFF);
 
     return SizedBox(
@@ -169,6 +174,17 @@ class _TopBar extends ConsumerWidget {
               tooltip: l10n.galleryOpen,
               background: glass,
               onPressed: () => GalleryScreen.open(context, summary),
+            ),
+            const SizedBox(width: 8),
+            RoundButton(
+              icon: switch (status) {
+                CollectionStatus.caught => Icons.catching_pokemon,
+                CollectionStatus.seen => Icons.visibility_rounded,
+                CollectionStatus.unseen => Icons.add_task_rounded,
+              },
+              tooltip: '${l10n.collectionMark}: ${l10n.collectionStatus(status)}',
+              background: status == CollectionStatus.caught ? PopColors.white : glass,
+              onPressed: () => CollectionStatusSheet.show(context, summary, showDetailLink: false),
             ),
             const SizedBox(width: 8),
             RoundButton(

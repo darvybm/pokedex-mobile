@@ -84,7 +84,7 @@ class HomeScreen extends ConsumerWidget {
                 color: PopColors.tilePokedex,
                 icon: Icons.grid_view_rounded,
                 title: l10n.tabPokedex,
-                subtitle: count == null ? '' : l10n.pokemonCount(count),
+                subtitle: count == null ? '' : l10n.pokemonCount(context.formatInteger(count)),
                 onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.pokedex),
               ),
               _Tile(

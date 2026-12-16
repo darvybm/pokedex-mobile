@@ -199,7 +199,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{count} Pokémon'**
-  String pokemonCount(int count);
+  String pokemonCount(String count);
 
   /// No description provided for @searchHint.
   ///

@@ -547,6 +547,7 @@ class NoticeCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
       decoration: BoxDecoration(color: PopColors.surface, borderRadius: BorderRadius.circular(28)),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             message,

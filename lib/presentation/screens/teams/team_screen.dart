@@ -577,16 +577,22 @@ class _MultiplierTag extends StatelessWidget {
     };
     return Container(
       height: height,
-      constraints: const BoxConstraints(minWidth: 30),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      constraints: const BoxConstraints(minWidth: 28),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       alignment: Alignment.center,
       decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(10)),
-      child: Text(
-        multiplier == 1 ? '1' : Formatters.multiplier(multiplier),
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: multiplier == 1 ? FontWeight.w600 : FontWeight.w800,
-          color: foreground,
+      // Six members leave narrow cells: shrink the text rather than wrap it.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          multiplier == 1 ? '1' : Formatters.multiplier(multiplier),
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: multiplier == 1 ? FontWeight.w600 : FontWeight.w800,
+            color: foreground,
+          ),
         ),
       ),
     );

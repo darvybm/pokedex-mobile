@@ -13,14 +13,16 @@ extension LocalizationContext on BuildContext {
 
   String get languageCode => Localizations.localeOf(this).languageCode;
 
-  String get _locale => Localizations.localeOf(this).toLanguageTag();
+  /// Numbers use a comma for thousands and a point for decimals in every
+  /// language (`1,025`, `0.4 m`), as the app's audience reads them.
+  static const _numberLocale = 'en';
 
-  /// `1025` -> `1,025` or `1.025`, following the locale.
-  String formatInteger(int value) => NumberFormat.decimalPattern(_locale).format(value);
+  /// `1025` -> `1,025`.
+  String formatInteger(int value) => NumberFormat.decimalPattern(_numberLocale).format(value);
 
-  /// `0.4` + `m` -> `0.4 m` or `0,4 m`.
+  /// `0.4` + `m` -> `0.4 m`.
   String formatMeasure(double value, String unit) =>
-      '${NumberFormat('0.0', _locale).format(value)} $unit';
+      '${NumberFormat('0.0', _numberLocale).format(value)} $unit';
 }
 
 extension LocalizedLabels on AppLocalizations {

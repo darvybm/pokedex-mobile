@@ -20,7 +20,7 @@
   "regionsTitle": "Regions",
   "itemsTitle": "Items",
   "pokemonCount": "{count} Pokémon",
-  "@pokemonCount": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "@pokemonCount": {"placeholders": {"count": {"type": "String"}}},
 
   "searchHint": "Name or number",
   "filterAll": "All",

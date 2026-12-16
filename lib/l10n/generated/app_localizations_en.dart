@@ -60,11 +60,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemsTitle => 'Items';
 
   @override
-  String pokemonCount(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString Pokémon';
+  String pokemonCount(String count) {
+    return '$count Pokémon';
   }
 
   @override

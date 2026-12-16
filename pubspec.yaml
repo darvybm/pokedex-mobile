@@ -20,6 +20,7 @@ dependencies:
   intl: ^0.20.2
   flutter_localizations:
     sdk: flutter
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:
@@ -31,27 +32,19 @@ dev_dependencies:
 
 flutter:
   generate: true
-  assets:
-    - assets/images/icons/
-    - assets/images/pokemons/
-    - assets/images/types/
-    - assets/images/utils/
-    - assets/images/backgrounds/
-    - assets/images/stats/
-
-  fonts:
-    - family: Inconsolata
-      fonts:
-        - asset: assets/fonts/Inconsolata-Black.ttf
-        - asset: assets/fonts/Inconsolata-Bold.ttf
-        - asset: assets/fonts/Inconsolata-ExtraBold.ttf
-        - asset: assets/fonts/Inconsolata-Medium.ttf
-        - asset: assets/fonts/Inconsolata-Regular.ttf
-        - asset: assets/fonts/Inconsolata-SemiBold.ttf
-    - family: Ligconsolata
-      fonts:
-        - asset: assets/fonts/Ligconsolata-Bold.ttf
-        - asset: assets/fonts/Ligconsolata-Regular.ttf
-
   uses-material-design: true
 
+  assets:
+    - assets/images/types/
+
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800

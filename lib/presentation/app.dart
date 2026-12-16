@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:pokedex/l10n/generated/app_localizations.dart';
 import 'package:pokedex/presentation/screens/app_shell.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/splash_gate.dart';
 
 class PokedexApp extends StatelessWidget {
   const PokedexApp({super.key});
@@ -15,7 +16,7 @@ class PokedexApp extends StatelessWidget {
       theme: AppTheme.light(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const AppShell(),
+      home: const SplashGate(child: AppShell()),
     );
   }
 }

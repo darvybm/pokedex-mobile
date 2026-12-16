@@ -189,6 +189,18 @@ abstract class AppLocalizations {
   /// **'Who\'s that\nPokémon?'**
   String get quizTitleMultiline;
 
+  /// No description provided for @splashTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore, collect and build your team'**
+  String get splashTagline;
+
+  /// No description provided for @splashCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from PokeAPI'**
+  String get splashCredit;
+
   /// No description provided for @regionsTitle.
   ///
   /// In en, this message translates to:
@@ -896,6 +908,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} · {count, plural, =1{1 image} other{{count} images}}'**
   String galleryCount(String name, int count);
+
+  /// No description provided for @galleryHomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork, shinies and forms'**
+  String get galleryHomeSubtitle;
+
+  /// No description provided for @gallerySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a Pokémon to see its images'**
+  String get gallerySearchHint;
+
+  /// No description provided for @galleryFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork of the day'**
+  String get galleryFeatured;
+
+  /// No description provided for @galleryImageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 image} other{{count} images}}'**
+  String galleryImageCount(int count);
+
+  /// No description provided for @galleryNormalOrShiny.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal or shiny'**
+  String get galleryNormalOrShiny;
+
+  /// No description provided for @galleryByType.
+  ///
+  /// In en, this message translates to:
+  /// **'By type'**
+  String get galleryByType;
+
+  /// No description provided for @galleryPickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one to see its images'**
+  String get galleryPickHint;
 
   /// No description provided for @galleryEmpty.
   ///
@@ -1875,23 +1929,17 @@ abstract class AppLocalizations {
   /// **'{regions} regions · {count} Pokémon'**
   String regionsSubtitle(String regions, String count);
 
-  /// No description provided for @regionStarters.
+  /// No description provided for @regionSeeAll.
   ///
   /// In en, this message translates to:
-  /// **'Starters:'**
-  String get regionStarters;
+  /// **'See all {count}'**
+  String regionSeeAll(String count);
 
-  /// No description provided for @regionLegendaries.
+  /// No description provided for @regionCaughtSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Legendaries:'**
-  String get regionLegendaries;
-
-  /// No description provided for @regionOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'See the {count} Pokémon of {region}'**
-  String regionOpen(String count, String region);
+  /// **'{caught} of {total} caught'**
+  String regionCaughtSemantics(int caught, int total);
 
   /// No description provided for @collectionTitle.
   ///

@@ -68,6 +68,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get quizTitleMultiline => '¿Quién es\nese Pokémon?';
 
   @override
+  String get splashTagline => 'Explora, colecciona y arma tu equipo';
+
+  @override
+  String get splashCredit => 'Datos de PokeAPI';
+
+  @override
   String get regionsTitle => 'Regiones';
 
   @override
@@ -505,6 +511,35 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$name · $_temp0';
   }
+
+  @override
+  String get galleryHomeSubtitle => 'Ilustraciones, shinies y formas';
+
+  @override
+  String get gallerySearchHint => 'Busca un Pokémon para ver sus imágenes';
+
+  @override
+  String get galleryFeatured => 'Ilustración del día';
+
+  @override
+  String galleryImageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imágenes',
+      one: '1 imagen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get galleryNormalOrShiny => 'Normal o shiny';
+
+  @override
+  String get galleryByType => 'Por tipo';
+
+  @override
+  String get galleryPickHint => 'Elige uno para ver sus imágenes';
 
   @override
   String get galleryEmpty => 'No hay imágenes disponibles.';
@@ -1153,14 +1188,13 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get regionStarters => 'Iniciales:';
+  String regionSeeAll(String count) {
+    return 'Ver sus $count Pokémon';
+  }
 
   @override
-  String get regionLegendaries => 'Legendarios:';
-
-  @override
-  String regionOpen(String count, String region) {
-    return 'Ver los $count Pokémon de $region';
+  String regionCaughtSemantics(int caught, int total) {
+    return '$caught de $total capturados';
   }
 
   @override

@@ -25,6 +25,12 @@ final dailyPokemonProvider = FutureProvider<PokemonSummary>((ref) async {
   return ref.watch(pokemonRepositoryProvider).dailyPokemon(DateTime.now());
 });
 
+/// The gallery's artwork of the day, picked apart from the home screen's.
+final galleryFeaturedProvider = FutureProvider<PokemonSummary>((ref) async {
+  await ref.watch(catalogProvider.future);
+  return ref.watch(pokemonRepositoryProvider).dailyPokemon(DateTime.now(), salt: 1);
+});
+
 final pokemonProvider = FutureProvider.autoDispose.family<Pokemon, int>(
   (ref, id) => ref.watch(pokemonRepositoryProvider).pokemon(id),
 );

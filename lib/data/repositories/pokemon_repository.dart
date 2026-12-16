@@ -113,13 +113,14 @@ class PokemonRepository {
 
   /// Picks the same Pokémon for everyone on a given calendar day, without
   /// storing anything. Consecutive days are spread across the Pokédex.
-  Future<PokemonSummary> dailyPokemon(DateTime date) async {
+  /// A different [salt] gives a different daily pick, e.g. for the gallery.
+  Future<PokemonSummary> dailyPokemon(DateTime date, {int salt = 0}) async {
     final total = await _catalog.count();
     if (total == 0) throw const DataFailure('Catalog is empty');
     final day =
         DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/
         Duration.millisecondsPerDay;
-    final entry = await _catalog.atIndex((day * 7919) % total);
+    final entry = await _catalog.atIndex((day * 7919 + salt * 104729) % total);
     return entry!;
   }
 

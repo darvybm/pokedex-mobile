@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
 import 'package:pokedex/presentation/widgets/pokemon_card.dart';
@@ -11,20 +12,30 @@ import 'package:pokedex/presentation/widgets/state_views.dart';
 /// as they scroll into view, and the catalog lookup is local, so large
 /// lists stay cheap.
 class PokemonListScreen extends ConsumerWidget {
-  const PokemonListScreen({super.key, required this.title, this.subtitle, required this.ids});
+  const PokemonListScreen({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.ids,
+    this.onPick,
+  });
 
   final String title;
   final String? subtitle;
   final List<int> ids;
+
+  /// What tapping a Pokémon does; opens its Pokédex entry by default.
+  final void Function(BuildContext context, PokemonSummary pokemon)? onPick;
 
   static Future<void> open(
     BuildContext context, {
     required String title,
     String? subtitle,
     required List<int> ids,
+    void Function(BuildContext context, PokemonSummary pokemon)? onPick,
   }) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => PokemonListScreen(title: title, subtitle: subtitle, ids: ids),
+      builder: (_) => PokemonListScreen(title: title, subtitle: subtitle, ids: ids, onPick: onPick),
     ),
   );
 
@@ -58,7 +69,7 @@ class PokemonListScreen extends ConsumerWidget {
                       itemCount: pokemon.length,
                       itemBuilder: (context, index) => PokemonCard(
                         pokemon: pokemon[index],
-                        onTap: () => PokemonDetailScreen.open(context, pokemon[index]),
+                        onTap: () => (onPick ?? PokemonDetailScreen.open)(context, pokemon[index]),
                       ),
                     ),
                   ),

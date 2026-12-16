@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:pokedex/domain/pokemon_query.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
+import 'package:pokedex/domain/region.dart';
 
 /// Sections of the bottom navigation bar.
 enum ShellTab { home, pokedex, collection, teams }
@@ -38,4 +39,17 @@ class PokedexQueryNotifier extends Notifier<PokemonQuery> {
 
 final pokedexQueryProvider = NotifierProvider<PokedexQueryNotifier, PokemonQuery>(
   PokedexQueryNotifier.new,
+);
+
+/// Region shown in the Collection tab, shared so the Regions screen can
+/// open the collection at a region.
+class CollectionRegionNotifier extends Notifier<Region> {
+  @override
+  Region build() => Region.kanto;
+
+  void select(Region region) => state = region;
+}
+
+final collectionRegionProvider = NotifierProvider<CollectionRegionNotifier, Region>(
+  CollectionRegionNotifier.new,
 );

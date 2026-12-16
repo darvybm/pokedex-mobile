@@ -7,6 +7,7 @@ import 'package:pokedex/domain/region.dart';
 import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/collection_providers.dart';
+import 'package:pokedex/presentation/providers/navigation_providers.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/screens/collection/collection_status_sheet.dart';
 import 'package:pokedex/presentation/screens/collection/shinies_screen.dart';
@@ -26,13 +27,13 @@ class CollectionScreen extends ConsumerStatefulWidget {
 }
 
 class _CollectionScreenState extends ConsumerState<CollectionScreen> {
-  Region _region = Region.kanto;
   CollectionFilter _filter = CollectionFilter.all;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final collection = ref.watch(collectionProvider);
+    final selected = ref.watch(collectionRegionProvider);
     final total = ref.watch(catalogCountProvider).value;
 
     return SafeArea(
@@ -76,12 +77,12 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                     itemCount: Region.values.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (context, i) {
-                      final region = Region.values[i];
+                      final item = Region.values[i];
                       return _RegionChip(
-                        region: region,
-                        tally: collection.regionTally(region),
-                        selected: region == _region,
-                        onTap: () => setState(() => _region = region),
+                        region: item,
+                        tally: collection.regionTally(item),
+                        selected: item == selected,
+                        onTap: () => ref.read(collectionRegionProvider.notifier).select(item),
                       );
                     },
                   ),
@@ -125,7 +126,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                   ),
                 ),
               ),
-              _RegionGrid(region: _region, filter: _filter, collection: collection),
+              _RegionGrid(region: selected, filter: _filter, collection: collection),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ],
           );

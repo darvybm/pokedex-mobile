@@ -1,42 +1,88 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:pokedex/domain/pokemon_query.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
+import 'package:pokedex/presentation/providers/navigation_providers.dart';
+import 'package:pokedex/presentation/providers/pokemon_providers.dart';
+import 'package:pokedex/presentation/theme/app_theme.dart';
 import 'package:pokedex/presentation/widgets/pokemon_paged_grid.dart';
-import 'package:pokedex/presentation/widgets/search_filter_bar.dart';
+import 'package:pokedex/presentation/widgets/pop.dart';
+import 'package:pokedex/presentation/widgets/search_field.dart';
 
-/// Searchable, filterable listing of the catalog. Also used for favorites.
-class PokedexScreen extends StatefulWidget {
-  const PokedexScreen({super.key, this.favoritesOnly = false});
-
-  final bool favoritesOnly;
+/// The Pokédex tab: search by name or number, filter by type, paged grid.
+class PokedexScreen extends ConsumerStatefulWidget {
+  const PokedexScreen({super.key});
 
   @override
-  State<PokedexScreen> createState() => _PokedexScreenState();
+  ConsumerState<PokedexScreen> createState() => _PokedexScreenState();
 }
 
-class _PokedexScreenState extends State<PokedexScreen> {
-  late PokemonQuery _query = PokemonQuery(favoritesOnly: widget.favoritesOnly);
+class _PokedexScreenState extends ConsumerState<PokedexScreen> {
+  late final _search = TextEditingController(text: ref.read(pokedexQueryProvider).search);
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final isFiltered = _query.search.isNotEmpty || _query.type != null;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.favoritesOnly ? l10n.favoritesTitle : l10n.appTitle)),
-      body: Column(
+    final query = ref.watch(pokedexQueryProvider);
+    final notifier = ref.read(pokedexQueryProvider.notifier);
+    final count = ref.watch(catalogCountProvider).value;
+
+    // The home search field can change the query while this tab is hidden.
+    ref.listen(pokedexQueryProvider.select((q) => q.search), (_, search) {
+      if (_search.text != search) _search.text = search;
+    });
+
+    return SafeArea(
+      bottom: false,
+      child: Column(
         children: [
-          SearchFilterBar(
-            selectedType: _query.type,
-            onSearchChanged: (search) => setState(() => _query = _query.copyWith(search: search)),
-            onTypeChanged: (type) => setState(() => _query = _query.copyWith(type: () => type)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+            child: Column(
+              children: [
+                ScreenHeader(
+                  title: l10n.tabPokedex,
+                  showBack: false,
+                  trailing: count == null
+                      ? null
+                      : Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: PopColors.surface,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            context.formatInteger(count),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: PopColors.muted,
+                            ),
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 14),
+                SearchField(controller: _search, onChanged: notifier.setSearch),
+              ],
+            ),
           ),
+          TypeFilterBar(selected: query.type, onChanged: notifier.setType),
+          const SizedBox(height: 14),
           Expanded(
             child: PokemonPagedGrid(
-              query: _query,
-              emptyMessage: widget.favoritesOnly && !isFiltered
-                  ? l10n.emptyFavorites
-                  : l10n.emptySearch,
+              query: query,
+              emptyMessage: l10n.emptySearch,
+              emptyActionLabel: l10n.showAll,
+              onEmptyAction: () {
+                _search.clear();
+                notifier.clear();
+              },
             ),
           ),
         ],

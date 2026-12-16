@@ -2,98 +2,257 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:pokedex/domain/pokemon_summary.dart';
+import 'package:pokedex/domain/sprites.dart';
 import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
+import 'package:pokedex/presentation/providers/favorites_provider.dart';
+import 'package:pokedex/presentation/providers/navigation_providers.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
-import 'package:pokedex/presentation/screens/pokedex_screen.dart';
+import 'package:pokedex/presentation/screens/coming_soon_screen.dart';
+import 'package:pokedex/presentation/screens/compare_screen.dart';
+import 'package:pokedex/presentation/screens/favorites_screen.dart';
+import 'package:pokedex/presentation/screens/gallery_screen.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
+import 'package:pokedex/presentation/screens/type_chart_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
+import 'package:pokedex/presentation/widgets/pop.dart';
+import 'package:pokedex/presentation/widgets/search_field.dart';
 import 'package:pokedex/presentation/widgets/state_views.dart';
-import 'package:pokedex/presentation/widgets/type_chip.dart';
 
+/// Hub: search, Pokémon of the day and shortcuts to every section.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.appTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+    final daily = ref.watch(dailyPokemonProvider);
+    final count = ref.watch(catalogCountProvider).value;
+    final favorites = ref.watch(favoriteIdsProvider).value?.length ?? 0;
+
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
         children: [
-          Text(l10n.homeDailyTitle, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 240,
-            child: ref
-                .watch(dailyPokemonProvider)
-                .when(
-                  loading: () => LoadingView(message: l10n.catalogSyncing),
-                  error: (error, _) =>
-                      ErrorView(error: error, onRetry: () => ref.invalidate(catalogProvider)),
-                  data: (pokemon) => _DailyPokemonCard(pokemon: pokemon),
-                ),
-          ),
-          const SizedBox(height: 16),
-          _NavigationCard(
-            icon: Icons.catching_pokemon,
-            title: l10n.homePokedexTitle,
-            subtitle: l10n.homePokedexSubtitle,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const PokedexScreen())),
-          ),
-          const SizedBox(height: 8),
-          _NavigationCard(
-            icon: Icons.favorite_outline,
-            title: l10n.homeFavoritesTitle,
-            subtitle: l10n.homeFavoritesSubtitle,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const PokedexScreen(favoritesOnly: true)),
+          Text(
+            l10n.appTitle,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: PopColors.coralDark,
             ),
           ),
+          const SizedBox(height: 4),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.homeHeadline,
+              style: const TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.w800,
+                height: 1.15,
+                letterSpacing: -0.6,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          SearchField(
+            onSubmitted: (value) {
+              ref.read(pokedexQueryProvider.notifier).setSearch(value);
+              ref.read(shellTabProvider.notifier).select(ShellTab.pokedex);
+            },
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 230,
+            child: daily.when(
+              loading: () => _DailyPlaceholder(child: LoadingView(message: l10n.catalogSyncing)),
+              error: (error, _) => _DailyPlaceholder(
+                child: ErrorView(error: error, onRetry: () => ref.invalidate(catalogProvider)),
+              ),
+              data: (pokemon) => _DailyCard(pokemon: pokemon),
+            ),
+          ),
+          const SizedBox(height: 18),
+          _TileGrid(
+            tiles: [
+              _Tile(
+                color: PopColors.tilePokedex,
+                icon: Icons.grid_view_rounded,
+                title: l10n.tabPokedex,
+                subtitle: count == null ? '' : l10n.pokemonCount(count),
+                onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.pokedex),
+              ),
+              _Tile(
+                color: PopColors.tileFavorites,
+                icon: Icons.favorite_rounded,
+                title: l10n.favoritesTitle,
+                subtitle: l10n.favoritesSaved(favorites),
+                onTap: () => FavoritesScreen.open(context),
+              ),
+              _Tile(
+                color: PopColors.tileGallery,
+                icon: Icons.photo_library_rounded,
+                title: l10n.galleryTitle,
+                subtitle: l10n.homeGallerySubtitle,
+                onTap: daily.value == null ? null : () => GalleryScreen.open(context, daily.value!),
+              ),
+              _Tile(
+                color: PopColors.tileTeam,
+                icon: Icons.groups_rounded,
+                title: l10n.homeTeamTitle,
+                subtitle: l10n.homeTeamSubtitle,
+                onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.teams),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _PillGrid(
+            pills: [
+              (
+                PopColors.pillTypes,
+                Icons.category_rounded,
+                l10n.typeChartShort,
+                () {
+                  TypeChartScreen.open(context);
+                },
+              ),
+              (
+                PopColors.pillCompare,
+                Icons.compare_arrows_rounded,
+                l10n.compareTitle,
+                () {
+                  CompareScreen.open(context);
+                },
+              ),
+              (
+                PopColors.pillRegions,
+                Icons.map_rounded,
+                l10n.regionsTitle,
+                () {
+                  ComingSoonScreen.open(context, l10n.regionsTitle);
+                },
+              ),
+              (
+                PopColors.pillItems,
+                Icons.backpack_rounded,
+                l10n.itemsTitle,
+                () {
+                  ComingSoonScreen.open(context, l10n.itemsTitle);
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _QuizCard(onTap: () => ComingSoonScreen.open(context, l10n.quizTitle)),
         ],
       ),
     );
   }
 }
 
-class _DailyPokemonCard extends StatelessWidget {
-  const _DailyPokemonCard({required this.pokemon});
+class _DailyPlaceholder extends StatelessWidget {
+  const _DailyPlaceholder({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: PopColors.surface, borderRadius: BorderRadius.circular(32)),
+    child: child,
+  );
+}
+
+class _DailyCard extends StatelessWidget {
+  const _DailyCard({required this.pokemon});
 
   final PokemonSummary pokemon;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = pokemon.types.firstOrNull?.color ?? theme.colorScheme.primary;
+    final l10n = context.l10n;
+    final mainType = pokemon.types.firstOrNull;
     final name = Formatters.displayName(pokemon.name);
-    return Card(
-      color: accent.withValues(alpha: 0.15),
+    return Material(
+      color: mainType?.mediumColor ?? NeutralTones.medium,
+      borderRadius: BorderRadius.circular(32),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => PokemonDetailScreen.open(context, pokemon),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
+        child: Semantics(
+          button: true,
+          label: '${l10n.homeDailyTitle}: $name',
+          child: Stack(
             children: [
-              Expanded(
+              const Positioned(right: -40, top: -30, child: DecorCircle(size: 260, opacity: 0.28)),
+              const Positioned(
+                right: 30,
+                top: 40,
+                child: DecorCircle(size: 130, opacity: 0.22, ringWidth: 14),
+              ),
+              Positioned(
+                right: -10,
+                bottom: -8,
+                child: PokemonArtwork(url: pokemon.artworkUrl, size: 200, fallbackType: mainType),
+              ),
+              Positioned(
+                left: 20,
+                top: 20,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: PopColors.ink,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    l10n.homeDailyTitle,
+                    style: const TextStyle(
+                      color: PopColors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 20,
+                bottom: 20,
+                right: 150,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(Formatters.pokedexNumber(pokemon.id), style: theme.textTheme.labelLarge),
-                    Text(name, style: theme.textTheme.headlineSmall),
-                    const SizedBox(height: 8),
+                    Text(
+                      Formatters.pokedexNumber(pokemon.id),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: PopColors.body,
+                      ),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.6,
+                          height: 1.05,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     Wrap(
-                      spacing: 4,
-                      children: [for (final type in pokemon.types) TypeChip(type: type)],
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [for (final type in pokemon.types) TypeBadge(type: type)],
                     ),
                   ],
                 ),
               ),
-              PokemonArtwork(url: pokemon.artworkUrl, size: 160, semanticLabel: name),
             ],
           ),
         ),
@@ -102,28 +261,202 @@ class _DailyPokemonCard extends StatelessWidget {
   }
 }
 
-class _NavigationCard extends StatelessWidget {
-  const _NavigationCard({
+class _Tile {
+  const _Tile({
+    required this.color,
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
 
+  final Color color;
   final IconData icon;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+}
+
+class _TileGrid extends StatelessWidget {
+  const _TileGrid({required this.tiles});
+
+  final List<_Tile> tiles;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
+    return GridView.count(
+      crossAxisCount: 2,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 165 / 118,
+      children: [
+        for (final tile in tiles)
+          Material(
+            color: tile.color,
+            borderRadius: BorderRadius.circular(28),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: tile.onTap,
+              child: Stack(
+                children: [
+                  const Positioned(right: -22, top: -22, child: DecorCircle(size: 90)),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Icon(tile.icon, color: PopColors.ink, size: 26),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tile.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              tile.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: PopColors.body,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PillGrid extends StatelessWidget {
+  const _PillGrid({required this.pills});
+
+  final List<(Color, IconData, String, VoidCallback)> pills;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 2,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 165 / 56,
+      children: [
+        for (final (color, icon, label, onTap) in pills)
+          Material(
+            color: color,
+            borderRadius: BorderRadius.circular(999),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 20, color: PopColors.ink),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _QuizCard extends StatelessWidget {
+  const _QuizCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  /// Raichu's silhouette until the quiz picks its own Pokémon.
+  static const _silhouetteId = 26;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Material(
+      color: PopColors.ink,
+      borderRadius: BorderRadius.circular(28),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
         onTap: onTap,
+        child: SizedBox(
+          height: 120,
+          child: Stack(
+            children: [
+              Positioned(
+                right: -20,
+                top: -20,
+                child: Container(
+                  width: 160,
+                  height: 160,
+                  decoration: const BoxDecoration(color: Color(0xFFF7D02C), shape: BoxShape.circle),
+                ),
+              ),
+              Positioned(
+                right: 8,
+                top: 8,
+                child: PokemonArtwork(
+                  url: Sprites.officialArtwork(_silhouetteId),
+                  size: 104,
+                  silhouette: true,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      l10n.quizEyebrow,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFF7D02C),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.quizTitleMultiline,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                        color: PopColors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
 
 import 'package:pokedex/core/failures.dart';
+import 'package:pokedex/domain/natures.dart';
 import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
 import 'package:pokedex/domain/species.dart';
@@ -10,6 +12,15 @@ extension LocalizationContext on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
 
   String get languageCode => Localizations.localeOf(this).languageCode;
+
+  String get _locale => Localizations.localeOf(this).toLanguageTag();
+
+  /// `1025` -> `1,025` or `1.025`, following the locale.
+  String formatInteger(int value) => NumberFormat.decimalPattern(_locale).format(value);
+
+  /// `0.4` + `m` -> `0.4 m` or `0,4 m`.
+  String formatMeasure(double value, String unit) =>
+      '${NumberFormat('0.0', _locale).format(value)} $unit';
 }
 
 extension LocalizedLabels on AppLocalizations {
@@ -43,8 +54,15 @@ extension LocalizedLabels on AppLocalizations {
     StatKind.speed => statSpeed,
   };
 
+  /// How one move is learned, e.g. "Lv. 16" or "TM".
   String learnMethod(PokemonMoveEntry move) => switch (move.method) {
     MoveLearnMethod.levelUp => learnLevel(move.level),
+    _ => learnMethodName(move.method),
+  };
+
+  /// Name of a learn method as a filter, e.g. "By level".
+  String learnMethodName(MoveLearnMethod method) => switch (method) {
+    MoveLearnMethod.levelUp => learnByLevel,
     MoveLearnMethod.machine => learnMachine,
     MoveLearnMethod.egg => learnEgg,
     MoveLearnMethod.tutor => learnTutor,
@@ -56,6 +74,51 @@ extension LocalizedLabels on AppLocalizations {
     MoveDamageClass.special => damageSpecial,
     MoveDamageClass.status => damageStatus,
     MoveDamageClass.unknown => null,
+  };
+
+  String gallerySource(GallerySource source) => switch (source) {
+    GallerySource.officialArtwork => galleryOfficial,
+    GallerySource.home => galleryHome,
+    GallerySource.dreamWorld => galleryDreamWorld,
+  };
+
+  /// E.g. "HOME · Shiny · Female".
+  String galleryVariant(GalleryImage image) => [
+    gallerySource(image.source),
+    if (image.shiny) galleryShiny,
+    if (image.female) galleryFemale,
+  ].join(' · ');
+
+  /// Words for a damage multiplier, from the attacker's or the defender's side.
+  String multiplierCaption(double multiplier, {required bool defending}) => switch (multiplier) {
+    0 => defending ? defImmune : effNone,
+    > 1 => defending ? defWeak : effSuper,
+    _ => defending ? defResist : effNotVery,
+  };
+
+  String natureName(Nature nature) => switch (nature) {
+    Nature.adamant => natureAdamant,
+    Nature.brave => natureBrave,
+    Nature.jolly => natureJolly,
+    Nature.modest => natureModest,
+    Nature.quiet => natureQuiet,
+    Nature.timid => natureTimid,
+  };
+
+  String natureReason(NatureReason reason) => switch (reason) {
+    NatureReason.fastPhysical => natureFastPhysical,
+    NatureReason.fastSpecial => natureFastSpecial,
+    NatureReason.strongPhysical => natureStrongPhysical,
+    NatureReason.strongSpecial => natureStrongSpecial,
+    NatureReason.slowPhysical => natureSlowPhysical,
+    NatureReason.slowSpecial => natureSlowSpecial,
+  };
+
+  /// `[Red, Blue, Yellow]` -> "Red, Blue and Yellow".
+  String joinList(List<String> items) => switch (items) {
+    [] => '',
+    [final only] => only,
+    _ => listJoin(items.sublist(0, items.length - 1).join(', '), items.last),
   };
 
   String failureMessage(Object error) => switch (error) {

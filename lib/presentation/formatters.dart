@@ -9,4 +9,11 @@ abstract final class Formatters {
 
   /// `25` -> `#0025`.
   static String pokedexNumber(int id) => '#${id.toString().padLeft(4, '0')}';
+
+  /// Damage multipliers as written in the games: `×2`, `×½`, `×¼`, `×0`.
+  static String multiplier(double value) => switch (value) {
+    0.25 => '×¼',
+    0.5 => '×½',
+    _ => '×${value.toStringAsFixed(0)}',
+  };
 }

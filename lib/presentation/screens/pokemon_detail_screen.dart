@@ -1,549 +1,324 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
-import 'package:pokedex/domain/species.dart';
+import 'package:pokedex/domain/pokemon_type.dart';
 import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/favorites_provider.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
+import 'package:pokedex/presentation/screens/compare_screen.dart';
+import 'package:pokedex/presentation/screens/detail/evolution_tab.dart';
+import 'package:pokedex/presentation/screens/detail/info_tab.dart';
+import 'package:pokedex/presentation/screens/detail/moves_tab.dart';
+import 'package:pokedex/presentation/screens/detail/where_tab.dart';
+import 'package:pokedex/presentation/screens/gallery_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
-import 'package:pokedex/presentation/widgets/move_details_sheet.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
-import 'package:pokedex/presentation/widgets/state_views.dart';
-import 'package:pokedex/presentation/widgets/type_chip.dart';
+import 'package:pokedex/presentation/widgets/pop.dart';
 
-/// Detail page. Renders the header from the [PokemonSummary] it was opened
-/// with, so it appears instantly while the full data loads.
-class PokemonDetailScreen extends ConsumerWidget {
-  const PokemonDetailScreen({super.key, required this.summary});
+/// Detail page with four sections. The header is drawn from the
+/// [PokemonSummary] it was opened with, so it appears at once while the
+/// full data loads.
+class PokemonDetailScreen extends ConsumerStatefulWidget {
+  const PokemonDetailScreen({super.key, required this.summary, this.initialTab = 0});
 
   final PokemonSummary summary;
+  final int initialTab;
 
-  static Future<void> open(BuildContext context, PokemonSummary summary) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => PokemonDetailScreen(summary: summary)));
+  static Future<void> open(BuildContext context, PokemonSummary summary, {int initialTab = 0}) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PokemonDetailScreen(summary: summary, initialTab: initialTab),
+        ),
+      );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PokemonDetailScreen> createState() => _PokemonDetailScreenState();
+}
+
+class _PokemonDetailScreenState extends ConsumerState<PokemonDetailScreen> {
+  late int _tab = widget.initialTab;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(Formatters.displayName(summary.name)),
-          actions: [_FavoriteButton(summary: summary)],
-        ),
-        body: Column(
-          children: [
-            _Header(summary: summary),
-            TabBar(
-              tabs: [
-                Tab(text: l10n.tabAbout),
-                Tab(text: l10n.tabMoves),
-                Tab(text: l10n.tabEvolution),
-              ],
+    final summary = widget.summary;
+    // Forms outside the catalog have no types until their data loads.
+    final types = summary.types.isNotEmpty
+        ? summary.types
+        : ref.watch(pokemonProvider(summary.id)).value?.types ?? const <PokemonType>[];
+    final mainType = types.firstOrNull;
+    final headerColor = mainType?.color ?? NeutralTones.color;
+    final onHeader = mainType?.onColor ?? PopColors.ink;
+    final expanded = _tab == 0;
+
+    return Scaffold(
+      backgroundColor: headerColor,
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: _TopBar(
+                summary: summary,
+                expanded: expanded,
+                onHeader: onHeader,
+                subtitle: _compactSubtitle(context),
+              ),
             ),
-            Expanded(
-              child: TabBarView(
+          ),
+          if (expanded)
+            _ArtworkStage(summary: summary, mainType: mainType)
+          else
+            const SizedBox(height: 24),
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: PopColors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+              ),
+              child: Column(
                 children: [
-                  _AboutTab(pokemonId: summary.id),
-                  _MovesTab(pokemonId: summary.id),
-                  _EvolutionTab(pokemonId: summary.id),
+                  if (expanded) _NameBlock(summary: summary, types: types),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16, expanded ? 16 : 20, 16, 14),
+                    child: PillTabs(
+                      labels: [l10n.tabAbout, l10n.tabMoves, l10n.tabEvolution, l10n.tabWhere],
+                      selected: _tab,
+                      onSelected: (tab) => setState(() => _tab = tab),
+                    ),
+                  ),
+                  Expanded(
+                    child: switch (_tab) {
+                      0 => InfoTab(summary: summary),
+                      1 => MovesTab(summary: summary),
+                      2 => EvolutionTab(summary: summary),
+                      _ => WhereTab(summary: summary),
+                    },
+                  ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+
+  String _compactSubtitle(BuildContext context) {
+    final l10n = context.l10n;
+    final number = Formatters.pokedexNumber(widget.summary.id);
+    final moves = ref.watch(pokemonProvider(widget.summary.id)).value?.moves.length;
+    final detail = switch (_tab) {
+      1 => moves == null ? null : l10n.moveCount(moves),
+      2 => l10n.tabEvolution,
+      3 => l10n.whereTitle,
+      _ => null,
+    };
+    return detail == null ? number : '$number · $detail';
+  }
 }
 
-class _FavoriteButton extends ConsumerWidget {
-  const _FavoriteButton({required this.summary});
+class _TopBar extends ConsumerWidget {
+  const _TopBar({
+    required this.summary,
+    required this.expanded,
+    required this.onHeader,
+    required this.subtitle,
+  });
 
   final PokemonSummary summary;
+  final bool expanded;
+  final Color onHeader;
+  final String subtitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final name = Formatters.displayName(summary.name);
     final isFavorite = ref.watch(favoriteIdsProvider).value?.contains(summary.id) ?? false;
-    return IconButton(
-      tooltip: isFavorite ? l10n.favoriteRemove : l10n.favoriteAdd,
-      isSelected: isFavorite,
-      icon: const Icon(Icons.favorite_outline),
-      selectedIcon: const Icon(Icons.favorite),
-      onPressed: () async {
-        final messenger = ScaffoldMessenger.of(context);
-        final name = Formatters.displayName(summary.name);
-        try {
-          final added = await ref.read(favoriteIdsProvider.notifier).toggle(summary.id);
-          messenger
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(added ? l10n.favoriteAdded(name) : l10n.favoriteRemoved(name)),
-              ),
-            );
-        } catch (error) {
-          messenger.showSnackBar(SnackBar(content: Text(l10n.failureMessage(error))));
-        }
-      },
-    );
-  }
-}
+    const glass = Color(0xB3FFFFFF);
 
-class _Header extends ConsumerWidget {
-  const _Header({required this.summary});
-
-  final PokemonSummary summary;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final accent = summary.types.firstOrNull?.color ?? theme.colorScheme.primary;
-    return Container(
-      width: double.infinity,
-      color: accent.withValues(alpha: 0.15),
-      padding: const EdgeInsets.all(16),
+    return SizedBox(
+      height: 64,
       child: Row(
         children: [
-          PokemonArtwork(
-            url: summary.artworkUrl,
-            size: 140,
-            semanticLabel: Formatters.displayName(summary.name),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(Formatters.pokedexNumber(summary.id), style: theme.textTheme.labelLarge),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: [for (final type in summary.types) TypeChip(type: type)],
-                ),
-              ],
+          const PopBackButton(),
+          if (expanded) ...[
+            const Spacer(),
+            RoundButton(
+              icon: Icons.compare_arrows_rounded,
+              tooltip: l10n.compareWith,
+              background: glass,
+              onPressed: () => CompareScreen.open(context, left: summary),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// About
-// -----------------------------------------------------------------------------
-
-class _AboutTab extends ConsumerWidget {
-  const _AboutTab({required this.pokemonId});
-
-  final int pokemonId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ref
-        .watch(pokemonProvider(pokemonId))
-        .when(
-          loading: () => const LoadingView(),
-          error: (error, _) =>
-              ErrorView(error: error, onRetry: () => ref.invalidate(pokemonProvider(pokemonId))),
-          data: (pokemon) => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _SpeciesSummary(pokemon: pokemon),
-              _MeasurementsRow(pokemon: pokemon),
-              const SizedBox(height: 24),
-              _AbilitiesSection(abilities: pokemon.abilities),
-              const SizedBox(height: 24),
-              _StatsSection(pokemon: pokemon),
-              const SizedBox(height: 24),
-              _SpritesSection(pokemon: pokemon),
-            ],
-          ),
-        );
-  }
-}
-
-class _SpeciesSummary extends ConsumerWidget {
-  const _SpeciesSummary({required this.pokemon});
-
-  final Pokemon pokemon;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final l10n = context.l10n;
-    final species = ref.watch(speciesProvider((pokemon.speciesId, context.languageCode))).value;
-    if (species == null) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (species.genus case final genus?) Text(genus, style: theme.textTheme.titleMedium),
-          if (species.isLegendary || species.isMythical)
-            Text(
-              species.isMythical ? l10n.mythical : l10n.legendary,
-              style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
+            const SizedBox(width: 8),
+            RoundButton(
+              icon: Icons.photo_library_outlined,
+              tooltip: l10n.galleryOpen,
+              background: glass,
+              onPressed: () => GalleryScreen.open(context, summary),
             ),
-          if (species.description case final description?) ...[
-            const SizedBox(height: 8),
-            Text(description, style: theme.textTheme.bodyLarge),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _MeasurementsRow extends StatelessWidget {
-  const _MeasurementsRow({required this.pokemon});
-
-  final Pokemon pokemon;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Row(
-      children: [
-        Expanded(
-          child: _LabeledValue(
-            label: l10n.height,
-            value: '${pokemon.heightMetres.toStringAsFixed(1)} m',
-          ),
-        ),
-        Expanded(
-          child: _LabeledValue(
-            label: l10n.weight,
-            value: '${pokemon.weightKilograms.toStringAsFixed(1)} kg',
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LabeledValue extends StatelessWidget {
-  const _LabeledValue({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.outline)),
-        Text(value, style: theme.textTheme.titleMedium),
-      ],
-    );
-  }
-}
-
-class _AbilitiesSection extends StatelessWidget {
-  const _AbilitiesSection({required this.abilities});
-
-  final List<PokemonAbility> abilities;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.abilities, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final ability in abilities)
-              Chip(
-                label: Text(
-                  ability.isHidden
-                      ? '${Formatters.displayName(ability.name)} · ${l10n.hiddenAbility}'
-                      : Formatters.displayName(ability.name),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _StatsSection extends StatelessWidget {
-  const _StatsSection({required this.pokemon});
-
-  final Pokemon pokemon;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = context.l10n;
-    final accent = pokemon.types.firstOrNull?.color ?? theme.colorScheme.primary;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.baseStats, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        for (final stat in pokemon.stats)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                SizedBox(width: 88, child: Text(l10n.statName(stat.kind))),
-                SizedBox(width: 36, child: Text('${stat.baseValue}', textAlign: TextAlign.end)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: stat.baseValue / PokemonStat.maxBaseValue,
-                      minHeight: 8,
-                      color: accent,
-                      backgroundColor: accent.withValues(alpha: 0.15),
+            const SizedBox(width: 8),
+            RoundButton(
+              icon: isFavorite ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
+              tooltip: isFavorite ? l10n.favoriteRemove : l10n.favoriteAdd,
+              background: PopColors.white,
+              foreground: PopColors.coralDark,
+              onPressed: () => _toggleFavorite(context, ref, name),
+            ),
+          ] else ...[
+            const SizedBox(width: 12),
+            PokemonArtwork(
+              url: summary.artworkUrl,
+              size: 64,
+              fallbackType: summary.types.firstOrNull,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                      letterSpacing: -0.5,
+                      color: onHeader,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Row(
-            children: [
-              SizedBox(width: 88, child: Text(l10n.statTotal, style: theme.textTheme.titleSmall)),
-              SizedBox(
-                width: 36,
-                child: Text(
-                  '${pokemon.baseStatTotal}',
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SpritesSection extends StatelessWidget {
-  const _SpritesSection({required this.pokemon});
-
-  final Pokemon pokemon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(context.l10n.sprites, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 112,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: pokemon.artworkUrls.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) => Card(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: PokemonArtwork(url: pokemon.artworkUrls[index], size: 96),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Moves
-// -----------------------------------------------------------------------------
-
-class _MovesTab extends ConsumerStatefulWidget {
-  const _MovesTab({required this.pokemonId});
-
-  final int pokemonId;
-
-  @override
-  ConsumerState<_MovesTab> createState() => _MovesTabState();
-}
-
-class _MovesTabState extends ConsumerState<_MovesTab> {
-  static const _pageSize = 25;
-  int _visible = _pageSize;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final provider = pokemonProvider(widget.pokemonId);
-    return ref
-        .watch(provider)
-        .when(
-          loading: () => const LoadingView(),
-          error: (error, _) => ErrorView(error: error, onRetry: () => ref.invalidate(provider)),
-          data: (pokemon) {
-            if (pokemon.moves.isEmpty) {
-              return MessageView(icon: Icons.bolt_outlined, message: l10n.noMoves);
-            }
-            final shown = pokemon.moves.take(_visible).toList();
-            final hasMore = shown.length < pokemon.moves.length;
-            return ListView.builder(
-              itemCount: shown.length + (hasMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == shown.length) {
-                  return Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Center(
-                      child: TextButton(
-                        onPressed: () => setState(() => _visible += _pageSize),
-                        child: Text(l10n.showMore),
-                      ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: onHeader.withValues(alpha: 0.8),
                     ),
-                  );
-                }
-                final move = shown[index];
-                return ListTile(
-                  title: Text(Formatters.displayName(move.name)),
-                  trailing: Text(l10n.learnMethod(move)),
-                  onTap: () => MoveDetailsSheet.show(context, move.name),
-                );
-              },
-            );
-          },
-        );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Evolution
-// -----------------------------------------------------------------------------
-
-class _EvolutionTab extends ConsumerWidget {
-  const _EvolutionTab({required this.pokemonId});
-
-  final int pokemonId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pokemon = ref.watch(pokemonProvider(pokemonId));
-    final species = pokemon.whenData(
-      (p) => ref.watch(speciesProvider((p.speciesId, context.languageCode))),
-    );
-
-    void retry() {
-      ref.invalidate(pokemonProvider(pokemonId));
-      if (pokemon.value case final p?) {
-        ref.invalidate(speciesProvider((p.speciesId, context.languageCode)));
-      }
-    }
-
-    return switch (species) {
-      AsyncData(value: AsyncData(value: final PokemonSpecies s)) => _EvolutionStages(
-        chainId: s.evolutionChainId,
-        currentId: pokemonId,
-      ),
-      AsyncError(:final error) ||
-      AsyncData(value: AsyncError(:final error)) => ErrorView(error: error, onRetry: retry),
-      _ => const LoadingView(),
-    };
-  }
-}
-
-class _EvolutionStages extends ConsumerWidget {
-  const _EvolutionStages({required this.chainId, required this.currentId});
-
-  final int? chainId;
-  final int currentId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final id = chainId;
-    if (id == null) return MessageView(icon: Icons.auto_awesome, message: l10n.noEvolutions);
-
-    return ref
-        .watch(evolutionStagesProvider(id))
-        .when(
-          loading: () => const LoadingView(),
-          error: (error, _) =>
-              ErrorView(error: error, onRetry: () => ref.invalidate(evolutionStagesProvider(id))),
-          data: (stages) {
-            if (stages.length < 2) {
-              return MessageView(icon: Icons.auto_awesome, message: l10n.noEvolutions);
-            }
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                for (final (index, stage) in stages.indexed) ...[
-                  if (index > 0)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 4),
-                      child: Icon(Icons.arrow_downward),
-                    ),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final member in stage)
-                        _EvolutionMember(summary: member, isCurrent: member.id == currentId),
-                    ],
                   ),
                 ],
-              ],
-            );
-          },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _toggleFavorite(BuildContext context, WidgetRef ref, String name) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final added = await ref.read(favoriteIdsProvider.notifier).toggle(summary.id);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(added ? l10n.favoriteAdded(name) : l10n.favoriteRemoved(name))),
         );
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    }
   }
 }
 
-class _EvolutionMember extends StatelessWidget {
-  const _EvolutionMember({required this.summary, required this.isCurrent});
+class _ArtworkStage extends StatelessWidget {
+  const _ArtworkStage({required this.summary, required this.mainType});
 
   final PokemonSummary summary;
-  final bool isCurrent;
+  final PokemonType? mainType;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final name = Formatters.displayName(summary.name);
     return SizedBox(
-      width: 120,
-      child: Card(
-        shape: isCurrent
-            ? RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: theme.colorScheme.primary, width: 2),
-              )
-            : null,
-        child: InkWell(
-          onTap: isCurrent ? null : () => PokemonDetailScreen.open(context, summary),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              children: [
-                PokemonArtwork(url: summary.artworkUrl, size: 80, semanticLabel: name),
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(Formatters.pokedexNumber(summary.id), style: theme.textTheme.labelSmall),
-              ],
+      height: 196,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          const Positioned(top: -44, child: DecorCircle(size: 290)),
+          const Positioned(top: -4, child: DecorCircle(size: 210, opacity: 0.25, ringWidth: 18)),
+          Positioned(
+            top: -20,
+            child: PokemonArtwork(
+              url: summary.artworkUrl,
+              size: 220,
+              fallbackType: mainType,
+              semanticLabel: Formatters.displayName(summary.name),
             ),
           ),
-        ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NameBlock extends ConsumerWidget {
+  const _NameBlock({required this.summary, required this.types});
+
+  final PokemonSummary summary;
+  final List<PokemonType> types;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pokemon = ref.watch(pokemonProvider(summary.id)).value;
+    final species = pokemon == null
+        ? null
+        : ref.watch(speciesProvider((pokemon.speciesId, context.languageCode))).value;
+    final parts = [
+      Formatters.pokedexNumber(summary.id),
+      ?species?.genus,
+      if (pokemon != null) ...[
+        context.formatMeasure(pokemon.heightMetres, 'm'),
+        context.formatMeasure(pokemon.weightKilograms, 'kg'),
+      ],
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+      child: Column(
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              species?.localizedName ?? Formatters.displayName(summary.name),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+                letterSpacing: -0.6,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            parts.join(' · '),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: PopColors.muted,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final type in types)
+                TypeBadge(type: type, background: type.softColor, iconSize: 26),
+            ],
+          ),
+        ],
       ),
     );
   }

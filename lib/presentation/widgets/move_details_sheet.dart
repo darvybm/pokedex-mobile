@@ -1,103 +1,146 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/species.dart';
 import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
+import 'package:pokedex/presentation/screens/move_screen.dart';
+import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/state_views.dart';
-import 'package:pokedex/presentation/widgets/type_chip.dart';
 
-/// Bottom sheet with a move's localized name, stats and description.
+/// Bottom sheet with a move's type, class, numbers and description, and a
+/// link to its full page.
 class MoveDetailsSheet extends ConsumerWidget {
-  const MoveDetailsSheet({super.key, required this.moveName});
+  const MoveDetailsSheet({super.key, required this.entry, required this.pokemonName});
 
-  final String moveName;
+  final PokemonMoveEntry entry;
+  final String pokemonName;
 
-  static Future<void> show(BuildContext context, String moveName) => showModalBottomSheet<void>(
+  static Future<void> show(
+    BuildContext context, {
+    required PokemonMoveEntry entry,
+    required String pokemonName,
+  }) => showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
-    builder: (_) => MoveDetailsSheet(moveName: moveName),
+    isScrollControlled: true,
+    builder: (_) => MoveDetailsSheet(entry: entry, pokemonName: pokemonName),
   );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final provider = moveProvider((moveName, context.languageCode));
+    final provider = moveProvider((entry.name, context.languageCode));
     return SafeArea(
-      child: SizedBox(
-        height: 280,
-        child: ref
-            .watch(provider)
-            .when(
-              loading: () => const LoadingView(),
-              error: (error, _) => ErrorView(error: error, onRetry: () => ref.invalidate(provider)),
-              data: (move) => _MoveDetailsContent(move: move),
+      child: ref
+          .watch(provider)
+          .when(
+            loading: () => const SizedBox(height: 280, child: LoadingView()),
+            error: (error, _) => SizedBox(
+              height: 280,
+              child: ErrorView(error: error, onRetry: () => ref.invalidate(provider)),
             ),
-      ),
+            data: (move) => _Content(move: move, entry: entry, pokemonName: pokemonName),
+          ),
     );
   }
 }
 
-class _MoveDetailsContent extends StatelessWidget {
-  const _MoveDetailsContent({required this.move});
+class _Content extends StatelessWidget {
+  const _Content({required this.move, required this.entry, required this.pokemonName});
 
   final MoveDetails move;
+  final PokemonMoveEntry entry;
+  final String pokemonName;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = context.l10n;
+    final type = move.type;
+    final name = move.localizedName ?? Formatters.displayName(move.name);
     String orDash(int? value) => value?.toString() ?? '—';
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                move.localizedName ?? Formatters.displayName(move.name),
-                style: theme.textTheme.headlineSmall,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (type != null) ...[TypeIcon(type: type, size: 48), const SizedBox(width: 12)],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                    Text(
+                      [
+                        if (type != null) l10n.typeName(type),
+                        ?l10n.damageClass(move.damageClass),
+                        l10n.learnMethod(entry),
+                      ].join(' · '),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: PopColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: ValueTile(
+                  label: l10n.movePower,
+                  value: orDash(move.power),
+                  color: type?.softColor ?? PopColors.surface,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ValueTile(label: l10n.moveAccuracy, value: orDash(move.accuracy)),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ValueTile(label: l10n.movePp, value: orDash(move.pp)),
+              ),
+            ],
+          ),
+          if (move.description case final description?) ...[
+            const SizedBox(height: 14),
+            Text(
+              description,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                height: 1.5,
+                color: PopColors.body,
               ),
             ),
-            if (move.type case final type?) TypeChip(type: type),
           ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            _Stat(label: l10n.moveCategory, value: l10n.damageClass(move.damageClass) ?? '—'),
-            _Stat(label: l10n.movePower, value: orDash(move.power)),
-            _Stat(label: l10n.moveAccuracy, value: orDash(move.accuracy)),
-            _Stat(label: l10n.movePp, value: orDash(move.pp)),
-          ],
-        ),
-        if (move.description case final description?) ...[
           const SizedBox(height: 16),
-          Text(description, style: theme.textTheme.bodyLarge),
-        ],
-      ],
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.outline),
+          SizedBox(
+            width: double.infinity,
+            child: PopButton(
+              label: l10n.moveOpenFull,
+              onPressed: () {
+                Navigator.of(context)
+                  ..pop()
+                  ..push(
+                    MoveScreen.route(
+                      moveName: move.name,
+                      learnedBy: l10n.moveLearnedBy(l10n.learnMethod(entry), pokemonName),
+                    ),
+                  );
+              },
+            ),
           ),
-          Text(value, style: theme.textTheme.titleMedium),
         ],
       ),
     );

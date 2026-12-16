@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:pokedex/presentation/l10n_extensions.dart';
+import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/pop.dart';
 
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.message});
@@ -10,46 +12,41 @@ class LoadingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(),
-          if (message != null) ...[
-            const SizedBox(height: 16),
-            Text(message!, textAlign: TextAlign.center),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(strokeCap: StrokeCap.round),
+            if (message != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                message!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w600, color: PopColors.muted),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Centered icon and message, used for empty and error states.
+/// Message card, used for empty and error states.
 class MessageView extends StatelessWidget {
-  const MessageView({super.key, required this.icon, required this.message, this.onRetry});
+  const MessageView({super.key, required this.message, this.actionLabel, this.onAction});
 
-  final IconData icon;
   final String message;
-  final VoidCallback? onRetry;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: theme.colorScheme.outline),
-            const SizedBox(height: 16),
-            Text(message, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-            if (onRetry != null) ...[
-              const SizedBox(height: 16),
-              FilledButton.tonal(onPressed: onRetry, child: Text(context.l10n.retry)),
-            ],
-          ],
-        ),
+        padding: const EdgeInsets.all(20),
+        child: NoticeCard(message: message, actionLabel: actionLabel, onAction: onAction),
       ),
     );
   }
@@ -63,8 +60,8 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MessageView(
-    icon: Icons.cloud_off_outlined,
     message: context.l10n.failureMessage(error),
-    onRetry: onRetry,
+    actionLabel: context.l10n.retry,
+    onAction: onRetry,
   );
 }

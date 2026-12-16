@@ -1,3 +1,4 @@
+import 'package:pokedex/domain/collection.dart';
 import 'package:pokedex/domain/pokemon_query.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
@@ -34,6 +35,23 @@ class CatalogDao {
     required int limit,
     required int offset,
   }) async {
+    final (:from, :where, :args) = _filter(query);
+    final order = query.favoritesOnly ? 'f.added_at DESC, p.id' : 'p.id';
+    final rows = await _db.rawQuery(
+      'SELECT p.* FROM $from $where ORDER BY $order LIMIT ? OFFSET ?',
+      [...args, limit, offset],
+    );
+    return rows.map(_fromRow).toList();
+  }
+
+  /// How many entries match [query].
+  Future<int> countMatching(PokemonQuery query) async {
+    final (:from, :where, :args) = _filter(query);
+    return Sqflite.firstIntValue(await _db.rawQuery('SELECT COUNT(*) FROM $from $where', args)) ??
+        0;
+  }
+
+  static ({String from, String where, List<Object> args}) _filter(PokemonQuery query) {
     final where = <String>[];
     final args = <Object>[];
 
@@ -53,16 +71,42 @@ class CatalogDao {
       args.addAll([type.name, type.name]);
     }
 
-    final join = query.favoritesOnly ? 'JOIN favorite f ON f.pokemon_id = p.id' : '';
-    final order = query.favoritesOnly ? 'f.added_at DESC, p.id' : 'p.id';
-    final whereSql = where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}';
+    if (query.region case final region?) {
+      where.add('p.id BETWEEN ? AND ?');
+      args.addAll([region.firstId, region.lastId]);
+    }
 
-    final rows = await _db.rawQuery(
-      'SELECT p.* FROM pokemon p $join $whereSql ORDER BY $order LIMIT ? OFFSET ?',
-      [...args, limit, offset],
+    final status = 'COALESCE(c.status, ${CollectionStatus.unseen.index})';
+    switch (query.collection) {
+      case CollectionFilter.all:
+        break;
+      case CollectionFilter.caught:
+        where.add('$status = ${CollectionStatus.caught.index}');
+      case CollectionFilter.seen:
+        where.add('$status = ${CollectionStatus.seen.index}');
+      case CollectionFilter.missing:
+        where.add('$status <> ${CollectionStatus.caught.index}');
+    }
+
+    final joins = [
+      if (query.favoritesOnly) 'JOIN favorite f ON f.pokemon_id = p.id',
+      if (query.collection != CollectionFilter.all)
+        'LEFT JOIN collection_entry c ON c.pokemon_id = p.id',
+    ];
+    return (
+      from: ['pokemon p', ...joins].join(' '),
+      where: where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}',
+      args: args,
     );
-    return rows.map(_fromRow).toList();
   }
+
+  /// Every entry from [firstId] to [lastId], in Pokédex order.
+  Future<List<PokemonSummary>> range(int firstId, int lastId) async => (await _db.query(
+    'pokemon',
+    where: 'id BETWEEN ? AND ?',
+    whereArgs: [firstId, lastId],
+    orderBy: 'id',
+  )).map(_fromRow).toList();
 
   /// The whole catalog in Pokédex order (about a thousand small rows).
   Future<List<PokemonSummary>> all() async =>

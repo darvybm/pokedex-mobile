@@ -4,9 +4,11 @@ import 'package:http/http.dart' as http;
 import 'package:pokedex/data/local/app_database.dart';
 import 'package:pokedex/data/local/cache_dao.dart';
 import 'package:pokedex/data/local/catalog_dao.dart';
+import 'package:pokedex/data/local/collection_dao.dart';
 import 'package:pokedex/data/local/favorites_dao.dart';
 import 'package:pokedex/data/local/teams_dao.dart';
 import 'package:pokedex/data/remote/poke_api_client.dart';
+import 'package:pokedex/data/repositories/collection_repository.dart';
 import 'package:pokedex/data/repositories/favorites_repository.dart';
 import 'package:pokedex/data/repositories/pokemon_repository.dart';
 import 'package:pokedex/data/repositories/teams_repository.dart';
@@ -42,3 +44,8 @@ final favoritesRepositoryProvider = Provider<FavoritesRepository>(
 final teamsRepositoryProvider = Provider<TeamsRepository>(
   (ref) => TeamsRepository(TeamsDao(ref.watch(appDatabaseProvider).db)),
 );
+
+final collectionRepositoryProvider = Provider<CollectionRepository>((ref) {
+  final db = ref.watch(appDatabaseProvider).db;
+  return CollectionRepository(CollectionDao(db), CacheDao(db));
+});

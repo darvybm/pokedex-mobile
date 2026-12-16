@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:pokedex/domain/collection.dart';
 import 'package:pokedex/domain/pokemon_query.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
+import 'package:pokedex/presentation/providers/collection_providers.dart';
 import 'package:pokedex/presentation/providers/data_providers.dart';
 import 'package:pokedex/presentation/providers/favorites_provider.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
@@ -49,6 +51,8 @@ class PokemonListNotifier extends AsyncNotifier<PokemonListState> {
     await ref.watch(catalogProvider.future);
     // The favorites list must reload when a favorite is added or removed.
     if (query.favoritesOnly) await ref.watch(favoriteIdsProvider.future);
+    // Same for a collection filter when the user marks a Pokémon.
+    if (query.collection != CollectionFilter.all) await ref.watch(collectionProvider.future);
 
     final items = await ref
         .watch(pokemonRepositoryProvider)
@@ -82,3 +86,13 @@ class PokemonListNotifier extends AsyncNotifier<PokemonListState> {
 
 final pokemonListProvider = AsyncNotifierProvider.autoDispose
     .family<PokemonListNotifier, PokemonListState, PokemonQuery>(PokemonListNotifier.new);
+
+/// How many catalog entries match a query, for the filter screen button.
+final pokemonCountProvider = FutureProvider.autoDispose.family<int, PokemonQuery>((
+  ref,
+  query,
+) async {
+  await ref.watch(catalogProvider.future);
+  if (query.collection != CollectionFilter.all) await ref.watch(collectionProvider.future);
+  return ref.watch(pokemonRepositoryProvider).countMatching(query);
+});

@@ -9,11 +9,13 @@ import 'package:sqflite/sqflite.dart';
 /// - `response_cache`: raw JSON responses keyed by API path, for offline reads.
 /// - `metadata`: small key/value settings such as the last catalog sync.
 /// - `team` and `team_member` (since v2): the user's teams and their slots.
+/// - `collection_entry` (since v3): Pokémon the user marked as seen or caught.
+/// - `shiny_hunt` (since v3): encounter counters for shiny hunts.
 class AppDatabase {
   AppDatabase._(this.db);
 
   static const fileName = 'pokedex.db';
-  static const _schemaVersion = 2;
+  static const _schemaVersion = 3;
 
   final Database db;
 
@@ -62,12 +64,14 @@ class AppDatabase {
           value TEXT NOT NULL
         )''');
     _createTeamTables(batch);
+    _createProgressTables(batch);
     await batch.commit(noResult: true);
   }
 
   static Future<void> _upgradeSchema(Database db, int from, int to) async {
     final batch = db.batch();
     if (from < 2) _createTeamTables(batch);
+    if (from < 3) _createProgressTables(batch);
     await batch.commit(noResult: true);
   }
 
@@ -86,6 +90,22 @@ class AppDatabase {
         pokemon_id INTEGER NOT NULL,
         PRIMARY KEY (team_id, slot),
         UNIQUE (team_id, pokemon_id)
+      )''');
+
+  static void _createProgressTables(Batch batch) => batch
+    ..execute('''
+      CREATE TABLE collection_entry (
+        pokemon_id INTEGER PRIMARY KEY,
+        status INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )''')
+    ..execute('''
+      CREATE TABLE shiny_hunt (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pokemon_id INTEGER NOT NULL,
+        encounters INTEGER NOT NULL DEFAULT 0,
+        started_at INTEGER NOT NULL,
+        found_at INTEGER
       )''');
 
   Future<void> close() => db.close();

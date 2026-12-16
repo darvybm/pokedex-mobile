@@ -8,6 +8,7 @@ import 'package:pokedex/data/remote/parsers.dart';
 import 'package:pokedex/data/remote/poke_api_client.dart';
 import 'package:pokedex/domain/encounters.dart';
 import 'package:pokedex/domain/evolution.dart';
+import 'package:pokedex/domain/game_item.dart';
 import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_query.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
@@ -105,6 +106,11 @@ class PokemonRepository {
 
   Future<PokemonSummary?> summary(int id) => _catalog.byId(id);
 
+  Future<int> countMatching(PokemonQuery query) => _catalog.countMatching(query);
+
+  /// Every catalog entry from [firstId] to [lastId], e.g. one region.
+  Future<List<PokemonSummary>> range(int firstId, int lastId) => _catalog.range(firstId, lastId);
+
   /// Picks the same Pokémon for everyone on a given calendar day, without
   /// storing anything. Consecutive days are spread across the Pokédex.
   Future<PokemonSummary> dailyPokemon(DateTime date) async {
@@ -169,6 +175,42 @@ class PokemonRepository {
     );
     return PokeApiParsers.speciesStats(_decode(body));
   }
+
+  /// Evolution items, berries and held items, with names and descriptions
+  /// in English and Spanish, in one GraphQL request.
+  Future<List<GameItem>> items(String languageCode) async {
+    final body = await _cachedBody('graphql/items-v1', fetch: () => _api.graphql(_itemsQuery));
+    return PokeApiParsers.items(_decode(body), languageCode);
+  }
+
+  static final _itemsQuery =
+      '''
+    query {
+      item(where: {item_category_id: {_in: [${ItemGroup.allCategoryIds.join(', ')}]}},
+           order_by: {id: asc}) {
+        id
+        name
+        item_category_id
+        names: itemnames(where: {language: {name: {_in: ["en", "es"]}}}) {
+          name
+          language { name }
+        }
+        flavor_es: itemflavortexts(where: {language: {name: {_eq: "es"}}},
+                                   order_by: {version_group_id: desc}, limit: 1) { flavor_text }
+        flavor_en: itemflavortexts(where: {language: {name: {_eq: "en"}}},
+                                   order_by: {version_group_id: desc}, limit: 1) { flavor_text }
+        effect: itemeffecttexts(where: {language: {name: {_eq: "en"}}}) { short_effect }
+        evolutions: pokemonevolutions {
+          evolved_species_id
+          pokemonspecy { evolves_from_species_id }
+        }
+        held_evolutions: PokemonevolutionsByHeldItemId {
+          evolved_species_id
+          pokemonspecy { evolves_from_species_id }
+        }
+        itemsprites { sprites }
+      }
+    }''';
 
   static const _speciesStatsQuery = '''
     query {

@@ -65,7 +65,7 @@ void main() {
     expect(orphans, isEmpty);
   });
 
-  test('upgrading a version 1 database adds the team tables and keeps data', () async {
+  test('upgrading a version 1 database adds the newer tables and keeps data', () async {
     final dir = await Directory.systemTemp.createTemp('pokedex_db_test');
     addTearDown(() => dir.delete(recursive: true));
     final path = p.join(dir.path, 'legacy.db');
@@ -93,6 +93,8 @@ void main() {
     await upgradedRepository.create(name: 'After upgrade', color: TeamColor.yellow, memberIds: [7]);
     expect((await upgradedRepository.teams()).single.memberIds, [7]);
     expect(await upgraded.db.query('favorite'), hasLength(1));
-    expect(await upgraded.db.getVersion(), 2);
+    expect(await upgraded.db.query('collection_entry'), isEmpty);
+    expect(await upgraded.db.query('shiny_hunt'), isEmpty);
+    expect(await upgraded.db.getVersion(), 3);
   });
 }

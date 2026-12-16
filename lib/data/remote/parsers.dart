@@ -4,6 +4,7 @@ import 'package:pokedex/core/failures.dart';
 import 'package:pokedex/core/json.dart';
 import 'package:pokedex/domain/encounters.dart';
 import 'package:pokedex/domain/evolution.dart';
+import 'package:pokedex/domain/game_item.dart';
 import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
 import 'package:pokedex/domain/species.dart';
@@ -328,6 +329,56 @@ abstract final class PokeApiParsers {
     }
     return result;
   });
+
+  /// GraphQL `item` list -> the items of every [ItemGroup], with names and
+  /// descriptions in [languageCode] (English when missing).
+  static List<GameItem> items(Json json, String languageCode) => _guard('items', () {
+    if (json['errors'] != null) throw const DataFailure('GraphQL query failed');
+    final items = <GameItem>[];
+    for (final item in json.object('data').objects('item')) {
+      final group = ItemGroup.ofCategory(item.integer('item_category_id'));
+      if (group == null) continue;
+
+      final names = {
+        for (final entry in item.objects('names'))
+          entry.object('language').string('name'): entry.string('name'),
+      };
+      final slug = item.string('name');
+      final flavor = [
+        for (final key in [if (languageCode == 'es') 'flavor_es', 'flavor_en'])
+          ...item.objects(key).map((e) => e.string('flavor_text')),
+      ].firstOrNull;
+      final effect = item.objects('effect').firstOrNull?.string('short_effect');
+      final description = flavor ?? effect;
+
+      final evolutions = <ItemEvolution>{
+        for (final key in ['evolutions', 'held_evolutions'])
+          for (final evolution in item.objects(key))
+            if (evolution.object('pokemonspecy').integerOrNull('evolves_from_species_id')
+                case final fromId?)
+              (fromId: fromId, toId: evolution.integer('evolved_species_id')),
+      };
+
+      final sprites = item.objects('itemsprites').firstOrNull?.objectOrNull('sprites');
+      items.add(
+        GameItem(
+          id: item.integer('id'),
+          slug: slug,
+          group: group,
+          name: names[languageCode] ?? names['en'] ?? _titleCase(slug),
+          description: description == null ? null : cleanFlavorText(description),
+          spriteUrl: sprites?.stringOrNull('default'),
+          evolutions: evolutions.toList(),
+        ),
+      );
+    }
+    return items;
+  });
+
+  static String _titleCase(String slug) => slug
+      .split('-')
+      .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+      .join(' ');
 
   static String cleanFlavorText(String text) =>
       text.replaceAll('­\n', '').replaceAll(RegExp(r'[\s­]+'), ' ').trim();

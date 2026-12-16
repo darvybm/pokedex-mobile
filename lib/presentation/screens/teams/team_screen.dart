@@ -308,6 +308,8 @@ class _MemberCard extends ConsumerWidget {
           ..showSnackBar(
             SnackBar(
               content: Text(l10n.teamMemberRemoved(name)),
+              // With an action a SnackBar stays until dismissed unless told otherwise.
+              persist: false,
               action: SnackBarAction(
                 label: l10n.undo,
                 textColor: PopColors.white,

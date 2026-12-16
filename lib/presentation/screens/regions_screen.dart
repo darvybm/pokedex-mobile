@@ -194,18 +194,19 @@ class _RegionPoster extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  // One row: a second line of buttons made the card too tall.
+                  Row(
                     children: [
                       _PillButton(
-                        label: l10n.regionSeeAll(size),
+                        label: l10n.regionSeeAll,
                         dark: true,
                         onPressed: () => _openRegion(context, region),
                       ),
-                      _PillButton(
-                        label: l10n.tabCollection,
+                      const SizedBox(width: 8),
+                      RoundButton(
                         icon: Icons.catching_pokemon,
+                        tooltip: l10n.regionInCollection,
+                        background: PopColors.white.withValues(alpha: 0.75),
                         onPressed: () {
                           ref.read(collectionRegionProvider.notifier).select(region);
                           Navigator.of(context).popUntil((route) => route.isFirst);
@@ -225,10 +226,9 @@ class _RegionPoster extends ConsumerWidget {
 }
 
 class _PillButton extends StatelessWidget {
-  const _PillButton({required this.label, required this.onPressed, this.icon, this.dark = false});
+  const _PillButton({required this.label, required this.onPressed, this.dark = false});
 
   final String label;
-  final IconData? icon;
   final bool dark;
   final VoidCallback onPressed;
 
@@ -248,10 +248,6 @@ class _PillButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 18, color: foreground),
-                  const SizedBox(width: 6),
-                ],
                 Text(
                   label,
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: foreground),

@@ -918,7 +918,7 @@ abstract class AppLocalizations {
   /// No description provided for @whereIntro.
   ///
   /// In en, this message translates to:
-  /// **'Places where it appears in the wild or as a gift. PokeAPI only has this data for some games, mostly up to generation 7.'**
+  /// **'Places where it appears in the wild or as a gift, game by game.'**
   String get whereIntro;
 
   /// No description provided for @whereNoneTitle.
@@ -930,19 +930,19 @@ abstract class AppLocalizations {
   /// No description provided for @whereNoneEvolves.
   ///
   /// In en, this message translates to:
-  /// **'In the games with data it does not appear in the wild. You get it by evolving {name}.'**
+  /// **'You get it by evolving {name}.'**
   String whereNoneEvolves(String name);
 
   /// No description provided for @whereNoneSpecial.
   ///
   /// In en, this message translates to:
-  /// **'In the games with data it does not appear in the wild. It is usually obtained in a special encounter or an event.'**
+  /// **'It is usually obtained in a special encounter or an event.'**
   String get whereNoneSpecial;
 
   /// No description provided for @whereNoneOther.
   ///
   /// In en, this message translates to:
-  /// **'In the games with data it does not appear in the wild. It may come from a gift, a trade or a newer game.'**
+  /// **'It may come from a gift, a trade or a newer game.'**
   String get whereNoneOther;
 
   /// No description provided for @whereAlsoEvolves.
@@ -974,12 +974,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Gift'**
   String get whereGift;
-
-  /// No description provided for @wherePlacesNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Place names come from PokeAPI.'**
-  String get wherePlacesNote;
 
   /// No description provided for @levelValue.
   ///
@@ -2094,8 +2088,14 @@ abstract class AppLocalizations {
   /// No description provided for @regionSeeAll.
   ///
   /// In en, this message translates to:
-  /// **'See all {count}'**
-  String regionSeeAll(String count);
+  /// **'See Pokémon'**
+  String get regionSeeAll;
+
+  /// No description provided for @regionInCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'See in Collection'**
+  String get regionInCollection;
 
   /// No description provided for @regionCaughtSemantics.
   ///

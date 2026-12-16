@@ -34,6 +34,8 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(l10n.favoriteRemoved(Formatters.displayName(pokemon.name))),
+        // With an action a SnackBar stays until dismissed unless told otherwise.
+        persist: false,
         action: SnackBarAction(
           label: l10n.undo,
           textColor: PopColors.white,

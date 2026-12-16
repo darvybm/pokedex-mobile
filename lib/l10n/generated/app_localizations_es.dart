@@ -497,23 +497,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get whereIntro =>
-      'Lugares donde aparece en estado salvaje o como regalo. PokeAPI solo tiene estos datos para algunos juegos, sobre todo hasta la 7.ª generación.';
+      'Lugares donde aparece en estado salvaje o como regalo, juego por juego.';
 
   @override
   String get whereNoneTitle => 'No aparece en estado salvaje';
 
   @override
   String whereNoneEvolves(String name) {
-    return 'En los juegos con datos no aparece en estado salvaje. Se consigue haciendo evolucionar a $name.';
+    return 'Se consigue haciendo evolucionar a $name.';
   }
 
   @override
-  String get whereNoneSpecial =>
-      'En los juegos con datos no aparece en estado salvaje. Suele obtenerse en un encuentro especial o un evento.';
+  String get whereNoneSpecial => 'Suele obtenerse en un encuentro especial o un evento.';
 
   @override
-  String get whereNoneOther =>
-      'En los juegos con datos no aparece en estado salvaje. Puede venir de un regalo, un intercambio o un juego más reciente.';
+  String get whereNoneOther => 'Puede venir de un regalo, un intercambio o un juego más reciente.';
 
   @override
   String whereAlsoEvolves(String name) {
@@ -533,10 +531,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get whereGift => 'Regalo';
-
-  @override
-  String get wherePlacesNote =>
-      'Los nombres de lugares vienen de PokeAPI, que solo los tiene en inglés.';
 
   @override
   String levelValue(int level) {
@@ -1275,9 +1269,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String regionSeeAll(String count) {
-    return 'Ver sus $count Pokémon';
-  }
+  String get regionSeeAll => 'Ver Pokémon';
+
+  @override
+  String get regionInCollection => 'Ver en Colección';
 
   @override
   String regionCaughtSemantics(int caught, int total) {

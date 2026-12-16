@@ -122,15 +122,6 @@ class WhereTab extends ConsumerWidget {
                   ],
                 ],
                 _EvolvesFromNote(summary: summary),
-                Text(
-                  l10n.wherePlacesNote,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: PopColors.muted,
-                  ),
-                ),
               ],
             );
           },

@@ -376,22 +376,14 @@ class _BreedingSection extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          '♂ ${l10n.infoMale(context.formatPercent(male))}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF2F5FC4),
-                          ),
+                        child: _GenderLabel(
+                          color: _male,
+                          text: l10n.infoMale(context.formatPercent(male)),
                         ),
                       ),
-                      Text(
-                        '♀ ${l10n.infoFemale(context.formatPercent(female))}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFC23A6B),
-                        ),
+                      _GenderLabel(
+                        color: _female,
+                        text: l10n.infoFemale(context.formatPercent(female)),
                       ),
                     ],
                   ),
@@ -437,6 +429,30 @@ class _BreedingSection extends StatelessWidget {
                 : context.formatInteger(species.hatchCounter!),
           ),
         ]),
+      ],
+    );
+  }
+}
+
+/// A legend entry for the gender bar: a dot in the bar's color and the text.
+class _GenderLabel extends StatelessWidget {
+  const _GenderLabel({required this.color, required this.text});
+
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
       ],
     );
   }

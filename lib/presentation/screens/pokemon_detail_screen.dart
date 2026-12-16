@@ -313,6 +313,8 @@ class _TopBar extends ConsumerWidget {
             AddToTeamResult.alreadyIn => l10n.teamAlreadyIn(name, team.name),
             AddToTeamResult.full => l10n.teamFull(team.name),
           }),
+          // With an action a SnackBar stays until dismissed unless told otherwise.
+          persist: false,
           action: SnackBarAction(
             label: l10n.teamView,
             textColor: PopColors.white,

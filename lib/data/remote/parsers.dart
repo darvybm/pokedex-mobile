@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:pokedex/core/failures.dart';
 import 'package:pokedex/core/json.dart';
+import 'package:pokedex/domain/encounters.dart';
+import 'package:pokedex/domain/evolution.dart';
 import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
 import 'package:pokedex/domain/species.dart';
@@ -59,8 +63,30 @@ abstract final class PokeApiParsers {
             PokemonStat(kind: kind, baseValue: entry.integer('base_stat')),
       ],
       moves: _moves(json.objects('moves')),
+      gallery: _gallery(json.object('sprites').objectOrNull('other')),
     );
   });
+
+  static List<GalleryImage> _gallery(Json? other) {
+    if (other == null) return const [];
+    final official = other.objectOrNull('official-artwork');
+    final home = other.objectOrNull('home');
+    final dreamWorld = other.objectOrNull('dream_world');
+    return [
+      for (final (source, sprites, key, shiny, female) in [
+        (GallerySource.officialArtwork, official, 'front_default', false, false),
+        (GallerySource.officialArtwork, official, 'front_shiny', true, false),
+        (GallerySource.home, home, 'front_default', false, false),
+        (GallerySource.home, home, 'front_shiny', true, false),
+        (GallerySource.home, home, 'front_female', false, true),
+        (GallerySource.home, home, 'front_shiny_female', true, true),
+        (GallerySource.dreamWorld, dreamWorld, 'front_default', false, false),
+        (GallerySource.dreamWorld, dreamWorld, 'front_female', false, true),
+      ])
+        if (sprites?.stringOrNull(key) case final url?)
+          GalleryImage(source: source, url: url, shiny: shiny, female: female),
+    ];
+  }
 
   /// Uses each move's most recent version group, then sorts for display.
   static List<PokemonMoveEntry> _moves(List<Json> entries) {
@@ -116,22 +142,125 @@ abstract final class PokeApiParsers {
       evolutionChainId: chain == null ? null : idFromResourceUrl(chain.string('url')),
       isLegendary: json.boolean('is_legendary'),
       isMythical: json.boolean('is_mythical'),
+      isBaby: json.boolean('is_baby'),
+      varieties: [
+        for (final entry in json.objects('varieties'))
+          SpeciesVariety(
+            pokemonId: idFromResourceUrl(entry.object('pokemon').string('url')),
+            name: entry.object('pokemon').string('name'),
+            isDefault: entry.boolean('is_default'),
+          ),
+      ],
     );
   });
 
-  /// `/evolution-chain/{id}` -> species ids grouped by stage.
-  /// Branching chains (e.g. Eevee) put every sibling in the same stage.
-  static List<List<int>> evolutionStages(Json json) => _guard('evolution chain', () {
-    final stages = <List<int>>[];
-    var current = [json.object('chain')];
-    while (current.isNotEmpty) {
-      stages.add([
-        for (final node in current) idFromResourceUrl(node.object('species').string('url')),
-      ]);
-      current = [for (final node in current) ...node.objects('evolves_to')];
+  /// `/evolution-chain/{id}` in depth-first order. Branching chains (e.g. Eevee)
+  /// list each evolution right after its parent.
+  static EvolutionChain evolutionChain(Json json) => _guard('evolution chain', () {
+    final nodes = <EvolutionNode>[];
+    void visit(Json link, int depth) {
+      final details = link.objects('evolution_details');
+      nodes.add(
+        EvolutionNode(
+          speciesId: idFromResourceUrl(link.object('species').string('url')),
+          depth: depth,
+          isBaby: link.boolean('is_baby'),
+          condition: depth == 0 || details.isEmpty ? null : _evolutionCondition(details.first),
+        ),
+      );
+      for (final next in link.objects('evolves_to')) {
+        visit(next, depth + 1);
+      }
     }
-    return stages;
+
+    visit(json.object('chain'), 0);
+    return EvolutionChain(nodes);
   });
+
+  static EvolutionCondition _evolutionCondition(Json detail) {
+    String? slug(String key) => detail.objectOrNull(key)?.stringOrNull('name');
+    final timeOfDay = detail.stringOrNull('time_of_day');
+    return EvolutionCondition(
+      trigger: switch (slug('trigger')) {
+        'level-up' => EvolutionTrigger.levelUp,
+        'use-item' => EvolutionTrigger.useItem,
+        'trade' => EvolutionTrigger.trade,
+        _ => EvolutionTrigger.other,
+      },
+      minLevel: detail.integerOrNull('min_level'),
+      item: slug('item'),
+      heldItem: slug('held_item'),
+      knownMove: slug('known_move'),
+      needsFriendship:
+          detail.integerOrNull('min_happiness') != null ||
+          detail.integerOrNull('min_affection') != null,
+      timeOfDay: timeOfDay == null || timeOfDay.isEmpty ? null : timeOfDay,
+      needsLocation: detail['location'] != null,
+    );
+  }
+
+  /// `/pokemon/{id}/encounters` -> games grouped when their encounters match,
+  /// oldest game first.
+  static List<EncounterGroup> encounters(List<Json> entries) => _guard('encounters', () {
+    final areasByVersion = <String, List<EncounterArea>>{};
+    final versionOrder = <String, int>{};
+    for (final entry in entries) {
+      final areaSlug = entry.object('location_area').string('name');
+      for (final versionDetail in entry.objects('version_details')) {
+        final version = versionDetail.object('version');
+        final details = versionDetail.objects('encounter_details');
+        if (details.isEmpty) continue;
+        versionOrder[version.string('name')] = idFromResourceUrl(version.string('url'));
+        (areasByVersion[version.string('name')] ??= []).add(
+          EncounterArea(
+            areaSlug: areaSlug,
+            minLevel: details.map((d) => d.integer('min_level')).reduce((a, b) => a < b ? a : b),
+            maxLevel: details.map((d) => d.integer('max_level')).reduce((a, b) => a > b ? a : b),
+            chance: versionDetail.integer('max_chance'),
+            isGift: details.every((d) => d.object('method').string('name').startsWith('gift')),
+          ),
+        );
+      }
+    }
+
+    final versions = areasByVersion.keys.toList()
+      ..sort((a, b) => versionOrder[a]!.compareTo(versionOrder[b]!));
+    final groups = <({List<String> versions, List<EncounterArea> areas})>[];
+    for (final version in versions) {
+      final areas = areasByVersion[version]!
+        ..sort((a, b) {
+          final byChance = b.chance.compareTo(a.chance);
+          return byChance != 0 ? byChance : a.areaSlug.compareTo(b.areaSlug);
+        });
+      final same = groups.where((g) => listEquals(g.areas, areas)).firstOrNull;
+      if (same != null) {
+        same.versions.add(version);
+      } else {
+        groups.add((versions: [version], areas: areas));
+      }
+    }
+    return [for (final g in groups) EncounterGroup(versions: g.versions, areas: g.areas)];
+  });
+
+  static AbilityDetails ability(Json json, String languageCode) => _guard('ability', () {
+    final description = _localized(
+      json.objects('flavor_text_entries'),
+      languageCode,
+      (e) => e.string('flavor_text'),
+      latest: true,
+    );
+    return AbilityDetails(
+      name: json.string('name'),
+      localizedName: _localized(json.objects('names'), languageCode, (e) => e.string('name')),
+      description: description == null ? null : cleanFlavorText(description),
+    );
+  });
+
+  /// Localized display name of any named resource (items, versions...).
+  static String? localizedName(Json json, String languageCode) => _guard(
+    'names',
+    () => _localized(json.objects('names'), languageCode, (e) => e.string('name')),
+  );
 
   static MoveDetails move(Json json, String languageCode) => _guard('move', () {
     final description = _localized(
@@ -151,6 +280,11 @@ abstract final class PokeApiParsers {
       accuracy: json.integerOrNull('accuracy'),
       pp: json.integerOrNull('pp'),
       description: description == null ? null : cleanFlavorText(description),
+      learnedBy: [
+        for (final entry in json.objects('learned_by_pokemon'))
+          if (idFromResourceUrl(entry.string('url')) case final id when id < firstAlternateFormId)
+            id,
+      ],
     );
   });
 

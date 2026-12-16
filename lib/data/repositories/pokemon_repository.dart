@@ -6,6 +6,8 @@ import 'package:pokedex/data/local/cache_dao.dart';
 import 'package:pokedex/data/local/catalog_dao.dart';
 import 'package:pokedex/data/remote/parsers.dart';
 import 'package:pokedex/data/remote/poke_api_client.dart';
+import 'package:pokedex/domain/encounters.dart';
+import 'package:pokedex/domain/evolution.dart';
 import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_query.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
@@ -123,35 +125,60 @@ class PokemonRepository {
   Future<PokemonSpecies> species(int speciesId, String languageCode) async =>
       PokeApiParsers.species(await _cachedJson('pokemon-species/$speciesId'), languageCode);
 
-  /// Evolution stages as catalog entries, e.g. `[[Bulbasaur], [Ivysaur], [Venusaur]]`.
-  Future<List<List<PokemonSummary>>> evolutionStages(int chainId) async {
-    final stages = PokeApiParsers.evolutionStages(await _cachedJson('evolution-chain/$chainId'));
-    final summaries = await _catalog.byIds(stages.expand((ids) => ids));
-    return [
-      for (final ids in stages) [for (final id in ids) ?summaries[id]],
-    ].where((stage) => stage.isNotEmpty).toList();
+  /// The evolution chain, with the catalog entry of every species in it.
+  Future<({EvolutionChain chain, Map<int, PokemonSummary> species})> evolutionChain(
+    int chainId,
+  ) async {
+    final chain = PokeApiParsers.evolutionChain(await _cachedJson('evolution-chain/$chainId'));
+    final species = await _catalog.byIds(chain.nodes.map((n) => n.speciesId));
+    return (chain: chain, species: species);
   }
 
   Future<MoveDetails> move(String name, String languageCode) async =>
       PokeApiParsers.move(await _cachedJson('move/$name'), languageCode);
 
-  Future<Json> _cachedJson(String path) async {
+  Future<AbilityDetails> ability(String name, String languageCode) async =>
+      PokeApiParsers.ability(await _cachedJson('ability/$name'), languageCode);
+
+  Future<List<EncounterGroup>> encounters(int pokemonId) async {
+    final list = _decodeList(await _cachedBody('pokemon/$pokemonId/encounters'));
+    return PokeApiParsers.encounters(list);
+  }
+
+  /// Localized name of an item, e.g. `thunder-stone` -> "Piedra Trueno".
+  Future<String?> itemName(String slug, String languageCode) async =>
+      PokeApiParsers.localizedName(await _cachedJson('item/$slug'), languageCode);
+
+  /// Catalog entries for [ids], in the same order; unknown ids are skipped.
+  Future<List<PokemonSummary>> summaries(List<int> ids) async {
+    final found = await _catalog.byIds(ids);
+    return [for (final id in ids) ?found[id]];
+  }
+
+  Future<int> catalogCount() => _catalog.count();
+
+  Future<Json> _cachedJson(String path) async => _decode(await _cachedBody(path));
+
+  Future<String> _cachedBody(String path) async {
     final cached = await _cache.read(path);
     if (cached != null && _now().difference(cached.fetchedAt) <= responseMaxAge) {
-      return _decode(cached.body);
+      return cached.body;
     }
 
     try {
       final body = await _api.get(path);
-      final json = _decode(body);
+      // Validate before caching so a bad payload is never stored.
+      jsonDecode(body);
       await _cache.write(path, body, _now());
-      return json;
+      return body;
     } on NetworkFailure {
-      if (cached != null) return _decode(cached.body);
+      if (cached != null) return cached.body;
       rethrow;
     } on ServerFailure {
-      if (cached != null) return _decode(cached.body);
+      if (cached != null) return cached.body;
       rethrow;
+    } on FormatException catch (error) {
+      throw DataFailure('Invalid JSON: ${error.message}');
     }
   }
 
@@ -162,6 +189,16 @@ class PokemonRepository {
       throw DataFailure('Invalid JSON: ${error.message}');
     } on TypeError {
       throw const DataFailure('Expected a JSON object');
+    }
+  }
+
+  static List<Json> _decodeList(String body) {
+    try {
+      return (jsonDecode(body) as List<dynamic>).cast<Json>();
+    } on FormatException catch (error) {
+      throw DataFailure('Invalid JSON: ${error.message}');
+    } on TypeError {
+      throw const DataFailure('Expected a JSON array');
     }
   }
 }

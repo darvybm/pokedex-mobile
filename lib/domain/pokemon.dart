@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:pokedex/domain/pokemon_type.dart';
-import 'package:pokedex/domain/sprites.dart';
 
 /// Full data for one Pokémon, from the `/pokemon/{id}` endpoint.
 @immutable
@@ -16,6 +15,7 @@ class Pokemon {
     required this.abilities,
     required this.stats,
     required this.moves,
+    required this.gallery,
   });
 
   final int id;
@@ -30,18 +30,22 @@ class Pokemon {
   /// Sorted: level-up moves by level, then machine, egg, tutor and other.
   final List<PokemonMoveEntry> moves;
 
+  /// Every artwork variant PokeAPI has for this Pokémon, in display order.
+  final List<GalleryImage> gallery;
+
   double get heightMetres => heightDecimetres / 10;
 
   double get weightKilograms => weightHectograms / 10;
 
   int get baseStatTotal => stats.fold(0, (sum, stat) => sum + stat.baseValue);
 
-  List<String> get artworkUrls => [
-    Sprites.officialArtwork(id),
-    Sprites.officialArtworkShiny(id),
-    Sprites.home(id),
-    Sprites.homeShiny(id),
-  ];
+  /// Highest base stat of the six, used to scale stat bars.
+  int get highestBaseStat =>
+      stats.fold(0, (max, stat) => stat.baseValue > max ? stat.baseValue : max);
+
+  int baseStat(StatKind kind) => stats
+      .firstWhere((s) => s.kind == kind, orElse: () => PokemonStat(kind: kind, baseValue: 0))
+      .baseValue;
 }
 
 @immutable
@@ -95,4 +99,26 @@ class PokemonMoveEntry {
 
   /// Level at which the move is learned; 0 when not learned by level-up.
   final int level;
+}
+
+/// Artwork families shown as filters in the gallery.
+enum GallerySource { officialArtwork, home, dreamWorld }
+
+/// One artwork variant, e.g. the shiny HOME render.
+@immutable
+class GalleryImage {
+  const GalleryImage({
+    required this.source,
+    required this.url,
+    this.shiny = false,
+    this.female = false,
+  });
+
+  final GallerySource source;
+  final String url;
+  final bool shiny;
+  final bool female;
+
+  /// Dream World artwork is vector.
+  bool get isSvg => url.toLowerCase().endsWith('.svg');
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/pokeball_loader.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 
 class LoadingView extends StatelessWidget {
@@ -17,7 +17,7 @@ class LoadingView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(strokeCap: StrokeCap.round),
+            const PokeballLoader(size: 52),
             if (message != null) ...[
               const SizedBox(height: 16),
               Text(

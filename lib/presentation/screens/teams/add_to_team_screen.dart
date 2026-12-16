@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:pokedex/domain/pokemon_query.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
@@ -14,6 +13,7 @@ import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/providers/team_providers.dart';
 import 'package:pokedex/presentation/screens/teams/team_widgets.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/pokeball_loader.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/search_field.dart';
@@ -253,7 +253,7 @@ class _PokemonList extends ConsumerWidget {
       loading: () => const SliverToBoxAdapter(
         child: Padding(
           padding: EdgeInsets.all(32),
-          child: Center(child: CircularProgressIndicator()),
+          child: Center(child: PokeballLoader()),
         ),
       ),
       error: (error, _) => SliverToBoxAdapter(
@@ -286,7 +286,7 @@ class _PokemonList extends ConsumerWidget {
                   if (index >= state.items.length) {
                     return const Padding(
                       padding: EdgeInsets.all(16),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: PokeballLoader()),
                     );
                   }
                   final pokemon = state.items[index];
@@ -476,7 +476,7 @@ class _Recommendations extends ConsumerWidget {
                 },
               ),
               AsyncData() || AsyncError() => const SizedBox.shrink(),
-              _ => const Center(child: CircularProgressIndicator()),
+              _ => const Center(child: PokeballLoader()),
             },
           ),
         ],

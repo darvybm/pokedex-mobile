@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:pokedex/domain/pokemon_query.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/pokemon_list_provider.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
+import 'package:pokedex/presentation/widgets/pokeball_loader.dart';
 import 'package:pokedex/presentation/widgets/pokemon_card.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/state_views.dart';
@@ -124,7 +124,7 @@ class _PageFooter extends ConsumerWidget {
     if (state.isLoadingMore) {
       return Padding(
         padding: EdgeInsets.fromLTRB(24, 24, 24, bottomPadding),
-        child: const Center(child: CircularProgressIndicator(strokeCap: StrokeCap.round)),
+        child: const Center(child: PokeballLoader(size: 36)),
       );
     }
     if (state.loadMoreError case final error?) {

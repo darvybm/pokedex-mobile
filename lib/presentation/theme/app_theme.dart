@@ -30,6 +30,7 @@ abstract final class PopColors {
   static const tileFavorites = Color(0xFFFFB3C7);
   static const tileGallery = Color(0xFF9DBBFF);
   static const tileTeam = Color(0xFF9BDB7A);
+  static const collectionCard = Color(0xFFFFD66B);
   static const pillTypes = Color(0xFFFFE680);
   static const pillCompare = Color(0xFFE9E2FF);
   static const pillRegions = Color(0xFFFFD9C7);

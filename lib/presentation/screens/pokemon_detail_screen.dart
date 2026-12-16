@@ -18,6 +18,7 @@ import 'package:pokedex/presentation/screens/detail/info_tab.dart';
 import 'package:pokedex/presentation/screens/detail/moves_tab.dart';
 import 'package:pokedex/presentation/screens/detail/where_tab.dart';
 import 'package:pokedex/presentation/screens/gallery_screen.dart';
+import 'package:pokedex/presentation/screens/teams/team_picker_sheet.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
@@ -60,58 +61,71 @@ class _PokemonDetailScreenState extends ConsumerState<PokemonDetailScreen> {
 
     return Scaffold(
       backgroundColor: headerColor,
-      body: Column(
+      body: Stack(
         children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-              child: _TopBar(
-                summary: summary,
-                expanded: expanded,
-                onHeader: onHeader,
-                subtitle: _compactSubtitle(context),
-              ),
+          // The compact header keeps the Poké Ball decoration of the full one.
+          if (!expanded) ...[
+            const Positioned(right: -70, top: -60, child: DecorCircle(size: 230)),
+            const Positioned(
+              right: 90,
+              top: 40,
+              child: DecorCircle(size: 120, opacity: 0.25, ringWidth: 14),
             ),
-          ),
-          if (expanded)
-            _ArtworkStage(summary: summary, mainType: mainType)
-          else
-            const SizedBox(height: 24),
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                color: PopColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
-              ),
-              child: Column(
-                children: [
-                  if (expanded) _NameBlock(summary: summary, types: types),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(16, expanded ? 16 : 20, 16, 14),
-                    child: PillTabs(
-                      labels: [l10n.tabAbout, l10n.tabMoves, l10n.tabEvolution, l10n.tabWhere],
-                      selected: _tab,
-                      onSelected: (tab) => setState(() => _tab = tab),
-                    ),
+          ],
+          Column(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: _TopBar(
+                    summary: summary,
+                    expanded: expanded,
+                    onHeader: onHeader,
+                    subtitle: _compactSubtitle(context),
                   ),
-                  Expanded(
-                    // Each tab keeps its own scroll position instead of
-                    // inheriting the previous tab's offset.
-                    child: KeyedSubtree(
-                      key: PageStorageKey<int>(_tab),
-                      child: switch (_tab) {
-                        0 => InfoTab(summary: summary),
-                        1 => MovesTab(summary: summary),
-                        2 => EvolutionTab(summary: summary),
-                        _ => WhereTab(summary: summary),
-                      },
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+              if (expanded)
+                _ArtworkStage(summary: summary, mainType: mainType)
+              else
+                const SizedBox(height: 24),
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: PopColors.white,
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+                  ),
+                  child: Column(
+                    children: [
+                      if (expanded) _NameBlock(summary: summary, types: types),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(16, expanded ? 16 : 20, 16, 14),
+                        child: PillTabs(
+                          labels: [l10n.tabAbout, l10n.tabMoves, l10n.tabEvolution, l10n.tabWhere],
+                          selected: _tab,
+                          onSelected: (tab) => setState(() => _tab = tab),
+                        ),
+                      ),
+                      Expanded(
+                        // Each tab keeps its own scroll position instead of
+                        // inheriting the previous tab's offset.
+                        child: KeyedSubtree(
+                          key: PageStorageKey<int>(_tab),
+                          child: switch (_tab) {
+                            0 => InfoTab(summary: summary),
+                            1 => MovesTab(summary: summary),
+                            2 => EvolutionTab(summary: summary),
+                            _ => WhereTab(summary: summary),
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -150,7 +164,8 @@ class _TopBar extends ConsumerWidget {
     final l10n = context.l10n;
     final name = Formatters.displayName(summary.name);
     final isFavorite = ref.watch(favoriteIdsProvider).value?.contains(summary.id) ?? false;
-    final inTeam = ref.watch(teamsProvider).value?.active?.contains(summary.id) ?? false;
+    final inTeam =
+        ref.watch(teamsProvider).value?.teams.any((t) => t.contains(summary.id)) ?? false;
     final status =
         ref.watch(collectionProvider).value?.statusOf(summary.id) ?? CollectionStatus.unseen;
     const glass = Color(0xB3FFFFFF);
@@ -251,9 +266,20 @@ class _TopBar extends ConsumerWidget {
     final navigator = Navigator.of(context);
     try {
       final teams = await ref.read(teamsProvider.future);
+      int? teamId;
+      if (teams.teams.length > 1) {
+        if (!context.mounted) return;
+        final chosen = await TeamPickerSheet.show(context, summary);
+        if (chosen == null) return;
+        teamId = chosen.id;
+      }
       final (result, team) = await ref
           .read(teamsProvider.notifier)
-          .addToActive(summary.id, newTeamName: l10n.teamDefaultName(teams.teams.length + 1));
+          .addTo(
+            summary.id,
+            teamId: teamId,
+            newTeamName: l10n.teamDefaultName(teams.teams.length + 1),
+          );
       messenger.showSnackBar(
         SnackBar(
           content: Text(switch (result) {
@@ -265,6 +291,8 @@ class _TopBar extends ConsumerWidget {
             label: l10n.teamView,
             textColor: PopColors.white,
             onPressed: () {
+              // The Teams tab shows the team in use: switch to this one.
+              if (teamId != null) ref.read(teamsProvider.notifier).setActive(team.id);
               navigator.popUntil((route) => route.isFirst);
               ref.read(shellTabProvider.notifier).select(ShellTab.teams);
             },

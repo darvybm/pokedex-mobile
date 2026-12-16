@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:pokedex/domain/collection.dart';
+import 'package:pokedex/domain/pokemon_query.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/sprites.dart';
 import 'package:pokedex/presentation/formatters.dart';
@@ -8,6 +12,7 @@ import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/collection_providers.dart';
 import 'package:pokedex/presentation/providers/favorites_provider.dart';
 import 'package:pokedex/presentation/providers/navigation_providers.dart';
+import 'package:pokedex/presentation/providers/pokemon_list_provider.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/providers/team_providers.dart';
 import 'package:pokedex/presentation/screens/compare_screen.dart';
@@ -17,6 +22,7 @@ import 'package:pokedex/presentation/screens/items_screen.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
 import 'package:pokedex/presentation/screens/quiz_screen.dart';
 import 'package:pokedex/presentation/screens/regions_screen.dart';
+import 'package:pokedex/presentation/screens/teams/team_widgets.dart';
 import 'package:pokedex/presentation/screens/type_chart_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
@@ -63,12 +69,7 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 18),
-          SearchField(
-            onSubmitted: (value) {
-              ref.read(pokedexQueryProvider.notifier).setSearch(value);
-              ref.read(shellTabProvider.notifier).select(ShellTab.pokedex);
-            },
-          ),
+          const _HomeSearch(),
           const SizedBox(height: 18),
           SizedBox(
             height: 230,
@@ -115,6 +116,11 @@ class HomeScreen extends ConsumerWidget {
                 onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.teams),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          _CollectionCard(
+            tally: ref.watch(collectionProvider).value?.tally(count ?? 0),
+            onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.collection),
           ),
           const SizedBox(height: 12),
           _PillGrid(
@@ -169,6 +175,255 @@ class HomeScreen extends ConsumerWidget {
             onTap: () => QuizScreen.open(context),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Search box that lists the first matches while typing. Submitting, or
+/// "see all", opens the Pokédex tab with the full results.
+class _HomeSearch extends ConsumerStatefulWidget {
+  const _HomeSearch();
+
+  @override
+  ConsumerState<_HomeSearch> createState() => _HomeSearchState();
+}
+
+class _HomeSearchState extends ConsumerState<_HomeSearch> {
+  final _controller = TextEditingController();
+  final _focus = FocusNode();
+  String _search = '';
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 150), () {
+      if (mounted) setState(() => _search = value.trim());
+    });
+  }
+
+  void _clear() {
+    _debounce?.cancel();
+    _controller.clear();
+    setState(() => _search = '');
+  }
+
+  void _openPokedex() {
+    ref.read(pokedexQueryProvider.notifier).setSearch(_controller.text.trim());
+    ref.read(shellTabProvider.notifier).select(ShellTab.pokedex);
+    _focus.unfocus();
+    _clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final suggestions = _search.isEmpty ? null : ref.watch(searchSuggestionsProvider(_search));
+    final total = _search.isEmpty
+        ? null
+        : ref.watch(pokemonCountProvider(PokemonQuery(search: _search))).value;
+    final results = suggestions?.value;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SearchField(
+          controller: _controller,
+          focusNode: _focus,
+          onChanged: _onChanged,
+          onSubmitted: (_) => _openPokedex(),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: results == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: PopColors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: PopColors.line),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        if (results.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              l10n.homeSearchNone(_search),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: PopColors.muted,
+                              ),
+                            ),
+                          ),
+                        for (final pokemon in results)
+                          _SuggestionRow(
+                            pokemon: pokemon,
+                            onTap: () {
+                              _focus.unfocus();
+                              PokemonDetailScreen.open(context, pokemon);
+                            },
+                          ),
+                        if (total != null && total > results.length)
+                          InkWell(
+                            onTap: _openPokedex,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      l10n.homeSearchSeeAll(total, context.formatInteger(total)),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        color: PopColors.coralDark,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 20,
+                                    color: PopColors.coralDark,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SuggestionRow extends StatelessWidget {
+  const _SuggestionRow({required this.pokemon, required this.onTap});
+
+  final PokemonSummary pokemon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 16, 6),
+        child: Row(
+          children: [
+            PokemonAvatar(id: pokemon.id, types: pokemon.types, size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                Formatters.displayName(pokemon.name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+            ),
+            Text(
+              Formatters.pokedexNumber(pokemon.id),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: PopColors.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Collection progress, opening the Collection tab.
+class _CollectionCard extends StatelessWidget {
+  const _CollectionCard({required this.tally, required this.onTap});
+
+  final CollectionTally? tally;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final tally = this.tally;
+    final ratio = tally == null || tally.total == 0 ? 0.0 : tally.caughtRatio;
+
+    return Material(
+      color: PopColors.collectionCard,
+      borderRadius: BorderRadius.circular(28),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
+          children: [
+            const Positioned(right: -30, top: -40, child: DecorCircle(size: 140)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.catching_pokemon, size: 22),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.collectionTitle,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '${context.formatInteger(tally?.caught ?? 0)} ',
+                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                        ),
+                        TextSpan(
+                          text: l10n.collectionCaughtOf(
+                            context.formatInteger(tally?.total ?? 0),
+                            context.formatPercent(ratio, decimals: 0),
+                          ),
+                        ),
+                      ],
+                    ),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 10,
+                      color: PopColors.ink,
+                      backgroundColor: PopColors.white.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

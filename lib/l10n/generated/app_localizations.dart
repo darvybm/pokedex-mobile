@@ -141,6 +141,18 @@ abstract class AppLocalizations {
   /// **'Pokémon of the day'**
   String get homeDailyTitle;
 
+  /// No description provided for @homeSearchSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No results} =1{See 1 result} other{See all {formatted} results}}'**
+  String homeSearchSeeAll(int count, String formatted);
+
+  /// No description provided for @homeSearchNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No Pokémon match “{search}”'**
+  String homeSearchNone(String search);
+
   /// No description provided for @homeGallerySubtitle.
   ///
   /// In en, this message translates to:
@@ -783,11 +795,41 @@ abstract class AppLocalizations {
   /// **'Where to find it'**
   String get whereTitle;
 
-  /// No description provided for @whereNone.
+  /// No description provided for @whereIntro.
   ///
   /// In en, this message translates to:
-  /// **'It can\'t be found in the wild in any game.'**
-  String get whereNone;
+  /// **'Places where it appears in the wild or as a gift. PokeAPI only has this data for some games, mostly up to generation 7.'**
+  String get whereIntro;
+
+  /// No description provided for @whereNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found in the wild'**
+  String get whereNoneTitle;
+
+  /// No description provided for @whereNoneEvolves.
+  ///
+  /// In en, this message translates to:
+  /// **'In the games with data it does not appear in the wild. You get it by evolving {name}.'**
+  String whereNoneEvolves(String name);
+
+  /// No description provided for @whereNoneSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'In the games with data it does not appear in the wild. It is usually obtained in a special encounter or an event.'**
+  String get whereNoneSpecial;
+
+  /// No description provided for @whereNoneOther.
+  ///
+  /// In en, this message translates to:
+  /// **'In the games with data it does not appear in the wild. It may come from a gift, a trade or a newer game.'**
+  String get whereNoneOther;
+
+  /// No description provided for @whereAlsoEvolves.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also get it by evolving {name}.'**
+  String whereAlsoEvolves(String name);
 
   /// No description provided for @whereBestLabel.
   ///
@@ -800,6 +842,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{place} in {game}, at {chance}%'**
   String whereBest(String place, String game, int chance);
+
+  /// No description provided for @whereOtherGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Other games'**
+  String get whereOtherGames;
 
   /// No description provided for @whereGift.
   ///
@@ -1377,6 +1425,24 @@ abstract class AppLocalizations {
   /// **'In use'**
   String get teamInUse;
 
+  /// No description provided for @teamPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name} to which team?'**
+  String teamPickTitle(String name);
+
+  /// No description provided for @teamAlreadyInShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in'**
+  String get teamAlreadyInShort;
+
+  /// No description provided for @teamFullShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get teamFullShort;
+
   /// No description provided for @teamEditNamed.
   ///
   /// In en, this message translates to:
@@ -1938,7 +2004,7 @@ abstract class AppLocalizations {
   /// No description provided for @shiniesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Shinies'**
+  /// **'Shiny Pokémon'**
   String get shiniesTitle;
 
   /// No description provided for @shiniesFound.
@@ -2102,18 +2168,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No attempts left} =1{1 attempt left} other{{count} attempts left}}'**
   String quizAttempts(int count);
-
-  /// No description provided for @quizHintType.
-  ///
-  /// In en, this message translates to:
-  /// **'Hint: it\'s a {type} type'**
-  String quizHintType(String type);
-
-  /// No description provided for @quizHintTypeRegion.
-  ///
-  /// In en, this message translates to:
-  /// **'Hint: it\'s a {type} type from {region}'**
-  String quizHintTypeRegion(String type, String region);
 
   /// No description provided for @quizCorrect.
   ///

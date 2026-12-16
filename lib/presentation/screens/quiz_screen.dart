@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/quiz.dart';
-import 'package:pokedex/domain/region.dart';
 import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/collection_providers.dart';
@@ -180,9 +179,7 @@ class _QuizBody extends StatelessWidget {
               daily: streak != null,
               onOpen: () => PokemonDetailScreen.open(context, answer),
               onPractice: onPractice,
-            )
-          else
-            _HintCard(answer: answer, showRegion: _misses > 0),
+            ),
           const SizedBox(height: 14),
           GridView.count(
             crossAxisCount: 2,
@@ -272,47 +269,6 @@ class _Stage extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _HintCard extends StatelessWidget {
-  const _HintCard({required this.answer, required this.showRegion});
-
-  final PokemonSummary answer;
-  final bool showRegion;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final type = answer.types.firstOrNull;
-    final region = Region.of(answer.id);
-    final typeName = type == null ? '' : l10n.typeName(type);
-    final text = showRegion && region != null
-        ? l10n.quizHintTypeRegion(typeName, l10n.regionName(region))
-        : l10n.quizHintType(typeName);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: PopColors.white.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(
-        children: [
-          if (type != null) ...[TypeIcon(type: type), const SizedBox(width: 12)],
-          Expanded(
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              alignment: Alignment.topLeft,
-              child: Text(
-                text,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.35),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

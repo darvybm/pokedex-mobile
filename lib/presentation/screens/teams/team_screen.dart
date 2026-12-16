@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
@@ -17,6 +16,7 @@ import 'package:pokedex/presentation/screens/teams/team_editor_sheet.dart';
 import 'package:pokedex/presentation/screens/teams/team_widgets.dart';
 import 'package:pokedex/presentation/screens/teams/teams_list_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/pokeball_loader.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/state_views.dart';
@@ -127,7 +127,7 @@ class _TeamViewState extends ConsumerState<_TeamView> {
               skipLoadingOnReload: true,
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: PokeballLoader()),
               ),
               error: (error, _) => NoticeCard(
                 message: l10n.failureMessage(error),

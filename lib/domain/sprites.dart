@@ -3,6 +3,10 @@
 abstract final class Sprites {
   static const _base = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
 
+  /// Bag icon of an item, by its API slug, e.g. `thunder-stone`.
+  static String item(String slug) =>
+      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/$slug.png';
+
   static String officialArtwork(int id) => '$_base/other/official-artwork/$id.png';
 
   static String officialArtworkShiny(int id) => '$_base/other/official-artwork/shiny/$id.png';

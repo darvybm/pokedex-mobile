@@ -1,14 +1,16 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:pokedex/domain/evolution.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/species.dart';
+import 'package:pokedex/domain/sprites.dart';
 import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/artwork_cache.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/state_views.dart';
@@ -232,6 +234,11 @@ class _ConditionRow extends ConsumerWidget {
       ),
       _ => (Icons.auto_awesome_rounded, l10n.evoSpecial, l10n.evoSpecialSubtitle),
     };
+    final itemSlug = switch (condition) {
+      EvolutionCondition(trigger: EvolutionTrigger.useItem, :final item?) => item,
+      EvolutionCondition(:final heldItem?) => heldItem,
+      _ => null,
+    };
     final time = switch (condition.timeOfDay) {
       'day' => l10n.evoDay,
       'night' => l10n.evoNight,
@@ -246,7 +253,18 @@ class _ConditionRow extends ConsumerWidget {
             width: 40,
             height: 40,
             decoration: const BoxDecoration(color: PopColors.surface, shape: BoxShape.circle),
-            child: Icon(icon, size: 20, color: PopColors.ink),
+            alignment: Alignment.center,
+            child: itemSlug == null
+                ? Icon(icon, size: 20, color: PopColors.ink)
+                : CachedNetworkImage(
+                    imageUrl: Sprites.item(itemSlug),
+                    cacheManager: ArtworkCache.instance,
+                    width: 30,
+                    height: 30,
+                    filterQuality: FilterQuality.none,
+                    placeholder: (_, _) => Icon(icon, size: 20, color: PopColors.ink),
+                    errorWidget: (_, _, _) => Icon(icon, size: 20, color: PopColors.ink),
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(

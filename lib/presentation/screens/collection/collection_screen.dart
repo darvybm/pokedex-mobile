@@ -26,21 +26,8 @@ class CollectionScreen extends ConsumerStatefulWidget {
 }
 
 class _CollectionScreenState extends ConsumerState<CollectionScreen> {
-  final _gridKey = GlobalKey();
   Region _region = Region.kanto;
   CollectionFilter _filter = CollectionFilter.all;
-
-  void _selectRegion(Region region) {
-    setState(() => _region = region);
-    final target = _gridKey.currentContext;
-    if (target != null) {
-      Scrollable.ensureVisible(
-        target,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +42,6 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
         error: (error, _) =>
             ErrorView(error: error, onRetry: () => ref.invalidate(collectionProvider)),
         data: (collection) {
-          final regionTally = collection.regionTally(_region);
           return CustomScrollView(
             slivers: [
               SliverPadding(
@@ -70,47 +56,38 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                     const SizedBox(height: 16),
                     _ProgressCard(tally: collection.tally(total ?? 0)),
                     const SizedBox(height: 16),
-                    SectionCard(
-                      title: l10n.collectionByRegion,
-                      children: [
-                        for (final region in Region.values)
-                          _RegionRow(
-                            region: region,
-                            tally: collection.regionTally(region),
-                            selected: region == _region,
-                            onTap: () => _selectRegion(region),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      key: _gridKey,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              l10n.regionName(_region),
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                        ),
-                        Text(
-                          l10n.collectionMissing(context.formatInteger(regionTally.missing)),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: PopColors.muted,
-                          ),
-                        ),
-                      ],
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.collectionByRegion,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                      ),
                     ),
                     const SizedBox(height: 10),
                   ],
                 ),
               ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 92,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    itemCount: Region.values.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, i) {
+                      final region = Region.values[i];
+                      return _RegionChip(
+                        region: region,
+                        tally: collection.regionTally(region),
+                        selected: region == _region,
+                        onTap: () => setState(() => _region = region),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
               SliverToBoxAdapter(
                 child: SizedBox(
                   height: 44,
@@ -243,10 +220,16 @@ class _ProgressCard extends StatelessWidget {
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar({required this.value, this.height = 8, this.track = const Color(0xFFDEDBE8)});
+  const _Bar({
+    required this.value,
+    this.height = 8,
+    this.fill = PopColors.ink,
+    this.track = const Color(0xFFDEDBE8),
+  });
 
   final double value;
   final double height;
+  final Color fill;
   final Color track;
 
   @override
@@ -261,10 +244,10 @@ class _Bar extends StatelessWidget {
           FractionallySizedBox(
             alignment: Alignment.centerLeft,
             widthFactor: value.clamp(0, 1),
-            child: const DecoratedBox(
+            child: DecoratedBox(
               decoration: BoxDecoration(
-                color: PopColors.ink,
-                borderRadius: BorderRadius.all(Radius.circular(999)),
+                color: fill,
+                borderRadius: const BorderRadius.all(Radius.circular(999)),
               ),
             ),
           ),
@@ -274,8 +257,9 @@ class _Bar extends StatelessWidget {
   );
 }
 
-class _RegionRow extends StatelessWidget {
-  const _RegionRow({
+/// One region in the horizontal strip: name, caught count and a bar.
+class _RegionChip extends StatelessWidget {
+  const _RegionChip({
     required this.region,
     required this.tally,
     required this.selected,
@@ -289,45 +273,53 @@ class _RegionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = context.l10n.regionName(region);
+    final l10n = context.l10n;
+    final name = l10n.regionName(region);
     final count = '${context.formatInteger(tally.caught)} / ${context.formatInteger(tally.total)}';
+    final foreground = selected ? PopColors.white : PopColors.ink;
     return Semantics(
       button: true,
       selected: selected,
-      label: '$name, $count',
+      label: '$name, $count, ${l10n.collectionMissing(context.formatInteger(tally.missing))}',
       excludeSemantics: true,
       child: Material(
-        color: selected ? PopColors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        color: selected ? PopColors.ink : PopColors.surface,
+        borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 66,
-                  child: Text(
+          child: SizedBox(
+            width: 124,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: foreground),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(child: _Bar(value: tally.caughtRatio)),
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 72,
-                  child: Text(
+                  const SizedBox(height: 2),
+                  Text(
                     count,
-                    textAlign: TextAlign.right,
                     maxLines: 1,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: foreground.withValues(alpha: 0.75),
+                    ),
                   ),
-                ),
-              ],
+                  const Spacer(),
+                  _Bar(
+                    value: tally.caughtRatio,
+                    height: 6,
+                    fill: selected ? PopColors.coral : PopColors.ink,
+                    track: selected ? const Color(0x33FFFFFF) : const Color(0xFFDEDBE8),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

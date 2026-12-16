@@ -33,6 +33,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeDailyTitle => 'Pokémon del día';
 
   @override
+  String homeSearchSeeAll(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ver los $formatted resultados',
+      one: 'Ver 1 resultado',
+      zero: 'Sin resultados',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeSearchNone(String search) {
+    return 'Ningún Pokémon coincide con «$search»';
+  }
+
+  @override
   String get homeGallerySubtitle => 'Arte y variantes';
 
   @override
@@ -413,7 +430,29 @@ class AppLocalizationsEs extends AppLocalizations {
   String get whereTitle => 'Dónde encontrarlo';
 
   @override
-  String get whereNone => 'No aparece en estado salvaje en ningún juego.';
+  String get whereIntro =>
+      'Lugares donde aparece en estado salvaje o como regalo. PokeAPI solo tiene estos datos para algunos juegos, sobre todo hasta la 7.ª generación.';
+
+  @override
+  String get whereNoneTitle => 'No aparece en estado salvaje';
+
+  @override
+  String whereNoneEvolves(String name) {
+    return 'En los juegos con datos no aparece en estado salvaje. Se consigue haciendo evolucionar a $name.';
+  }
+
+  @override
+  String get whereNoneSpecial =>
+      'En los juegos con datos no aparece en estado salvaje. Suele obtenerse en un encuentro especial o un evento.';
+
+  @override
+  String get whereNoneOther =>
+      'En los juegos con datos no aparece en estado salvaje. Puede venir de un regalo, un intercambio o un juego más reciente.';
+
+  @override
+  String whereAlsoEvolves(String name) {
+    return 'También lo consigues haciendo evolucionar a $name.';
+  }
 
   @override
   String get whereBestLabel => 'Tu mejor opción:';
@@ -422,6 +461,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String whereBest(String place, String game, int chance) {
     return '$place en $game, con un $chance %';
   }
+
+  @override
+  String get whereOtherGames => 'Otros juegos';
 
   @override
   String get whereGift => 'Regalo';
@@ -477,7 +519,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get galleryDreamWorld => 'Dream World';
 
   @override
-  String get galleryShiny => 'Variocolor';
+  String get galleryShiny => 'Shiny';
 
   @override
   String get galleryFemale => 'Hembra';
@@ -819,6 +861,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get teamInUse => 'En uso';
+
+  @override
+  String teamPickTitle(String name) {
+    return '¿A qué equipo añades a $name?';
+  }
+
+  @override
+  String get teamAlreadyInShort => 'Ya está';
+
+  @override
+  String get teamFullShort => 'Completo';
 
   @override
   String teamEditNamed(String name) {
@@ -1171,7 +1224,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get statusUnseenHint => 'Aún no lo encuentras';
 
   @override
-  String get shiniesTitle => 'Variocolores';
+  String get shiniesTitle => 'Pokémon shiny';
 
   @override
   String shiniesFound(int count) {
@@ -1249,7 +1302,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get shinyNewHunt => 'Nueva búsqueda';
 
   @override
-  String get shinyPickTitle => '¿Qué variocolor buscas?';
+  String get shinyPickTitle => '¿Qué shiny buscas?';
 
   @override
   String shinyAlreadyHunting(String name) {
@@ -1276,8 +1329,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get shinyEmpty =>
-      'Empieza una búsqueda y cuenta cada encuentro hasta que salga el variocolor.';
+  String get shinyEmpty => 'Empieza una búsqueda y cuenta cada encuentro hasta que salga el shiny.';
 
   @override
   String get shinyFoundListTitle => 'Conseguidos';
@@ -1309,16 +1361,6 @@ class AppLocalizationsEs extends AppLocalizations {
       zero: 'Sin intentos',
     );
     return '$_temp0';
-  }
-
-  @override
-  String quizHintType(String type) {
-    return 'Pista: es de tipo $type';
-  }
-
-  @override
-  String quizHintTypeRegion(String type, String region) {
-    return 'Pista: es de tipo $type y es de $region';
   }
 
   @override

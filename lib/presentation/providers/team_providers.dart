@@ -80,10 +80,15 @@ class TeamsNotifier extends AsyncNotifier<TeamsState> {
   Future<void> removeMember(Team team, int pokemonId) =>
       setMembers(team.id, [...team.memberIds]..remove(pokemonId));
 
-  /// Adds [pokemonId] to the team in use, creating a first team named
-  /// [newTeamName] if there is none.
-  Future<(AddToTeamResult, Team)> addToActive(int pokemonId, {required String newTeamName}) async {
-    var team = (await future).active;
+  /// Adds [pokemonId] to [teamId], or to the team in use when it is null.
+  /// With no teams at all, creates a first one named [newTeamName].
+  Future<(AddToTeamResult, Team)> addTo(
+    int pokemonId, {
+    int? teamId,
+    required String newTeamName,
+  }) async {
+    final state = await future;
+    var team = teamId == null ? state.active : state.byId(teamId);
     if (team == null) {
       final id = await create(name: newTeamName, color: TeamColor.green);
       team = (await future).byId(id)!;

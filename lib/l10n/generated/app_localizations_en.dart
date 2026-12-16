@@ -33,6 +33,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeDailyTitle => 'Pokémon of the day';
 
   @override
+  String homeSearchSeeAll(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'See all $formatted results',
+      one: 'See 1 result',
+      zero: 'No results',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeSearchNone(String search) {
+    return 'No Pokémon match “$search”';
+  }
+
+  @override
   String get homeGallerySubtitle => 'Art and variants';
 
   @override
@@ -411,7 +428,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whereTitle => 'Where to find it';
 
   @override
-  String get whereNone => 'It can\'t be found in the wild in any game.';
+  String get whereIntro =>
+      'Places where it appears in the wild or as a gift. PokeAPI only has this data for some games, mostly up to generation 7.';
+
+  @override
+  String get whereNoneTitle => 'Not found in the wild';
+
+  @override
+  String whereNoneEvolves(String name) {
+    return 'In the games with data it does not appear in the wild. You get it by evolving $name.';
+  }
+
+  @override
+  String get whereNoneSpecial =>
+      'In the games with data it does not appear in the wild. It is usually obtained in a special encounter or an event.';
+
+  @override
+  String get whereNoneOther =>
+      'In the games with data it does not appear in the wild. It may come from a gift, a trade or a newer game.';
+
+  @override
+  String whereAlsoEvolves(String name) {
+    return 'You can also get it by evolving $name.';
+  }
 
   @override
   String get whereBestLabel => 'Best option:';
@@ -420,6 +459,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String whereBest(String place, String game, int chance) {
     return '$place in $game, at $chance%';
   }
+
+  @override
+  String get whereOtherGames => 'Other games';
 
   @override
   String get whereGift => 'Gift';
@@ -816,6 +858,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teamInUse => 'In use';
 
   @override
+  String teamPickTitle(String name) {
+    return 'Add $name to which team?';
+  }
+
+  @override
+  String get teamAlreadyInShort => 'Already in';
+
+  @override
+  String get teamFullShort => 'Full';
+
+  @override
   String teamEditNamed(String name) {
     return 'Edit $name';
   }
@@ -1166,7 +1219,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusUnseenHint => 'Not found yet';
 
   @override
-  String get shiniesTitle => 'Shinies';
+  String get shiniesTitle => 'Shiny Pokémon';
 
   @override
   String shiniesFound(int count) {
@@ -1303,16 +1356,6 @@ class AppLocalizationsEn extends AppLocalizations {
       zero: 'No attempts left',
     );
     return '$_temp0';
-  }
-
-  @override
-  String quizHintType(String type) {
-    return 'Hint: it\'s a $type type';
-  }
-
-  @override
-  String quizHintTypeRegion(String type, String region) {
-    return 'Hint: it\'s a $type type from $region';
   }
 
   @override

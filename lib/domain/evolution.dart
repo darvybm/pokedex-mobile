@@ -72,6 +72,20 @@ class EvolutionChain {
   int get stageCount =>
       nodes.isEmpty ? 0 : nodes.map((n) => n.depth).reduce((a, b) => a > b ? a : b) + 1;
 
+  /// The species [speciesId] evolves from, or null for the first stage.
+  EvolutionNode? parentOf(int speciesId) {
+    EvolutionNode? candidate;
+    final ancestors = <int, EvolutionNode>{};
+    for (final node in nodes) {
+      ancestors[node.depth] = node;
+      if (node.speciesId == speciesId) {
+        candidate = node.depth == 0 ? null : ancestors[node.depth - 1];
+        break;
+      }
+    }
+    return candidate;
+  }
+
   /// Species ids grouped by depth, for compact rows.
   List<List<int>> get stages => [
     for (var depth = 0; depth < stageCount; depth++)

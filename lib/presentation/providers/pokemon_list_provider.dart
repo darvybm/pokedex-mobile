@@ -96,3 +96,14 @@ final pokemonCountProvider = FutureProvider.autoDispose.family<int, PokemonQuery
   if (query.collection != CollectionFilter.all) await ref.watch(collectionProvider.future);
   return ref.watch(pokemonRepositoryProvider).countMatching(query);
 });
+
+/// The first matches for a search typed on the home screen.
+final searchSuggestionsProvider = FutureProvider.autoDispose.family<List<PokemonSummary>, String>((
+  ref,
+  search,
+) async {
+  await ref.watch(catalogProvider.future);
+  return ref
+      .watch(pokemonRepositoryProvider)
+      .page(PokemonQuery(search: search), limit: 5, offset: 0);
+});

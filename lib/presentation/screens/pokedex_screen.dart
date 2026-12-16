@@ -4,12 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/navigation_providers.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
+import 'package:pokedex/presentation/screens/filter_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
 import 'package:pokedex/presentation/widgets/pokemon_paged_grid.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/search_field.dart';
 
-/// The Pokédex tab: search by name or number, filter by type, paged grid.
+/// The Pokédex tab: search by name or number, filters, paged grid.
 class PokedexScreen extends ConsumerStatefulWidget {
   const PokedexScreen({super.key});
 
@@ -68,7 +69,27 @@ class _PokedexScreenState extends ConsumerState<PokedexScreen> {
                         ),
                 ),
                 const SizedBox(height: 14),
-                SearchField(controller: _search, onChanged: notifier.setSearch),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SearchField(controller: _search, onChanged: notifier.setSearch),
+                    ),
+                    const SizedBox(width: 8),
+                    Badge(
+                      isLabelVisible: query.activeFilterCount > 0,
+                      label: Text('${query.activeFilterCount}'),
+                      backgroundColor: PopColors.coralDark,
+                      child: RoundButton(
+                        icon: Icons.tune_rounded,
+                        tooltip: l10n.filterOpen,
+                        size: 52,
+                        background: query.activeFilterCount > 0 ? PopColors.ink : PopColors.surface,
+                        foreground: query.activeFilterCount > 0 ? PopColors.white : PopColors.ink,
+                        onPressed: () => FilterScreen.open(context),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

@@ -15,7 +15,7 @@ class ShellTabNotifier extends Notifier<ShellTab> {
 
 final shellTabProvider = NotifierProvider<ShellTabNotifier, ShellTab>(ShellTabNotifier.new);
 
-/// Search and type filter of the Pokédex tab, shared so the home search
+/// Search and filters of the Pokédex tab, shared so the home search
 /// field can open the Pokédex with a query.
 class PokedexQueryNotifier extends Notifier<PokemonQuery> {
   @override
@@ -24,6 +24,14 @@ class PokedexQueryNotifier extends Notifier<PokemonQuery> {
   void setSearch(String search) => state = state.copyWith(search: search);
 
   void setType(PokemonType? type) => state = state.copyWith(type: () => type);
+
+  /// Applies the type, region and collection filters of [filters], keeping
+  /// the current search text.
+  void setFilters(PokemonQuery filters) => state = state.copyWith(
+    type: () => filters.type,
+    region: () => filters.region,
+    collection: filters.collection,
+  );
 
   void clear() => state = const PokemonQuery();
 }

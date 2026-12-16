@@ -106,8 +106,10 @@ class _StageCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: current ? null : () => PokemonDetailScreen.open(context, summary, initialTab: 2),
-        child: SizedBox(
-          height: 112,
+        // A minimum, not a fixed height: two types plus the "current" tag can
+        // wrap onto a second line on narrow phones.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 112),
           child: Stack(
             children: [
               const Positioned(right: 3, bottom: -22, child: DecorCircle(size: 130, opacity: 0.4)),
@@ -120,7 +122,6 @@ class _StageCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 14, 130, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,6 +142,7 @@ class _StageCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,

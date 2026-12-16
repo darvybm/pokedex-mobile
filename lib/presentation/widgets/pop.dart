@@ -332,6 +332,7 @@ class PopChip extends StatelessWidget {
     this.background = PopColors.surface,
     this.height = 44,
     this.fontSize = 14,
+    this.dense = false,
   });
 
   final String label;
@@ -341,6 +342,10 @@ class PopChip extends StatelessWidget {
   final Color background;
   final double height;
   final double fontSize;
+
+  /// Tighter padding, and the label shrinks instead of overflowing when the
+  /// chip is squeezed (used by [PillTabs]).
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -355,27 +360,34 @@ class PopChip extends StatelessWidget {
           onTap: onTap,
           child: Container(
             height: height,
-            padding: EdgeInsets.fromLTRB(leading == null ? 16 : 6, 0, 14, 0),
+            padding: dense
+                ? const EdgeInsets.symmetric(horizontal: 8)
+                : EdgeInsets.fromLTRB(leading == null ? 16 : 6, 0, 14, 0),
             alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (leading != null) ...[leading!, const SizedBox(width: 7)],
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: fontSize,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? PopColors.white : PopColors.ink,
+            child: dense
+                ? FittedBox(fit: BoxFit.scaleDown, child: _label())
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (leading != null) ...[leading!, const SizedBox(width: 7)],
+                      _label(),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _label() => Text(
+    label,
+    maxLines: 1,
+    style: TextStyle(
+      fontSize: fontSize,
+      fontWeight: FontWeight.w700,
+      color: selected ? PopColors.white : PopColors.ink,
+    ),
+  );
 }
 
 /// Horizontal "All" plus one chip per type.
@@ -426,17 +438,20 @@ class PillTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Each tab gets room in proportion to its label, so short labels
+    // ("Dónde") leave space for long ones ("Movimientos") on narrow phones.
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         for (final (index, label) in labels.indexed) ...[
           if (index > 0) const SizedBox(width: 4),
-          Flexible(
+          Expanded(
+            flex: label.length + 4,
             child: PopChip(
               label: label,
               selected: index == selected,
               height: 40,
-              fontSize: 12,
+              fontSize: 13,
+              dense: true,
               onTap: () => onSelected(index),
             ),
           ),

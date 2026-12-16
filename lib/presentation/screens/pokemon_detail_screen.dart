@@ -92,12 +92,17 @@ class _PokemonDetailScreenState extends ConsumerState<PokemonDetailScreen> {
                     ),
                   ),
                   Expanded(
-                    child: switch (_tab) {
-                      0 => InfoTab(summary: summary),
-                      1 => MovesTab(summary: summary),
-                      2 => EvolutionTab(summary: summary),
-                      _ => WhereTab(summary: summary),
-                    },
+                    // Each tab keeps its own scroll position instead of
+                    // inheriting the previous tab's offset.
+                    child: KeyedSubtree(
+                      key: PageStorageKey<int>(_tab),
+                      child: switch (_tab) {
+                        0 => InfoTab(summary: summary),
+                        1 => MovesTab(summary: summary),
+                        2 => EvolutionTab(summary: summary),
+                        _ => WhereTab(summary: summary),
+                      },
+                    ),
                   ),
                 ],
               ),

@@ -12,6 +12,7 @@ import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
 import 'package:pokedex/presentation/screens/teams/team_widgets.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/artwork_cache.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/search_field.dart';
 import 'package:pokedex/presentation/widgets/state_views.dart';
@@ -225,6 +226,7 @@ class _ItemSprite extends StatelessWidget {
       child: item.spriteUrl == null
           ? fallback
           : CachedNetworkImage(
+              cacheManager: ArtworkCache.instance,
               imageUrl: item.spriteUrl!,
               width: size * 0.72,
               height: size * 0.72,

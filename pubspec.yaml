@@ -23,6 +23,7 @@ dependencies:
   flutter_svg: ^2.6.0
   share_plus: ^13.3.1
   gal: ^3.0.2
+  flutter_cache_manager: ^3.6.0
 
 dev_dependencies:
   flutter_test:

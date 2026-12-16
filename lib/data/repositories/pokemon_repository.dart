@@ -156,10 +156,29 @@ class PokemonRepository {
   Future<String?> itemName(String slug, String languageCode) async =>
       PokeApiParsers.localizedName(await _cachedJson('item/$slug'), languageCode);
 
-  /// Catalog entries for [ids], in the same order; unknown ids are skipped.
+  /// Entries for [ids], in the same order. Regional and other alternate
+  /// forms are not in the catalog, so their entry is built from the
+  /// Pokémon's own (cached) data. Ids that cannot be loaded are skipped.
   Future<List<PokemonSummary>> summaries(List<int> ids) async {
     final found = await _catalog.byIds(ids);
-    return [for (final id in ids) ?found[id]];
+    final missing = ids.where((id) => !found.containsKey(id)).toSet();
+    final forms = <int, PokemonSummary>{};
+    await Future.wait([
+      for (final id in missing)
+        _formSummary(id).then((summary) {
+          if (summary != null) forms[id] = summary;
+        }),
+    ]);
+    return [for (final id in ids) ?(found[id] ?? forms[id])];
+  }
+
+  Future<PokemonSummary?> _formSummary(int id) async {
+    try {
+      final p = await pokemon(id);
+      return PokemonSummary(id: p.id, name: p.name, types: p.types);
+    } on AppFailure {
+      return null;
+    }
   }
 
   Future<int> catalogCount() => _catalog.count();

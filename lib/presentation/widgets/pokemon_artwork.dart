@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:pokedex/domain/pokemon_type.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/artwork_cache.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 
 /// Network artwork cached on disk. While loading, and when an image does not
@@ -43,12 +44,23 @@ class PokemonArtwork extends StatelessWidget {
 
     Widget image = url.toLowerCase().endsWith('.svg')
         ? SvgPicture.network(url, placeholderBuilder: fallback)
-        : CachedNetworkImage(
-            imageUrl: url,
-            fit: BoxFit.contain,
-            fadeInDuration: const Duration(milliseconds: 200),
-            placeholder: (context, _) => fallback(context),
-            errorWidget: (context, _, _) => fallback(context),
+        : LayoutBuilder(
+            builder: (context, constraints) {
+              // Decode at the size it is drawn, not the 475 px source.
+              final side = size ?? constraints.biggest.shortestSide;
+              final cacheSide = side.isFinite
+                  ? (side * MediaQuery.devicePixelRatioOf(context)).round()
+                  : null;
+              return CachedNetworkImage(
+                imageUrl: url,
+                cacheManager: ArtworkCache.instance,
+                memCacheWidth: cacheSide,
+                fit: BoxFit.contain,
+                fadeInDuration: const Duration(milliseconds: 200),
+                placeholder: (context, _) => fallback(context),
+                errorWidget: (context, _, _) => fallback(context),
+              );
+            },
           );
     if (silhouette) {
       image = ColorFiltered(

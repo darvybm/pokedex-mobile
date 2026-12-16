@@ -21,6 +21,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_svg: ^2.6.0
+  share_plus: ^13.3.1
+  gal: ^3.0.2
 
 dev_dependencies:
   flutter_test:

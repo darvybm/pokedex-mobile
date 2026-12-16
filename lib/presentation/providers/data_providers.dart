@@ -5,9 +5,11 @@ import 'package:pokedex/data/local/app_database.dart';
 import 'package:pokedex/data/local/cache_dao.dart';
 import 'package:pokedex/data/local/catalog_dao.dart';
 import 'package:pokedex/data/local/favorites_dao.dart';
+import 'package:pokedex/data/local/teams_dao.dart';
 import 'package:pokedex/data/remote/poke_api_client.dart';
 import 'package:pokedex/data/repositories/favorites_repository.dart';
 import 'package:pokedex/data/repositories/pokemon_repository.dart';
+import 'package:pokedex/data/repositories/teams_repository.dart';
 
 /// Opened in `main()` before the app starts and injected with an override.
 final appDatabaseProvider = Provider<AppDatabase>(
@@ -35,4 +37,8 @@ final pokemonRepositoryProvider = Provider<PokemonRepository>((ref) {
 
 final favoritesRepositoryProvider = Provider<FavoritesRepository>(
   (ref) => FavoritesRepository(FavoritesDao(ref.watch(appDatabaseProvider).db)),
+);
+
+final teamsRepositoryProvider = Provider<TeamsRepository>(
+  (ref) => TeamsRepository(TeamsDao(ref.watch(appDatabaseProvider).db)),
 );

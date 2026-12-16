@@ -6,7 +6,9 @@ import 'package:pokedex/domain/pokemon_type.dart';
 import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/favorites_provider.dart';
+import 'package:pokedex/presentation/providers/navigation_providers.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
+import 'package:pokedex/presentation/providers/team_providers.dart';
 import 'package:pokedex/presentation/screens/compare_screen.dart';
 import 'package:pokedex/presentation/screens/detail/evolution_tab.dart';
 import 'package:pokedex/presentation/screens/detail/info_tab.dart';
@@ -145,6 +147,7 @@ class _TopBar extends ConsumerWidget {
     final l10n = context.l10n;
     final name = Formatters.displayName(summary.name);
     final isFavorite = ref.watch(favoriteIdsProvider).value?.contains(summary.id) ?? false;
+    final inTeam = ref.watch(teamsProvider).value?.active?.contains(summary.id) ?? false;
     const glass = Color(0xB3FFFFFF);
 
     return SizedBox(
@@ -166,6 +169,13 @@ class _TopBar extends ConsumerWidget {
               tooltip: l10n.galleryOpen,
               background: glass,
               onPressed: () => GalleryScreen.open(context, summary),
+            ),
+            const SizedBox(width: 8),
+            RoundButton(
+              icon: inTeam ? Icons.how_to_reg_rounded : Icons.group_add_outlined,
+              tooltip: l10n.teamAddTitle,
+              background: glass,
+              onPressed: () => _addToTeam(context, ref, name),
             ),
             const SizedBox(width: 8),
             RoundButton(
@@ -217,6 +227,37 @@ class _TopBar extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _addToTeam(BuildContext context, WidgetRef ref, String name) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final navigator = Navigator.of(context);
+    try {
+      final teams = await ref.read(teamsProvider.future);
+      final (result, team) = await ref
+          .read(teamsProvider.notifier)
+          .addToActive(summary.id, newTeamName: l10n.teamDefaultName(teams.teams.length + 1));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(switch (result) {
+            AddToTeamResult.added => l10n.teamAddedTo(name, team.name),
+            AddToTeamResult.alreadyIn => l10n.teamAlreadyIn(name, team.name),
+            AddToTeamResult.full => l10n.teamFull(team.name),
+          }),
+          action: SnackBarAction(
+            label: l10n.teamView,
+            textColor: PopColors.white,
+            onPressed: () {
+              navigator.popUntil((route) => route.isFirst);
+              ref.read(shellTabProvider.notifier).select(ShellTab.teams);
+            },
+          ),
+        ),
+      );
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    }
   }
 
   Future<void> _toggleFavorite(BuildContext context, WidgetRef ref, String name) async {

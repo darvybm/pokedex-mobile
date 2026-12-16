@@ -9,10 +9,20 @@ import 'package:pokedex/presentation/theme/app_theme.dart';
 
 /// The type's white glyph on a circle of the type color.
 class TypeIcon extends StatelessWidget {
-  const TypeIcon({super.key, required this.type, this.size = 22, this.ring, this.label});
+  const TypeIcon({
+    super.key,
+    required this.type,
+    this.size = 22,
+    this.ring,
+    this.label,
+    this.color,
+  });
 
   final PokemonType type;
   final double size;
+
+  /// Replaces the type color, e.g. grey for a type that is not covered yet.
+  final Color? color;
 
   /// Optional outline, used when icons overlap a colored card.
   final Color? ring;
@@ -35,7 +45,7 @@ class TypeIcon extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: type.color,
+          color: color ?? type.color,
           shape: BoxShape.circle,
           border: ring == null ? null : Border.all(color: ring!, width: 2),
         ),
@@ -461,42 +471,59 @@ class PillTabs extends StatelessWidget {
   }
 }
 
-/// Dark, full-width call to action.
+/// Full-width call to action: dark, or light grey with [light]. Greyed out
+/// while [onPressed] is `null`.
 class PopButton extends StatelessWidget {
-  const PopButton({super.key, required this.label, required this.onPressed, this.icon});
+  const PopButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.light = false,
+  });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: PopColors.ink,
-      borderRadius: BorderRadius.circular(999),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: Container(
-          height: 56,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, color: PopColors.white, size: 20),
-                const SizedBox(width: 8),
-              ],
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: PopColors.white,
+    final enabled = onPressed != null;
+    final (background, foreground) = switch ((enabled, light)) {
+      (false, _) => (PopColors.line, PopColors.muted),
+      (true, true) => (PopColors.surface, PopColors.ink),
+      (true, false) => (PopColors.ink, PopColors.white),
+    };
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, color: foreground, size: 20),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: foreground),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -504,7 +531,8 @@ class PopButton extends StatelessWidget {
   }
 }
 
-/// Grey card with a message and an optional action, for empty and error states.
+/// Grey card with a message and an optional action, for empty and error
+/// states.
 class NoticeCard extends StatelessWidget {
   const NoticeCard({super.key, required this.message, this.actionLabel, this.onAction});
 

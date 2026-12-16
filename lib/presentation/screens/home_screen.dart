@@ -8,6 +8,7 @@ import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/favorites_provider.dart';
 import 'package:pokedex/presentation/providers/navigation_providers.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
+import 'package:pokedex/presentation/providers/team_providers.dart';
 import 'package:pokedex/presentation/screens/coming_soon_screen.dart';
 import 'package:pokedex/presentation/screens/compare_screen.dart';
 import 'package:pokedex/presentation/screens/favorites_screen.dart';
@@ -30,6 +31,7 @@ class HomeScreen extends ConsumerWidget {
     final daily = ref.watch(dailyPokemonProvider);
     final count = ref.watch(catalogCountProvider).value;
     final favorites = ref.watch(favoriteIdsProvider).value?.length ?? 0;
+    final activeTeam = ref.watch(teamsProvider).value?.active;
 
     return SafeArea(
       bottom: false,
@@ -103,7 +105,10 @@ class HomeScreen extends ConsumerWidget {
                 color: PopColors.tileTeam,
                 icon: Icons.groups_rounded,
                 title: l10n.homeTeamTitle,
-                subtitle: l10n.homeTeamSubtitle,
+                subtitle: switch (activeTeam) {
+                  final team? => l10n.teamOfSix(team.memberIds.length),
+                  null => l10n.homeTeamSubtitle,
+                },
                 onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.teams),
               ),
             ],

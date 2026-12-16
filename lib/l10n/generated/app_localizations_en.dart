@@ -583,6 +583,487 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compareStatsTie => 'Same base stat total';
 
   @override
+  String teamOfSix(int count) {
+    return '$count of 6';
+  }
+
+  @override
+  String teamSubtitle(String name, int count) {
+    return '$name · $count of 6';
+  }
+
+  @override
+  String get teamsOpenList => 'See my teams';
+
+  @override
+  String get teamEdit => 'Edit team';
+
+  @override
+  String get teamAddSlot => 'Add';
+
+  @override
+  String teamMemberPoints(int points) {
+    return '$points points';
+  }
+
+  @override
+  String get teamUniqueTypesLabel => 'types, no repeats';
+
+  @override
+  String teamCoverageValue(int covered, int total) {
+    return '$covered of $total';
+  }
+
+  @override
+  String get teamCoverageLabel => 'types covered when attacking';
+
+  @override
+  String get teamAverageLabel => 'average base points';
+
+  @override
+  String get teamNavDefense => 'Defense';
+
+  @override
+  String get teamNavAttack => 'Attack';
+
+  @override
+  String get teamNavStats => 'Stats';
+
+  @override
+  String get teamNavGaps => 'Gaps';
+
+  @override
+  String get teamCriticalTitle => 'Critical points';
+
+  @override
+  String teamCriticalSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attacks that deal four times the damage',
+      one: 'One attack that deals four times the damage',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamCriticalRow(String name, String type) {
+    return '$name vs $type';
+  }
+
+  @override
+  String get teamResistNone => 'Nobody on the team resists this type';
+
+  @override
+  String teamResistOnly(String name) {
+    return 'Only $name resists this type';
+  }
+
+  @override
+  String teamResistMany(String names) {
+    return '$names resist this type';
+  }
+
+  @override
+  String get teamDefenseTitle => 'Defense by type';
+
+  @override
+  String get teamDefenseSubtitle =>
+      'Damage each member takes, from most to least dangerous for the team';
+
+  @override
+  String get teamDefenseColumn => 'Attacked with';
+
+  @override
+  String get teamDefenseNote => '1 is normal damage. Abilities and items are not counted.';
+
+  @override
+  String teamDefenseSafe(int count) {
+    return 'No member weak · $count';
+  }
+
+  @override
+  String get teamAttackTitle => 'Attack coverage';
+
+  @override
+  String get teamAttackSubtitle => 'Types they hit hard with moves of their own type';
+
+  @override
+  String teamAttackCovered(int count) {
+    return 'With advantage · $count';
+  }
+
+  @override
+  String teamAttackMissing(int count) {
+    return 'No advantage · $count';
+  }
+
+  @override
+  String teamCoverageSemantics(int covered, int total) {
+    return '$covered of $total types covered';
+  }
+
+  @override
+  String get teamStatsTitle => 'Team stats';
+
+  @override
+  String teamStatsSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Average of the $count and who stands out in each',
+      one: 'Base stats of your only member',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamRolesTitle => 'Attack split';
+
+  @override
+  String get teamRolesSubtitle => 'By their highest attacking stat';
+
+  @override
+  String teamPhysical(int count) {
+    return 'Physical · $count';
+  }
+
+  @override
+  String teamSpecial(int count) {
+    return 'Special · $count';
+  }
+
+  @override
+  String get teamSpeedTitle => 'Speed order';
+
+  @override
+  String get teamSpeedSubtitle => 'Who usually moves first';
+
+  @override
+  String teamGapsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'For the $count free slots',
+      one: 'For the free slot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamGapsSubtitleAll(int count, String types) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'With $types they would resist the $count types that hurt them most today',
+      one: 'With $types they would resist the type that hurts them most today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamGapsSubtitleSome(String types, int covered, int count) {
+    return 'With $types they would resist $covered of the $count types that hurt them most today';
+  }
+
+  @override
+  String get teamGapsNone => 'No type hurts most of the team. Any Pokémon you like will fit.';
+
+  @override
+  String get teamResists => 'Resists';
+
+  @override
+  String get teamFindPokemon => 'Find Pokémon';
+
+  @override
+  String get teamShare => 'Share team';
+
+  @override
+  String get teamEmptyMembers => 'Add Pokémon to see how they work together.';
+
+  @override
+  String get teamsEmpty => 'You don\'t have any teams yet. Create one and add up to six Pokémon.';
+
+  @override
+  String get teamCreate => 'Create team';
+
+  @override
+  String get teamViewDetails => 'See details';
+
+  @override
+  String get teamRemoveMember => 'Remove from team';
+
+  @override
+  String teamMemberRemoved(String name) {
+    return '$name left the team';
+  }
+
+  @override
+  String get teamsTitle => 'My teams';
+
+  @override
+  String teamsSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saved teams',
+      one: '1 saved team',
+      zero: 'No saved teams',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamMembersCount(int count) {
+    return '$count of 6 Pokémon';
+  }
+
+  @override
+  String get teamInUse => 'In use';
+
+  @override
+  String teamEditNamed(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String teamAverage(int points) {
+    return 'Average $points';
+  }
+
+  @override
+  String teamWeakSummary(String type, int count, int total) {
+    return 'Weak to $type: $count of $total';
+  }
+
+  @override
+  String get teamNew => 'New team';
+
+  @override
+  String get teamNameLabel => 'Name';
+
+  @override
+  String get teamNameHint => 'Give it a name';
+
+  @override
+  String get teamColorLabel => 'Color';
+
+  @override
+  String get colorGreen => 'Green';
+
+  @override
+  String get colorOrange => 'Orange';
+
+  @override
+  String get colorYellow => 'Yellow';
+
+  @override
+  String get colorBlue => 'Blue';
+
+  @override
+  String get colorPink => 'Pink';
+
+  @override
+  String get colorBlack => 'Black';
+
+  @override
+  String get teamStartWith => 'Start with';
+
+  @override
+  String get teamStartEmpty => 'Empty team';
+
+  @override
+  String get teamStartEmptyHint => 'Pick all 6 from scratch';
+
+  @override
+  String get teamStartCopy => 'A copy';
+
+  @override
+  String teamStartCopyHint(String name) {
+    return 'Starts from $name';
+  }
+
+  @override
+  String get teamDuplicate => 'Duplicate';
+
+  @override
+  String get teamDelete => 'Delete';
+
+  @override
+  String get teamSave => 'Save changes';
+
+  @override
+  String teamCopyName(String name) {
+    return '$name (copy)';
+  }
+
+  @override
+  String teamDuplicated(String name) {
+    return 'Created $name';
+  }
+
+  @override
+  String teamDeleteConfirmTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get teamDeleteConfirmBody => 'Its Pokémon stay in your Pokédex. This can\'t be undone.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String teamDefaultName(int number) {
+    return 'Team $number';
+  }
+
+  @override
+  String get teamAddTitle => 'Add to team';
+
+  @override
+  String teamSlotsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count slots left',
+      one: '1 slot left',
+      zero: 'team complete',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamRecsTitle => 'Recommended for your team';
+
+  @override
+  String teamRecsSubtitle(String types) {
+    return '$types cover your weak spots';
+  }
+
+  @override
+  String get teamAllPokemon => 'All Pokémon';
+
+  @override
+  String get teamResults => 'Results';
+
+  @override
+  String get teamInTeam => 'In the team';
+
+  @override
+  String teamPick(String name) {
+    return 'Pick $name';
+  }
+
+  @override
+  String teamUnpick(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String teamNoRoom(String name) {
+    return 'No slots left for $name';
+  }
+
+  @override
+  String get teamFreeSlot => 'Free slot';
+
+  @override
+  String teamCovers(int covered, int total) {
+    return 'You cover $covered of $total weak spots';
+  }
+
+  @override
+  String teamCovered(String type) {
+    return '$type, covered';
+  }
+
+  @override
+  String teamNotCovered(String type) {
+    return '$type, not covered';
+  }
+
+  @override
+  String get teamPickPrompt => 'Pick a Pokémon';
+
+  @override
+  String teamAddNames(String names) {
+    return 'Add $names';
+  }
+
+  @override
+  String teamAddedTitle(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names join the team',
+      one: '$names joins the team',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamAddedSize(int size) {
+    return 'Now $size of 6.';
+  }
+
+  @override
+  String get teamBackToTeam => 'Back to My team';
+
+  @override
+  String get teamChangePick => 'Change selection';
+
+  @override
+  String teamAddedTo(String name, String team) {
+    return '$name joined $team';
+  }
+
+  @override
+  String teamAlreadyIn(String name, String team) {
+    return '$name is already in $team';
+  }
+
+  @override
+  String teamFull(String team) {
+    return '$team is full';
+  }
+
+  @override
+  String get teamView => 'See team';
+
+  @override
+  String get shareSubtitle => 'This is how your image will look';
+
+  @override
+  String get shareAverageLabel => 'average';
+
+  @override
+  String get shareCoverageLabel => 'types covered';
+
+  @override
+  String get shareCardColor => 'Card color';
+
+  @override
+  String get shareSave => 'Save';
+
+  @override
+  String get shareImage => 'Share image';
+
+  @override
+  String get shareSaved => 'Image saved to your gallery';
+
+  @override
+  String get shareFailed => 'Couldn\'t create the image. Try again.';
+
+  @override
+  String shareMessage(String name) {
+    return '$name: my Pokémon team';
+  }
+
+  @override
   String get typeNormal => 'Normal';
 
   @override

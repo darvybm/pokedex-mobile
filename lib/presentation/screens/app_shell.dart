@@ -6,6 +6,7 @@ import 'package:pokedex/presentation/providers/navigation_providers.dart';
 import 'package:pokedex/presentation/screens/coming_soon_screen.dart';
 import 'package:pokedex/presentation/screens/home_screen.dart';
 import 'package:pokedex/presentation/screens/pokedex_screen.dart';
+import 'package:pokedex/presentation/screens/teams/team_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
 
 /// The four top-level sections and the bottom bar that switches between
@@ -31,7 +32,7 @@ class AppShell extends ConsumerWidget {
             const HomeScreen(),
             const PokedexScreen(),
             ComingSoonScreen(title: l10n.tabCollection, showBack: false),
-            ComingSoonScreen(title: l10n.tabTeams, showBack: false),
+            const TeamScreen(),
           ],
         ),
         bottomNavigationBar: _BottomBar(

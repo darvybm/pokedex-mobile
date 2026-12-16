@@ -1053,6 +1053,702 @@ abstract class AppLocalizations {
   /// **'Same base stat total'**
   String get compareStatsTie;
 
+  /// No description provided for @teamOfSix.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 6'**
+  String teamOfSix(int count);
+
+  /// No description provided for @teamSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {count} of 6'**
+  String teamSubtitle(String name, int count);
+
+  /// No description provided for @teamsOpenList.
+  ///
+  /// In en, this message translates to:
+  /// **'See my teams'**
+  String get teamsOpenList;
+
+  /// No description provided for @teamEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit team'**
+  String get teamEdit;
+
+  /// No description provided for @teamAddSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get teamAddSlot;
+
+  /// No description provided for @teamMemberPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} points'**
+  String teamMemberPoints(int points);
+
+  /// No description provided for @teamUniqueTypesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'types, no repeats'**
+  String get teamUniqueTypesLabel;
+
+  /// No description provided for @teamCoverageValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{covered} of {total}'**
+  String teamCoverageValue(int covered, int total);
+
+  /// No description provided for @teamCoverageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'types covered when attacking'**
+  String get teamCoverageLabel;
+
+  /// No description provided for @teamAverageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'average base points'**
+  String get teamAverageLabel;
+
+  /// No description provided for @teamNavDefense.
+  ///
+  /// In en, this message translates to:
+  /// **'Defense'**
+  String get teamNavDefense;
+
+  /// No description provided for @teamNavAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get teamNavAttack;
+
+  /// No description provided for @teamNavStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get teamNavStats;
+
+  /// No description provided for @teamNavGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Gaps'**
+  String get teamNavGaps;
+
+  /// No description provided for @teamCriticalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical points'**
+  String get teamCriticalTitle;
+
+  /// No description provided for @teamCriticalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One attack that deals four times the damage} other{{count} attacks that deal four times the damage}}'**
+  String teamCriticalSubtitle(int count);
+
+  /// No description provided for @teamCriticalRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} vs {type}'**
+  String teamCriticalRow(String name, String type);
+
+  /// No description provided for @teamResistNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody on the team resists this type'**
+  String get teamResistNone;
+
+  /// No description provided for @teamResistOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {name} resists this type'**
+  String teamResistOnly(String name);
+
+  /// No description provided for @teamResistMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} resist this type'**
+  String teamResistMany(String names);
+
+  /// No description provided for @teamDefenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Defense by type'**
+  String get teamDefenseTitle;
+
+  /// No description provided for @teamDefenseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage each member takes, from most to least dangerous for the team'**
+  String get teamDefenseSubtitle;
+
+  /// No description provided for @teamDefenseColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Attacked with'**
+  String get teamDefenseColumn;
+
+  /// No description provided for @teamDefenseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'1 is normal damage. Abilities and items are not counted.'**
+  String get teamDefenseNote;
+
+  /// No description provided for @teamDefenseSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'No member weak · {count}'**
+  String teamDefenseSafe(int count);
+
+  /// No description provided for @teamAttackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack coverage'**
+  String get teamAttackTitle;
+
+  /// No description provided for @teamAttackSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Types they hit hard with moves of their own type'**
+  String get teamAttackSubtitle;
+
+  /// No description provided for @teamAttackCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'With advantage · {count}'**
+  String teamAttackCovered(int count);
+
+  /// No description provided for @teamAttackMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No advantage · {count}'**
+  String teamAttackMissing(int count);
+
+  /// No description provided for @teamCoverageSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{covered} of {total} types covered'**
+  String teamCoverageSemantics(int covered, int total);
+
+  /// No description provided for @teamStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Team stats'**
+  String get teamStatsTitle;
+
+  /// No description provided for @teamStatsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Base stats of your only member} other{Average of the {count} and who stands out in each}}'**
+  String teamStatsSubtitle(int count);
+
+  /// No description provided for @teamRolesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack split'**
+  String get teamRolesTitle;
+
+  /// No description provided for @teamRolesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'By their highest attacking stat'**
+  String get teamRolesSubtitle;
+
+  /// No description provided for @teamPhysical.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical · {count}'**
+  String teamPhysical(int count);
+
+  /// No description provided for @teamSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Special · {count}'**
+  String teamSpecial(int count);
+
+  /// No description provided for @teamSpeedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed order'**
+  String get teamSpeedTitle;
+
+  /// No description provided for @teamSpeedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who usually moves first'**
+  String get teamSpeedSubtitle;
+
+  /// No description provided for @teamGapsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{For the free slot} other{For the {count} free slots}}'**
+  String teamGapsTitle(int count);
+
+  /// No description provided for @teamGapsSubtitleAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{With {types} they would resist the type that hurts them most today} other{With {types} they would resist the {count} types that hurt them most today}}'**
+  String teamGapsSubtitleAll(int count, String types);
+
+  /// No description provided for @teamGapsSubtitleSome.
+  ///
+  /// In en, this message translates to:
+  /// **'With {types} they would resist {covered} of the {count} types that hurt them most today'**
+  String teamGapsSubtitleSome(String types, int covered, int count);
+
+  /// No description provided for @teamGapsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No type hurts most of the team. Any Pokémon you like will fit.'**
+  String get teamGapsNone;
+
+  /// No description provided for @teamResists.
+  ///
+  /// In en, this message translates to:
+  /// **'Resists'**
+  String get teamResists;
+
+  /// No description provided for @teamFindPokemon.
+  ///
+  /// In en, this message translates to:
+  /// **'Find Pokémon'**
+  String get teamFindPokemon;
+
+  /// No description provided for @teamShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share team'**
+  String get teamShare;
+
+  /// No description provided for @teamEmptyMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Pokémon to see how they work together.'**
+  String get teamEmptyMembers;
+
+  /// No description provided for @teamsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have any teams yet. Create one and add up to six Pokémon.'**
+  String get teamsEmpty;
+
+  /// No description provided for @teamCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create team'**
+  String get teamCreate;
+
+  /// No description provided for @teamViewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'See details'**
+  String get teamViewDetails;
+
+  /// No description provided for @teamRemoveMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from team'**
+  String get teamRemoveMember;
+
+  /// No description provided for @teamMemberRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left the team'**
+  String teamMemberRemoved(String name);
+
+  /// No description provided for @teamsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My teams'**
+  String get teamsTitle;
+
+  /// No description provided for @teamsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No saved teams} =1{1 saved team} other{{count} saved teams}}'**
+  String teamsSaved(int count);
+
+  /// No description provided for @teamMembersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 6 Pokémon'**
+  String teamMembersCount(int count);
+
+  /// No description provided for @teamInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get teamInUse;
+
+  /// No description provided for @teamEditNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String teamEditNamed(String name);
+
+  /// No description provided for @teamAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average {points}'**
+  String teamAverage(int points);
+
+  /// No description provided for @teamWeakSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak to {type}: {count} of {total}'**
+  String teamWeakSummary(String type, int count, int total);
+
+  /// No description provided for @teamNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New team'**
+  String get teamNew;
+
+  /// No description provided for @teamNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get teamNameLabel;
+
+  /// No description provided for @teamNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name'**
+  String get teamNameHint;
+
+  /// No description provided for @teamColorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get teamColorLabel;
+
+  /// No description provided for @colorGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get colorGreen;
+
+  /// No description provided for @colorOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get colorOrange;
+
+  /// No description provided for @colorYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get colorYellow;
+
+  /// No description provided for @colorBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get colorBlue;
+
+  /// No description provided for @colorPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get colorPink;
+
+  /// No description provided for @colorBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get colorBlack;
+
+  /// No description provided for @teamStartWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with'**
+  String get teamStartWith;
+
+  /// No description provided for @teamStartEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty team'**
+  String get teamStartEmpty;
+
+  /// No description provided for @teamStartEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick all 6 from scratch'**
+  String get teamStartEmptyHint;
+
+  /// No description provided for @teamStartCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy'**
+  String get teamStartCopy;
+
+  /// No description provided for @teamStartCopyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts from {name}'**
+  String teamStartCopyHint(String name);
+
+  /// No description provided for @teamDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get teamDuplicate;
+
+  /// No description provided for @teamDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get teamDelete;
+
+  /// No description provided for @teamSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get teamSave;
+
+  /// No description provided for @teamCopyName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (copy)'**
+  String teamCopyName(String name);
+
+  /// No description provided for @teamDuplicated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created {name}'**
+  String teamDuplicated(String name);
+
+  /// No description provided for @teamDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String teamDeleteConfirmTitle(String name);
+
+  /// No description provided for @teamDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its Pokémon stay in your Pokédex. This can\'t be undone.'**
+  String get teamDeleteConfirmBody;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @teamDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Team {number}'**
+  String teamDefaultName(int number);
+
+  /// No description provided for @teamAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to team'**
+  String get teamAddTitle;
+
+  /// No description provided for @teamSlotsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{team complete} =1{1 slot left} other{{count} slots left}}'**
+  String teamSlotsLeft(int count);
+
+  /// No description provided for @teamRecsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended for your team'**
+  String get teamRecsTitle;
+
+  /// No description provided for @teamRecsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{types} cover your weak spots'**
+  String teamRecsSubtitle(String types);
+
+  /// No description provided for @teamAllPokemon.
+  ///
+  /// In en, this message translates to:
+  /// **'All Pokémon'**
+  String get teamAllPokemon;
+
+  /// No description provided for @teamResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get teamResults;
+
+  /// No description provided for @teamInTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'In the team'**
+  String get teamInTeam;
+
+  /// No description provided for @teamPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick {name}'**
+  String teamPick(String name);
+
+  /// No description provided for @teamUnpick.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String teamUnpick(String name);
+
+  /// No description provided for @teamNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'No slots left for {name}'**
+  String teamNoRoom(String name);
+
+  /// No description provided for @teamFreeSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Free slot'**
+  String get teamFreeSlot;
+
+  /// No description provided for @teamCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'You cover {covered} of {total} weak spots'**
+  String teamCovers(int covered, int total);
+
+  /// No description provided for @teamCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'{type}, covered'**
+  String teamCovered(String type);
+
+  /// No description provided for @teamNotCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'{type}, not covered'**
+  String teamNotCovered(String type);
+
+  /// No description provided for @teamPickPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a Pokémon'**
+  String get teamPickPrompt;
+
+  /// No description provided for @teamAddNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {names}'**
+  String teamAddNames(String names);
+
+  /// No description provided for @teamAddedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{names} joins the team} other{{names} join the team}}'**
+  String teamAddedTitle(int count, String names);
+
+  /// No description provided for @teamAddedSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {size} of 6.'**
+  String teamAddedSize(int size);
+
+  /// No description provided for @teamBackToTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to My team'**
+  String get teamBackToTeam;
+
+  /// No description provided for @teamChangePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Change selection'**
+  String get teamChangePick;
+
+  /// No description provided for @teamAddedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} joined {team}'**
+  String teamAddedTo(String name, String team);
+
+  /// No description provided for @teamAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already in {team}'**
+  String teamAlreadyIn(String name, String team);
+
+  /// No description provided for @teamFull.
+  ///
+  /// In en, this message translates to:
+  /// **'{team} is full'**
+  String teamFull(String team);
+
+  /// No description provided for @teamView.
+  ///
+  /// In en, this message translates to:
+  /// **'See team'**
+  String get teamView;
+
+  /// No description provided for @shareSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how your image will look'**
+  String get shareSubtitle;
+
+  /// No description provided for @shareAverageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'average'**
+  String get shareAverageLabel;
+
+  /// No description provided for @shareCoverageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'types covered'**
+  String get shareCoverageLabel;
+
+  /// No description provided for @shareCardColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Card color'**
+  String get shareCardColor;
+
+  /// No description provided for @shareSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get shareSave;
+
+  /// No description provided for @shareImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share image'**
+  String get shareImage;
+
+  /// No description provided for @shareSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Image saved to your gallery'**
+  String get shareSaved;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the image. Try again.'**
+  String get shareFailed;
+
+  /// No description provided for @shareMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: my Pokémon team'**
+  String shareMessage(String name);
+
   /// No description provided for @typeNormal.
   ///
   /// In en, this message translates to:

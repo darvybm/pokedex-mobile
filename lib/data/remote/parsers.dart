@@ -7,6 +7,7 @@ import 'package:pokedex/domain/evolution.dart';
 import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
 import 'package:pokedex/domain/species.dart';
+import 'package:pokedex/domain/species_stats.dart';
 
 /// Pure functions that turn PokeAPI JSON into domain models.
 ///
@@ -304,6 +305,30 @@ abstract final class PokeApiParsers {
   }
 
   /// Game text contains hard line breaks, form feeds and soft hyphens.
+  /// GraphQL `pokemonspecies` -> base stats of each species' default form.
+  static Map<int, SpeciesStats> speciesStats(Json json) => _guard('species stats', () {
+    if (json['errors'] != null) throw const DataFailure('GraphQL query failed');
+    // PokeAPI stat ids 1-6 follow the same order as [StatKind].
+    final result = <int, SpeciesStats>{};
+    for (final species in json.object('data').objects('species')) {
+      final forms = species.objects('pokemons');
+      if (forms.isEmpty) continue;
+      final stats = <StatKind, int>{
+        for (final stat in forms.first.objects('pokemonstats'))
+          if (stat.integer('stat_id') case final id when id >= 1 && id <= StatKind.values.length)
+            StatKind.values[id - 1]: stat.integer('base_stat'),
+      };
+      final id = species.integer('id');
+      result[id] = SpeciesStats(
+        id: id,
+        stats: stats,
+        isLegendary: species.boolean('is_legendary'),
+        isMythical: species.boolean('is_mythical'),
+      );
+    }
+    return result;
+  });
+
   static String cleanFlavorText(String text) =>
       text.replaceAll('­\n', '').replaceAll(RegExp(r'[\s­]+'), ' ').trim();
 

@@ -8,11 +8,12 @@ import 'package:sqflite/sqflite.dart';
 /// - `favorite`: ids the user saved, with the time they were added.
 /// - `response_cache`: raw JSON responses keyed by API path, for offline reads.
 /// - `metadata`: small key/value settings such as the last catalog sync.
+/// - `team` and `team_member` (since v2): the user's teams and their slots.
 class AppDatabase {
   AppDatabase._(this.db);
 
   static const fileName = 'pokedex.db';
-  static const _schemaVersion = 1;
+  static const _schemaVersion = 2;
 
   final Database db;
 
@@ -27,6 +28,7 @@ class AppDatabase {
         version: _schemaVersion,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: _createSchema,
+        onUpgrade: _upgradeSchema,
       ),
     );
     return AppDatabase._(db);
@@ -59,8 +61,32 @@ class AppDatabase {
           key TEXT PRIMARY KEY,
           value TEXT NOT NULL
         )''');
+    _createTeamTables(batch);
     await batch.commit(noResult: true);
   }
+
+  static Future<void> _upgradeSchema(Database db, int from, int to) async {
+    final batch = db.batch();
+    if (from < 2) _createTeamTables(batch);
+    await batch.commit(noResult: true);
+  }
+
+  static void _createTeamTables(Batch batch) => batch
+    ..execute('''
+      CREATE TABLE team (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        color TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )''')
+    ..execute('''
+      CREATE TABLE team_member (
+        team_id INTEGER NOT NULL REFERENCES team (id) ON DELETE CASCADE,
+        slot INTEGER NOT NULL,
+        pokemon_id INTEGER NOT NULL,
+        PRIMARY KEY (team_id, slot),
+        UNIQUE (team_id, pokemon_id)
+      )''');
 
   Future<void> close() => db.close();
 }

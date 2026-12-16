@@ -64,6 +64,10 @@ class CatalogDao {
     return rows.map(_fromRow).toList();
   }
 
+  /// The whole catalog in Pokédex order (about a thousand small rows).
+  Future<List<PokemonSummary>> all() async =>
+      (await _db.query('pokemon', orderBy: 'id')).map(_fromRow).toList();
+
   Future<PokemonSummary?> byId(int id) async {
     final rows = await _db.query('pokemon', where: 'id = ?', whereArgs: [id], limit: 1);
     return rows.isEmpty ? null : _fromRow(rows.first);

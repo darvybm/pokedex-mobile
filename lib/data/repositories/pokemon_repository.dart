@@ -13,6 +13,7 @@ import 'package:pokedex/domain/pokemon_query.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/pokemon_type.dart';
 import 'package:pokedex/domain/species.dart';
+import 'package:pokedex/domain/species_stats.dart';
 
 /// Single source of Pokémon data for the app.
 ///
@@ -157,16 +158,42 @@ class PokemonRepository {
 
   Future<int> catalogCount() => _catalog.count();
 
+  Future<List<PokemonSummary>> allSummaries() => _catalog.all();
+
+  /// Base stats and rarity for the whole Pokédex in one GraphQL request,
+  /// cached like any other response.
+  Future<Map<int, SpeciesStats>> speciesStats() async {
+    final body = await _cachedBody(
+      'graphql/species-stats-v1',
+      fetch: () => _api.graphql(_speciesStatsQuery),
+    );
+    return PokeApiParsers.speciesStats(_decode(body));
+  }
+
+  static const _speciesStatsQuery = '''
+    query {
+      species: pokemonspecies(order_by: {id: asc}) {
+        id
+        is_legendary
+        is_mythical
+        pokemons(where: {is_default: {_eq: true}}) {
+          pokemonstats { base_stat stat_id }
+        }
+      }
+    }''';
+
   Future<Json> _cachedJson(String path) async => _decode(await _cachedBody(path));
 
-  Future<String> _cachedBody(String path) async {
+  /// Cache-first read of [path]. [fetch] overrides the REST request, for
+  /// responses that come from elsewhere but are cached the same way.
+  Future<String> _cachedBody(String path, {Future<String> Function()? fetch}) async {
     final cached = await _cache.read(path);
     if (cached != null && _now().difference(cached.fetchedAt) <= responseMaxAge) {
       return cached.body;
     }
 
     try {
-      final body = await _api.get(path);
+      final body = await (fetch?.call() ?? _api.get(path));
       // Validate before caching so a bad payload is never stored.
       jsonDecode(body);
       await _cache.write(path, body, _now());

@@ -15,9 +15,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get catalogSyncing => 'Preparando la Pokédex…';
 
   @override
-  String get comingSoon => 'Esta sección llega pronto.';
-
-  @override
   String get tabHome => 'Inicio';
 
   @override

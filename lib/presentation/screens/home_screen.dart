@@ -5,15 +5,18 @@ import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/sprites.dart';
 import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
+import 'package:pokedex/presentation/providers/collection_providers.dart';
 import 'package:pokedex/presentation/providers/favorites_provider.dart';
 import 'package:pokedex/presentation/providers/navigation_providers.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/providers/team_providers.dart';
-import 'package:pokedex/presentation/screens/coming_soon_screen.dart';
 import 'package:pokedex/presentation/screens/compare_screen.dart';
 import 'package:pokedex/presentation/screens/favorites_screen.dart';
 import 'package:pokedex/presentation/screens/gallery_screen.dart';
+import 'package:pokedex/presentation/screens/items_screen.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
+import 'package:pokedex/presentation/screens/quiz_screen.dart';
+import 'package:pokedex/presentation/screens/regions_screen.dart';
 import 'package:pokedex/presentation/screens/type_chart_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
@@ -137,7 +140,7 @@ class HomeScreen extends ConsumerWidget {
                 Icons.map_rounded,
                 l10n.regionsTitle,
                 () {
-                  ComingSoonScreen.open(context, l10n.regionsTitle);
+                  RegionsScreen.open(context);
                 },
               ),
               (
@@ -145,13 +148,26 @@ class HomeScreen extends ConsumerWidget {
                 Icons.backpack_rounded,
                 l10n.itemsTitle,
                 () {
-                  ComingSoonScreen.open(context, l10n.itemsTitle);
+                  ItemsScreen.open(context);
                 },
               ),
             ],
           ),
           const SizedBox(height: 12),
-          _QuizCard(onTap: () => ComingSoonScreen.open(context, l10n.quizTitle)),
+          _QuizCard(
+            silhouetteId: ref.watch(dailyQuizProvider).value?.answer.id,
+            solvedToday: switch ((
+              ref.watch(dailyQuizProvider).value,
+              ref.watch(quizProgressProvider).value,
+            )) {
+              (final round?, final progress?) => progress.solvedOn(
+                ref.watch(quizDayProvider),
+                round.answer.id,
+              ),
+              _ => false,
+            },
+            onTap: () => QuizScreen.open(context),
+          ),
         ],
       ),
     );
@@ -394,12 +410,12 @@ class _PillGrid extends StatelessWidget {
 }
 
 class _QuizCard extends StatelessWidget {
-  const _QuizCard({required this.onTap});
+  const _QuizCard({required this.silhouetteId, required this.solvedToday, required this.onTap});
 
+  /// Today's Pokémon; Raichu while the catalog loads.
+  final int? silhouetteId;
+  final bool solvedToday;
   final VoidCallback onTap;
-
-  /// Raichu's silhouette until the quiz picks its own Pokémon.
-  static const _silhouetteId = 26;
 
   @override
   Widget build(BuildContext context) {
@@ -427,7 +443,7 @@ class _QuizCard extends StatelessWidget {
                 right: 8,
                 top: 8,
                 child: PokemonArtwork(
-                  url: Sprites.officialArtwork(_silhouetteId),
+                  url: Sprites.officialArtwork(silhouetteId ?? 26),
                   size: 104,
                   silhouette: true,
                 ),
@@ -439,7 +455,7 @@ class _QuizCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      l10n.quizEyebrow,
+                      solvedToday ? l10n.quizSolvedToday : l10n.quizEyebrow,
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,

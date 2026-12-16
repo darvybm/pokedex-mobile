@@ -5,12 +5,22 @@ import 'package:pokedex/presentation/theme/app_theme.dart';
 
 /// Rounded search input with a search icon.
 class SearchField extends StatelessWidget {
-  const SearchField({super.key, this.controller, this.onChanged, this.onSubmitted, this.focusNode});
+  const SearchField({
+    super.key,
+    this.controller,
+    this.onChanged,
+    this.onSubmitted,
+    this.focusNode,
+    this.hint,
+  });
 
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
+
+  /// Placeholder; defaults to "Name or number".
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +42,7 @@ class SearchField extends StatelessWidget {
               textInputAction: TextInputAction.search,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
               decoration: InputDecoration(
-                hintText: l10n.searchHint,
+                hintText: hint ?? l10n.searchHint,
                 hintStyle: const TextStyle(color: PopColors.muted),
                 border: InputBorder.none,
                 isCollapsed: true,

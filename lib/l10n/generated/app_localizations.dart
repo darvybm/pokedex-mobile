@@ -105,12 +105,6 @@ abstract class AppLocalizations {
   /// **'Preparing the Pokédex…'**
   String get catalogSyncing;
 
-  /// No description provided for @comingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'This section is on its way.'**
-  String get comingSoon;
-
   /// No description provided for @tabHome.
   ///
   /// In en, this message translates to:

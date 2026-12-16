@@ -16,6 +16,7 @@ import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/providers/team_providers.dart';
 import 'package:pokedex/presentation/screens/teams/team_widgets.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/ball_outline.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/state_views.dart';
@@ -268,12 +269,12 @@ class _TeamCard extends StatelessWidget {
           Positioned(
             right: -150,
             top: story ? -110 : -160,
-            child: _BallOutline(size: 380, color: color.text.withValues(alpha: .07)),
+            child: BallOutline(size: 380, color: color.text.withValues(alpha: .07)),
           ),
           Positioned(
             left: -110,
             bottom: story ? 40 : -120,
-            child: _BallOutline(size: 240, color: color.text.withValues(alpha: .06)),
+            child: BallOutline(size: 240, color: color.text.withValues(alpha: .06)),
           ),
           Positioned(
             right: 22,
@@ -572,48 +573,6 @@ class _StatBars extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A Poké Ball drawn as a thin outline, for the card background.
-class _BallOutline extends StatelessWidget {
-  const _BallOutline({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: size,
-      child: CustomPaint(painter: _BallOutlinePainter(color)),
-    );
-  }
-}
-
-class _BallOutlinePainter extends CustomPainter {
-  const _BallOutlinePainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.shortestSide / 2;
-    final center = size.center(Offset.zero);
-    final stroke = r * 0.09;
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-    canvas
-      ..drawCircle(center, r - stroke / 2, paint)
-      ..drawLine(Offset(center.dx - r, center.dy), Offset(center.dx - r * 0.3, center.dy), paint)
-      ..drawLine(Offset(center.dx + r * 0.3, center.dy), Offset(center.dx + r, center.dy), paint)
-      ..drawCircle(center, r * 0.3 - stroke / 2, paint)
-      ..drawCircle(center, r * 0.13, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_BallOutlinePainter old) => old.color != color;
 }
 
 class _DotGrid extends StatelessWidget {

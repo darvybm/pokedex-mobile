@@ -1,11 +1,14 @@
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
 
-import 'package:pokedex/presentation/l10n_extensions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import 'package:pokedex/presentation/theme/app_theme.dart';
+import 'package:pokedex/presentation/widgets/ball_outline.dart';
 
 /// Shows the app name for a moment on launch, over [child], which starts
-/// building (and loading data) underneath. The name fades in, then the
-/// whole screen fades out.
+/// building (and loading data) underneath. The name settles in while the
+/// Poké Ball outlines turn a little, then the whole screen fades out.
 class SplashGate extends StatefulWidget {
   const SplashGate({super.key, required this.child});
 
@@ -16,9 +19,12 @@ class SplashGate extends StatefulWidget {
 }
 
 class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
-  static const _hold = Duration(milliseconds: 900);
+  static const _hold = Duration(milliseconds: 1100);
 
-  late final _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 400));
+  late final _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
   late final _outro = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
   bool _gone = false;
 
@@ -43,76 +49,79 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (_gone) return widget.child;
-    final l10n = context.l10n;
     final still = MediaQuery.disableAnimationsOf(context);
-    final intro = CurvedAnimation(parent: _intro, curve: Curves.easeOut);
+    final width = MediaQuery.sizeOf(context).width;
+    // The name arrives in the first half; the balls turn for the whole intro.
+    final name = CurvedAnimation(
+      parent: _intro,
+      curve: const Interval(0, 0.5, curve: Curves.easeOutCubic),
+    );
+    final turn = CurvedAnimation(parent: _intro, curve: Curves.easeOutCubic);
 
     return Stack(
       fit: StackFit.expand,
       children: [
         widget.child,
         IgnorePointer(
-          child: FadeTransition(
-            opacity: ReverseAnimation(_outro),
-            child: ColoredBox(
-              color: PopColors.white,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  AnimatedBuilder(
-                    animation: intro,
-                    builder: (context, child) => Opacity(
-                      opacity: still ? 1 : intro.value,
-                      child: Transform.translate(
-                        offset: Offset(0, still ? 0 : 8 * (1 - intro.value)),
-                        child: child,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light,
+            child: FadeTransition(
+              opacity: ReverseAnimation(_outro),
+              child: ColoredBox(
+                color: PopColors.coral,
+                child: AnimatedBuilder(
+                  animation: _intro,
+                  builder: (context, _) {
+                    final t = still ? 1.0 : turn.value;
+                    final n = still ? 1.0 : name.value;
+                    final outline = PopColors.white.withValues(alpha: 0.2);
+                    return Stack(
+                      alignment: Alignment.center,
                       children: [
-                        const Text.rich(
-                          TextSpan(
-                            text: 'Poké',
-                            children: [
-                              TextSpan(
-                                text: 'dex',
-                                style: TextStyle(color: PopColors.coral),
-                              ),
-                            ],
-                          ),
-                          style: TextStyle(
-                            fontSize: 44,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -1.3,
-                            height: 1,
-                            color: PopColors.ink,
+                        Positioned(
+                          right: -width * 0.45,
+                          bottom: -width * 0.3,
+                          child: Transform.rotate(
+                            angle: -math.pi / 6 + t * math.pi / 9,
+                            child: BallOutline(size: width * 1.25, color: outline),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.splashTagline,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: PopColors.muted,
+                        Positioned(
+                          left: -width * 0.28,
+                          top: -width * 0.2,
+                          child: Transform.rotate(
+                            angle: math.pi / 5 - t * math.pi / 9,
+                            child: BallOutline(size: width * 0.7, color: outline),
+                          ),
+                        ),
+                        Opacity(
+                          opacity: n,
+                          child: Transform.scale(
+                            scale: 0.9 + 0.1 * n,
+                            child: const Text.rich(
+                              TextSpan(
+                                text: 'Poké',
+                                children: [
+                                  TextSpan(
+                                    text: 'dex',
+                                    style: TextStyle(color: PopColors.ink),
+                                  ),
+                                ],
+                              ),
+                              style: TextStyle(
+                                fontSize: 60,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -2,
+                                height: 1,
+                                color: PopColors.white,
+                              ),
+                            ),
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 36 + MediaQuery.paddingOf(context).bottom,
-                    child: Text(
-                      l10n.splashCredit,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: PopColors.muted,
-                      ),
-                    ),
-                  ),
-                ],
+                    );
+                  },
+                ),
               ),
             ),
           ),

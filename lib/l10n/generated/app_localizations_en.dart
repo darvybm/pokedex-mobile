@@ -68,9 +68,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quizTitleMultiline => 'Who\'s that\nPokémon?';
 
   @override
-  String get splashTagline => 'Explore, collect and build your team';
-
-  @override
   String get splashCredit => 'Data from PokeAPI';
 
   @override

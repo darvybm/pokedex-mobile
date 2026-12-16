@@ -189,12 +189,6 @@ abstract class AppLocalizations {
   /// **'Who\'s that\nPokémon?'**
   String get quizTitleMultiline;
 
-  /// No description provided for @splashTagline.
-  ///
-  /// In en, this message translates to:
-  /// **'Explore, collect and build your team'**
-  String get splashTagline;
-
   /// No description provided for @splashCredit.
   ///
   /// In en, this message translates to:

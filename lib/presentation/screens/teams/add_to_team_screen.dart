@@ -90,6 +90,8 @@ class _AddToTeamScreenState extends ConsumerState<AddToTeamScreen> {
       isDismissible: false,
       enableDrag: false,
       showDragHandle: false,
+      // Up to six avatars plus long names: let the sheet grow and scroll.
+      isScrollControlled: true,
       builder: (_) =>
           _AddedSheet(added: added, size: previous.length + added.length, threats: threats),
     );
@@ -694,8 +696,15 @@ class _AddedSheet extends StatelessWidget {
       if (threats.isNotEmpty) '${l10n.teamCovers(covered.length, threats.length)}.',
     ].join(' ');
 
+    // One row of avatars, however many were added.
+    final avatarSize = switch (added.length) {
+      <= 2 => 96.0,
+      <= 4 => 64.0,
+      _ => 48.0,
+    };
+
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 28, 22, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -710,7 +719,7 @@ class _AddedSheet extends StatelessWidget {
                   PokemonAvatar(
                     id: p.id,
                     types: p.types,
-                    size: added.length > 2 ? 72 : 96,
+                    size: avatarSize,
                     background: p.types.firstOrNull?.softColor,
                   ),
               ],

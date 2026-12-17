@@ -1,435 +1,450 @@
-# Pokédex App
+<h1 align="center">DexLab</h1>
 
-<!-- Header Images -->
-<div style="display: flex; justify-content: center; gap: 10px;" align="center">
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/home_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/pokedex_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/details_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-</div>
+<p align="center">
+  A Pokédex for Android with a team builder and a battle simulator: browse every Pokémon, build and
+  analyze teams, and watch them fight on Pokémon Showdown's engine, driven by a game-theory AI.
+</p>
 
-<br>
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-F26B5B?style=flat-square&labelColor=1C1B22" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/platform-Android-F26B5B?style=flat-square&labelColor=1C1B22" alt="Platform: Android">
+  <img src="https://img.shields.io/badge/languages-English%20%C2%B7%20Spanish-F26B5B?style=flat-square&labelColor=1C1B22" alt="Languages: English and Spanish">
+</p>
 
-<div style="text-align: center;" align="center">
-    <!-- Custom Badges -->
-    <img src="https://img.shields.io/badge/Flutter-%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20-%2302568C?logo=flutter&logoColor=white" alt="Flutter"/>
-    <img src="https://img.shields.io/badge/Dart-%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20-%230175C2?logo=dart&logoColor=white" alt="Dart"/>
-    <img src="https://img.shields.io/badge/Multiplatform-%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20-%2300BFAE?logo=android&logoColor=white" alt="Multiplatform"/>
-    <img src="https://img.shields.io/badge/REST_API-%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20-%2304C2C9?logo=api&logoColor=white" alt="REST API"/>
-    <img src="https://img.shields.io/badge/PokeAPI-%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20-%23C4A63B?logo=pokeball&logoColor=white" alt="PokeAPI"/>
-</div>
+<p align="center">
+  <img src="https://img.shields.io/badge/Flutter_3.44-1C1B22?style=for-the-badge&logo=flutter&logoColor=02569B" alt="Flutter 3.44">
+  <img src="https://img.shields.io/badge/Dart_3.12-1C1B22?style=for-the-badge&logo=dart&logoColor=0175C2" alt="Dart 3.12">
+  <img src="https://img.shields.io/badge/Riverpod-1C1B22?style=for-the-badge&logoColor=white" alt="Riverpod">
+  <img src="https://img.shields.io/badge/SQLite-1C1B22?style=for-the-badge&logo=sqlite&logoColor=4FA3D9" alt="SQLite">
+  <img src="https://img.shields.io/badge/PokeAPI-1C1B22?style=for-the-badge&logoColor=white" alt="PokeAPI">
+  <img src="https://img.shields.io/badge/Pok%C3%A9mon_Showdown-1C1B22?style=for-the-badge&logo=javascript&logoColor=F7DF1E" alt="Pokémon Showdown">
+</p>
 
----
+## Table of contents
 
-This project is a Pokédex mobile application that allows users to access detailed information about various Pokémon species using the API. The application is developed with **Flutter** and **Dart**, using [pokeapi.co](https://pokeapi.co) to obtain Pokémon data and **SQLite** for local data persistence, such as favorite Pokémon and caching API data for faster searches. These technologies ensure smooth performance and an enhanced user experience.
-
-## Index
-
-- [Application](#application)
-- [Features](#features)
-- [How to Use](#how-to-use)
-- [Contributors](#contributors)
+- [What it does](#what-it-does)
+- [Architecture](#architecture)
+- [The battle simulator](#the-battle-simulator)
+  - [Integration with Pokémon Showdown](#integration-with-pokémon-showdown)
+  - [How a battle is simulated](#how-a-battle-is-simulated)
+  - [The AI](#the-ai)
+  - [How the AI is tested](#how-the-ai-is-tested)
+  - [From the battle log to the animated scene](#from-the-battle-log-to-the-animated-scene)
+- [Generated teams](#generated-teams)
+- [Sharing teams](#sharing-teams)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [Development](#development)
+- [Roadmap](#roadmap)
+- [Credits](#credits)
+- [Contributing](#contributing)
 - [License](#license)
-- [Contact Me](#contact-me)
+- [Contact](#contact)
 
+## What it does
 
-## Application
+**Pokédex**
 
-**Main Menu**  
-The main screen features a menu with key options such as Pokémon of the Day, Favorites List, Pokédex, and a Pokémon Gallery.
+- **Browse and search** the whole National Pokédex, with regional and Mega forms. Search by name or
+  number, and filter by type, generation and collection status. The catalog lives on the phone, so
+  listing, search and filters work offline.
+- **Pokémon detail** in four tabs: information (stats, abilities, training, breeding and Pokédex
+  entries), moves by learn method, the evolution chain with its conditions, and where to find
+  the Pokémon in each game. Each move opens a sheet with its data.
+- **Gallery** with every sprite variant of a Pokémon, normal and shiny side by side.
+- **Reference screens**: an interactive type chart, abilities and natures, items, regions with their
+  Pokémon, and a side-by-side comparison of two Pokémon.
+- **Favorites**, a **collection** where each Pokémon is marked as seen or caught, **shiny hunt
+  counters**, and a daily **"Who's that Pokémon?"** quiz.
 
-Displays a random Pokémon each day, saved using Shared Preferences.
+**Teams**
 
-<div>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/home_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/home_screen_2.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/home_screen_3.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-</div>
+- **Team builder** with up to six members, several teams and an active team. A new team can be
+  built by hand, imported, or generated by the app: at random, around a chosen Pokémon, or of a
+  single type (see [Generated teams](#generated-teams)).
+- **Team analysis**: critical weaknesses, defensive matchups against all 18 types, attack coverage,
+  base stats, roles, speed tiers, and suggestions for the gaps.
+- **Battle sets** for each member (moves, ability, item, nature, EVs and IVs), with a suggested set
+  to start from and Mega Stones for Pokémon that can Mega Evolve.
+- **Order**: the first member leads every battle. Members are reordered by dragging, or with
+  "Send out first".
+- **Share** a team as an image card (story or square), a short code, a QR code, a file, or
+  Pokémon Showdown text.
 
----
+**Battles**
 
-**Favorites List**  
-Allows users to mark and easily access their favorite Pokémon.
+- **Battle hub** with the active team, the win and loss record, saved rivals, other teams and the
+  battle history. Any past battle can be watched again.
+- **Rivals**: your own teams, or a friend's team received by QR, by picture or as a pasted code.
+  Both phones simulate the same battle (see [Same battle on both phones](#same-battle-on-both-phones)).
+- **Animated playback**: an intro, Pokémon Showdown's animated sprites on one of eight arenas,
+  the Pokémon's cries, move effects, weather, sound effects and a narration line. Playback can be
+  paused, sped up or skipped.
+- **Result** with the winner, the Pokémon still standing and the Pokémon of the battle.
+- **Full log** of the battle, which can be exported as a text file.
 
-<div>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/favoritos_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/favoritos_screen_2.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-</div>
+The interface is available in English and Spanish and follows the language of the phone.
 
----
+## Architecture
 
-**Pokédex**  
-A comprehensive list of Pokémon with extensive details about each one.
+DexLab is a single Flutter application organized in three layers. The **presentation** layer holds
+the screens and widgets, with state in Riverpod providers. The **domain** layer is plain Dart: the
+models, team analysis, team generation, the battle AI and the battle log parser, with no Flutter or
+storage code in it. The **data** layer talks to PokeAPI, keeps the SQLite database and runs the
+battle engine.
 
-<div>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/pokedex_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/pokedex_screen_2.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/pokedex_screen_3.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-</div>
+```mermaid
+flowchart LR
+  subgraph Presentation
+    UI[Screens and widgets]
+    P[Riverpod providers]
+  end
+  subgraph Domain
+    M[Models and analysis]
+    AI[Battle AI]
+    LOG[Battle log and script]
+  end
+  subgraph Data
+    REPO[Repositories]
+    DB[(SQLite)]
+    API[PokeAPI client]
+    ENG[Showdown engine<br>QuickJS isolate]
+  end
+  UI --> P --> REPO
+  P --> M
+  REPO --> DB
+  REPO --> API
+  REPO --> ENG
+  ENG --> AI
+  P --> LOG
+```
 
----
+**Data from PokeAPI.** On first launch, the app syncs the catalog of the National Pokédex (number,
+name and types of every Pokémon and form) into SQLite in a few requests, and refreshes it monthly.
+Details, species, evolution chains, moves and items are fetched when a screen needs them and stored
+as raw JSON. Reads are cache-first: if a refresh fails, the stored copy is served, so the app keeps
+working without a connection.
 
-**Gallery**  
-Displays images of the available Pokémon for a rich visual experience.
+**Local data.** Favorites, the collection, shiny hunts, teams, battle sets, rivals and the battle
+history are stored only on the phone. There are no accounts and no server.
 
-<div>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/gallery_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/gallery_details_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/gallery_details_2_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-</div>
+| Part | Stack |
+|---|---|
+| **App** | Flutter 3.44, Dart 3.12, Riverpod 3, Material 3, Plus Jakarta Sans |
+| **Data** | sqflite, http, cached_network_image, PokeAPI REST and its sprite and cry repositories |
+| **Battle engine** | `@pkmn/sim` (Pokémon Showdown's simulator), bundled with esbuild, run by flutter_js on QuickJS |
+| **Media and sharing** | audioplayers, qr_flutter, mobile_scanner, share_plus, gal, file_picker, image_picker |
+| **Quality** | flutter_test, mocktail, sqflite_common_ffi, flutter_lints with strict casts, inference and raw types, `dart format` |
 
----
+## The battle simulator
 
-**Pokémon Details**  
-When selecting a Pokémon, detailed information is displayed such as stats, abilities, and evolutions.
+A battle in DexLab is a full six-against-six singles battle under the current generation's rules,
+at level 100. The rules engine is Pokémon Showdown's own simulator; the app adds the AI that picks
+each side's actions, and the playback that turns the result into an animated scene.
 
-<div>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/details_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/details_datos_1_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/details_datos_2_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/details_moves_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/details_evoluciones_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-</div>
+### Integration with Pokémon Showdown
 
----
+The simulator is [`@pkmn/sim`](https://github.com/pkmn/ps), the TypeScript packaging of
+[Pokémon Showdown](https://github.com/smogon/pokemon-showdown) (MIT). It runs inside the app, with
+no server:
 
-## Features
+1. **A small JavaScript API** (`tool/showdown/src/engine.js`) wraps the simulator. It resolves
+   species names, suggests and lists set options, starts a battle, returns a snapshot of the
+   decision each side faces, applies both sides' choices, and returns the battle log. It also
+   imports and exports Pokémon Showdown team text.
+2. **esbuild bundles** that API and the simulator into one file, `assets/battle/showdown.js`
+   (`npm run build` in `tool/showdown`).
+3. **On the phone**, `ShowdownEngine` loads the bundle into a QuickJS runtime (`flutter_js`) inside
+   a background isolate, so loading the engine and simulating never block the interface. Calls go
+   through a single JSON entry point, `PokedexBattle.call(method, args)`.
+4. The rest of the app sees only the `BattleEngine` interface in the domain layer. JavaScript stays
+   confined to that one class.
 
-- **Data Persistence**  
-  Uses SQLite to store favorite Pokémon and images from the Gallery.
+The **snapshot** is what the AI works from. For each side, the engine reports the Pokémon on both
+teams (HP, status, stat stages, types, ability, item, speed), the field (weather, terrain, Trick
+Room, hazards and screens), the moves available this turn, and the moves of the Pokémon in front.
+The engine also fills two tables of **expected damage**: every move of every Pokémon against every
+Pokémon on the other side, and the best hit of each Pokémon against each foe. Damage comes from
+Showdown's own damage formula, with its random roll fixed at the middle value and no critical hit,
+so abilities, items, weather, terrain and type effectiveness are all accounted for. Absorbing
+abilities, immunities and moves that would fail are marked as such.
 
-- **Visual Design**  
-  Interface with Cards to present information attractively, using colors representative of each Pokémon type.
+**Suggested sets.** When a member has no set of its own, the engine suggests one: the set Pokémon
+Showdown uses for that species in Random Battles, chosen with a seed derived from the species so it
+never changes. Species without one get a set built from their move pool: the strongest attacks
+that add new types, a setup or recovery move, and EVs and a nature that fit the role. Mega and
+Primal forms enter battle in their base form, holding their stone.
 
-- **Pagination**  
-  Pokémon are loaded in blocks of 20 from the pokeapi.co API.
+### How a battle is simulated
 
-- **Responsive Search**  
-  Find Pokémon by name or ID, with support for uppercase, lowercase, and partial names.
-  <div>
-    <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/find_by_id_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-    <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/screens/find_by_name_screen.jpg" style="width: 220px; height: 430px; object-fit: cover"/>
-  </div>
+The whole battle is played before the scene starts, inside the background isolate:
 
-- **Transitions and Animations**  
-  Custom transitions and animations to enhance the user experience.
+1. Both teams are turned into Showdown sets (`BattleTeam`), in the team's order. The first member
+   leads.
+2. A **seed** is derived from both teams (see below) and the engine starts the battle with it.
+3. Every decision point, the engine returns a snapshot for each side, the AI picks a choice for
+   each one (`move N`, `move N mega`, `switch N`), and the engine plays the turn with its own
+   random numbers: accuracy, damage rolls, critical hits, secondary effects and speed ties.
+4. This repeats until one side has no Pokémon left. A cap of 1,000 decisions ends a stalemate
+   between two Pokémon that can only heal, as a draw.
+5. The engine returns the battle log in Showdown's protocol, with the winner and the number of
+   turns. The app stores it in the history.
 
-- **Habitat Image Generation**  
-  AI-generated images to represent each Pokémon's habitat.
-  
-  <table>
-  <tr>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/bug.jpg" width="130px" alt="Bug"/>
-        <br />
-        <sub><b>Bug</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/dark.jpg" width="130px" alt="Dark"/>
-        <br />
-        <sub><b>Dark</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/dragon.jpg" width="130px" alt="Dragon"/>
-        <br />
-        <sub><b>Dragon</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/electric.jpg" width="130px" alt="Electric"/>
-        <br />
-        <sub><b>Electric</b></sub>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/fairy.jpg" width="130px" alt="Fairy"/>
-        <br />
-        <sub><b>Fairy</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/fighting.jpg" width="130px" alt="Fighting"/>
-        <br />
-        <sub><b>Fighting</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/fire.jpg" width="130px" alt="Fire"/>
-        <br />
-        <sub><b>Fire</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/flying.jpg" width="130px" alt="Flying"/>
-        <br />
-        <sub><b>Flying</b></sub>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/ghost.jpg" width="130px" alt="Ghost"/>
-        <br />
-        <sub><b>Ghost</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/grass.jpg" width="130px" alt="Grass"/>
-        <br />
-        <sub><b>Grass</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/ground.jpg" width="130px" alt="Ground"/>
-        <br />
-        <sub><b>Ground</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/ice.jpg" width="130px" alt="Ice"/>
-        <br />
-        <sub><b>Ice</b></sub>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/normal.jpg" width="130px" alt="Normal"/>
-        <br />
-        <sub><b>Normal</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/poison.jpg" width="130px" alt="Poison"/>
-        <br />
-        <sub><b>Poison</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/psychic.jpg" width="130px" alt="Psychic"/>
-        <br />
-        <sub><b>Psychic</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/rock.jpg" width="130px" alt="Rock"/>
-        <br />
-        <sub><b>Rock</b></sub>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/steel.jpg" width="130px" alt="Steel"/>
-        <br />
-        <sub><b>Steel</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="#">
-        <img src="https://github.com/darvybm/pokedex-mobile/blob/main/assets/images/backgrounds/water.jpg" width="130px" alt="Water"/>
-        <br />
-        <sub><b>Water</b></sub>
-      </a>
-    </td>
-  </tr>
-  </table>
+#### Same battle on both phones
 
+Two friends who exchange teams see the same battle, without a server. The AI has no randomness of
+its own, and the engine's random numbers come from a seed computed from the contents of both teams
+(`BattleSeed`): eight FNV-1a passes over the two teams in JSON give a 64-digit Showdown seed. The
+same two teams always give the same seed, so both phones simulate the same battle. "Again" adds a
+round number to the seed for a new battle between the same teams.
 
-- **Color Assignment with `Colors.dart` Class**  
-    A small service called `color.dart` was developed, where a set of colors is defined for each Pokémon type. This allows these colors to be used later for gradients, backgrounds, and more.
-  
-    <table border="1" cellpadding="10" style="border-collapse: collapse; width: 100%; text-align: left;">
-    <thead>
-      <tr>
-        <th>Tipo</th>
-        <th>Color</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>Bug</td>
-        <td><img src="https://via.placeholder.com/20/92BD2D/92BD2D?text=+" alt="Bug Color"/> #92BD2D</td>
-      </tr>
-      <tr>
-        <td>Dark</td>
-        <td><img src="https://via.placeholder.com/20/585660/585660?text=+" alt="Dark Color"/> #585660</td>
-      </tr>
-      <tr>
-        <td>Water</td>
-        <td><img src="https://via.placeholder.com/20/539DDF/539DDF?text=+" alt="Water Color"/> #539DDF</td>
-      </tr>
-      <tr>
-        <td>Electric</td>
-        <td><img src="https://via.placeholder.com/20/F2D94E/F2D94E?text=+" alt="Electric Color"/> #F2D94E</td>
-      </tr>
-      <tr>
-        <td>Fairy</td>
-        <td><img src="https://via.placeholder.com/20/EF90E6/EF90E6?text=+" alt="Fairy Color"/> #EF90E6</td>
-      </tr>
-      <tr>
-        <td>Fire</td>
-        <td><img src="https://via.placeholder.com/20/FBA64C/FBA64C?text=+" alt="Fire Color"/> #FBA64C</td>
-      </tr>
-      <tr>
-        <td>Fighting</td>
-        <td><img src="https://via.placeholder.com/20/D3425F/D3425F?text=+" alt="Fighting Color"/> #D3425F</td>
-      </tr>
-      <tr>
-        <td>Flying</td>
-        <td><img src="https://via.placeholder.com/20/8AA5DA/8AA5DA?text=+" alt="Flying Color"/> #8AA5DA</td>
-      </tr>
-      <tr>
-        <td>Ghost</td>
-        <td><img src="https://via.placeholder.com/20/5160B7/5160B7?text=+" alt="Ghost Color"/> #5160B7</td>
-      </tr>
-      <tr>
-        <td>Grass</td>
-        <td><img src="https://via.placeholder.com/20/60BD58/60BD58?text=+" alt="Grass Color"/> #60BD58</td>
-      </tr>
-      <tr>
-        <td>Ground</td>
-        <td><img src="https://via.placeholder.com/20/DA7C4D/DA7C4D?text=+" alt="Ground Color"/> #DA7C4D</td>
-      </tr>
-      <tr>
-        <td>Ice</td>
-        <td><img src="https://via.placeholder.com/20/51C4B6/51C4B6?text=+" alt="Ice Color"/> #51C4B6</td>
-      </tr>
-      <tr>
-        <td>Normal</td>
-        <td><img src="https://via.placeholder.com/20/9FA19E/9FA19E?text=+" alt="Normal Color"/> #9FA19E</td>
-      </tr>
-      <tr>
-        <td>Poison</td>
-        <td><img src="https://via.placeholder.com/20/B763CF/B763CF?text=+" alt="Poison Color"/> #B763CF</td>
-      </tr>
-      <tr>
-        <td>Psychic</td>
-        <td><img src="https://via.placeholder.com/20/FA8582/FA8582?text=+" alt="Psychic Color"/> #FA8582</td>
-      </tr>
-      <tr>
-        <td>Rock</td>
-        <td><img src="https://via.placeholder.com/20/C9BC8A/C9BC8A?text=+" alt="Rock Color"/> #C9BC8A</td>
-      </tr>
-      <tr>
-        <td>Steel</td>
-        <td><img src="https://via.placeholder.com/20/478491/478491?text=+" alt="Steel Color"/> #478491</td>
-      </tr>
-      <tr>
-        <td>Dragon</td>
-        <td><img src="https://via.placeholder.com/20/539DDF/539DDF?text=+" alt="Dragon Color"/> #539DDF</td>
-      </tr>
-    </tbody>
-  </table>
+### The AI
 
+The AI (`lib/domain/battle/battle_ai.dart`) decides both sides. It is written in Dart, plays with
+full information (it sees both teams), and is deterministic: given the same snapshot it always
+makes the same choice.
 
----
+**One turn as a simultaneous game.** In a Pokémon battle both players choose at the same time, so
+the AI treats each turn as a two-player zero-sum game:
 
-## How to Use
+1. **Options.** It lists its own options (every usable move and every possible switch) and the
+   foe's options (its moves and switches).
+2. **Payoff matrix.** For each pair of options, it plays the turn out on its own model of the
+   battle and scores the position it leads to. The model follows the real order of a turn: switches
+   first, then priority and speed (with paralysis, boosts and Trick Room), accuracy, damage with
+   its roll spread and critical hits, the chance to knock out, sleep, freeze and paralysis, drain,
+   recoil and Life Orb, secondary status, stat changes, screens, hazards, pivot moves such as
+   U-turn, phazing, Substitute, and end-of-turn effects (burn, poison, Leech Seed, Leftovers).
+   Outcomes with a chance, such as a knockout that depends on the roll, are averaged by their
+   probability.
+3. **Equilibrium.** The matrix is solved approximately by fictitious play (400 rounds), which gives
+   the foe's best mixed strategy: how often a well-playing foe would choose each option.
+4. **Choice.** Each option is scored by a weighted blend of its expected value against that mixed
+   strategy and its value against the foe's most punishing reply if the foe stays in. A move that
+   the Pokémon in front is immune to is penalized, as is switching again right after a switch.
+
+The result is a choice that holds up against the foe's best replies, instead of one that only works
+if the foe plays badly.
+
+**Evaluating a position.** A position is worth the material of each side: the HP fraction of each
+Pokémon plus a bonus for each one still standing, minus the hazard damage the benched Pokémon will
+take when they come in. Material alone favors short-sighted trades, so the evaluation adds a
+**projection of the rest of the battle**: the two Pokémon in front trade their best hits; whoever
+falls is replaced by its side's best pick; and so on, for up to 12 turns. Following the chain means
+that a knockout now is never worth less than the same knockout later. A small term rewards stat
+stages that improve offense.
+
+**Switching in.** After a faint, the AI sends the Pokémon whose position, evaluated the same way,
+is best for its side. The projection plays out the duel each candidate faces.
+
+**Mega Evolution.** A Pokémon holding its Mega Stone evolves on its first move.
+
+The weights of the blend and of the evaluation live in `AiStyle`, so a different playing style is a
+different set of numbers rather than different code.
+
+### How the AI is tested
+
+`test/battle/ai_benchmark_test.dart` plays the AI against two baseline players on the real Showdown
+engine, run through Node.js:
+
+- a **random** player, which picks any legal option;
+- a **greedy** player, which always uses the move with the highest expected damage and switches in
+  the Pokémon that hits hardest.
+
+Each pairing of random teams is played twice with the teams swapped, so neither side wins by having
+the better team. The test fails unless the AI wins at least **95%** of its games against the random
+player and **65%** against the greedy one, wastes fewer than 2% of its moves (on an immune target,
+for example), and switches back and forth in fewer than 3% of its turns. It also checks that no
+choice is ever rejected by the engine.
+
+```bash
+cd tool/showdown && npm install      # once
+BATTLE_BENCH=60 flutter test test/battle
+```
+
+`BATTLE_BENCH` sets the number of team pairings per opponent (10 by default). Small samples swing
+by several points, so changes to the AI are judged on large runs.
+
+### From the battle log to the animated scene
+
+1. `BattleLog.parse` reads Showdown's protocol into typed events: switches, moves, damage and
+   healing, critical hits and effectiveness, status, stat changes, weather, Mega Evolution and form
+   changes, faints and the winner.
+2. `BattleScript` keeps the events worth showing, gives each one a duration, and moves the
+   "critical hit" and "super effective" messages after the hit, as in the games. It also computes
+   the state of the field (HP, status, active Pokémon, weather) after every event, so playback can
+   be paused, sped up or skipped at any point.
+3. The scene draws that state on the arena: Pokémon Showdown's animated sprites standing on their
+   platforms, HP gauges with a damage trail, move effects painted with Flutter's canvas, the
+   Pokémon's cries and synthesized sound effects. A Mega Evolution switches to the Mega's sprite.
+4. The intro opens straight onto the first turn, and the result animation starts from the last
+   blow.
+
+All the animation is drawn with Flutter's own canvas and widgets, without game or animation
+engines.
+
+## Generated teams
+
+`TeamBuilder` (`lib/domain/team_builder.dart`) builds a full team in one of three ways: at random,
+around a Pokémon the user picks, or of a single type. It works from the local catalog:
+
+1. **Pool.** Species only (no alternate forms), without legendary or mythical Pokémon. When there
+   are enough, only fully evolved ones, those with a base stat total of 450 or more.
+2. **Greedy picks.** The team is completed one member at a time. Each candidate gets a score:
+   - points for each type the team is currently weak to that the candidate resists;
+   - a penalty for each weakness it would add, larger when the team already has it;
+   - a penalty for repeating a main type already on the team (or, for a single-type team,
+     repeating the same type pair);
+   - a bonus that grows with its base stat total;
+   - a small random term, so each build is different.
+3. The best candidate joins the team, and the scores are computed again for the next pick.
+
+Each member then gets its suggested battle set, which the user can change later.
+
+## Sharing teams
+
+| Format | What it carries | Typical use |
+|---|---|---|
+| **Short code** (`PKDX2:...`) | The whole team with its sets, about 150 characters | Sending a team by chat, or to a friend for a battle |
+| **QR code** | The same short code | Exchanging teams in person; it can also be read from a picture |
+| **File** (`.json`) | One or several teams, with names, colors and sets | Backups and moving teams to another phone |
+| **Showdown text** | Each set in Pokémon Showdown's format | Using a team in Pokémon Showdown and other team tools |
+| **Image card** | The team as a picture, in story or square format | Social media |
+
+The short code packs the team into bits using the games' own numbers for every species, move,
+ability, item and nature (`team_code.dart`, with tables generated by `npm run codes` in
+`tool/showdown`). Any of these formats can be pasted, scanned or opened to import a team.
+
+## Getting started
 
 ### Requirements
 
-- **Dart SDK**: Ensure that you have the Dart SDK installed on your machine.
-- **Flutter SDK**: Install Flutter SDK version 3.22.2.
+- **Flutter 3.44** (Dart 3.12)
+- **Android SDK** and an Android device or emulator
+- **Node.js** (current LTS), only to rebuild the battle engine or run the AI benchmark
 
-   ```bash
-   flutter --version
-   ```
+### Run the app
 
-   Make sure the version is 3.22.2.
+```bash
+git clone https://github.com/darvybm/pokedex-mobile.git
+cd pokedex-mobile
+flutter pub get
+flutter run
+```
 
-> [!CAUTION]  
-> The app may not work with recent versions of Flutter due to some deprecations. It is recommended to use Flutter SDK version 3.22.2.
+The battle engine is already bundled in `assets/battle/showdown.js`, so Node.js is not needed to
+run the app. On first launch the app syncs the Pokédex catalog from PokeAPI, which takes a few
+seconds and requires a connection.
 
-To run the application, follow these steps:
+To build a release APK:
 
-1. **Clone the Repository**
+```bash
+flutter build apk --release
+```
 
-   Clone the repository to your local machine using Git:
+### Rebuild the battle engine
 
-   ```bash
-   git clone https://github.com/darvybm/pokedex-mobile.git
-   ```
+```bash
+cd tool/showdown
+npm install
+npm test             # the engine API's own tests
+npm run build        # writes assets/battle/showdown.js
+```
 
-2. **Install Dependencies**
+## Project structure
 
-   Navigate to the project directory and run the following command to install all the necessary dependencies:
+```
+pokedex-mobile/
+├── lib/
+│   ├── data/
+│   │   ├── battle/         Showdown engine on QuickJS, in a background isolate
+│   │   ├── local/          SQLite database and data access objects
+│   │   ├── remote/         PokeAPI client and parsers
+│   │   └── repositories/   Pokémon, teams, sets, collection, rivals, battle history
+│   ├── domain/
+│   │   ├── battle/         AI, snapshot, log parser, script, seed, team codes and files
+│   │   └── ...             models, team analysis, team builder, quiz, evolution
+│   ├── l10n/               English and Spanish texts (ARB) and generated localizations
+│   └── presentation/
+│       ├── providers/      Riverpod providers
+│       ├── screens/        one folder per area: detail, teams, collection, battle
+│       │   └── battle/scene/   arena, intro, effects, sound, result
+│       ├── widgets/        shared widgets
+│       └── theme/          colors, typography and shapes
+├── assets/
+│   ├── battle/             engine bundle, arenas and sound effects
+│   ├── fonts/              Plus Jakarta Sans
+│   └── images/types/       type icons
+├── test/                   unit and widget tests, plus the AI benchmark
+└── tool/
+    ├── showdown/           engine API (engine.js), build, tests and code tables
+    └── sfx/                generator of the sound effects
+```
 
-   ```bash
-   cd pokedex-mobile
-   flutter pub get
-   ```
+## Development
 
-3. **Configure the Project**
+| Task | Command |
+|---|---|
+| Run | `flutter run` |
+| Test | `flutter test` |
+| AI benchmark (needs `npm install` in `tool/showdown`) | `BATTLE_BENCH=60 flutter test test/battle` |
+| Format | `dart format lib test` |
+| Lint | `dart analyze` |
+| Regenerate localizations | `flutter gen-l10n` |
+| Rebuild the battle engine | `npm run build` in `tool/showdown` |
+| Regenerate team code tables | `npm run codes` in `tool/showdown` |
 
-   Make sure your `pokeapi.co` API is set up if needed. You can modify the configurations in the `lib/services/api_service.dart` file.
+Code, identifiers and commit messages are in English; interface texts live in `lib/l10n/` in
+English and Spanish. Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 
-4. **Run the Application**
+## Roadmap
 
-   Run the application on an emulator or connected device with:
+- Team preview before a battle, with the lead chosen against the rival's team
+- Mini tournaments between several teams, played back one battle after another
 
-   ```bash
-   flutter run
-   ```
+## Credits
 
-   You can also build a production version with:
+- Pokémon data and sprites: [PokeAPI](https://pokeapi.co) and its
+  [sprite repository](https://github.com/PokeAPI/sprites).
+- Battle engine: [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) by Smogon,
+  through [`@pkmn/sim`](https://github.com/pkmn/ps), both under the MIT License
+  (`assets/battle/LICENSE-pokemon-showdown.txt`).
+- Pokémon cries come from PokeAPI's [cries repository](https://github.com/PokeAPI/cries). Sound effects are synthesized by `tool/sfx/synth.py`.
 
-   ```bash
-   flutter build apk
-   ```
+DexLab is a personal, non-commercial project. Pokémon and its names are trademarks of Nintendo,
+Game Freak and The Pokémon Company; this project is not affiliated with or endorsed by them.
 
-## Contributors
-Here are the contributors to this project:
+## Contributing
+
+Contributions are welcome. Please open an issue to discuss larger changes first. Before sending a
+pull request, run `dart format lib test`, `dart analyze` and `flutter test`; for changes to the AI,
+include a benchmark run.
+
+### Contributors
 
 <table>
   <tr>
-    <td align="center">
+    <td align="center" width="120">
       <a href="https://github.com/darvybm">
-        <img src="https://github.com/darvybm.png" width="100px;" alt="Your Name"/>
-        <br />
-        <sub><b>Darvy Betances</b></sub>
+        <img src="https://images.weserv.nl/?url=github.com/darvybm.png&w=88&h=88&fit=cover&mask=circle" width="88" alt="darvybm"><br>
+        <sub><b>darvybm</b></sub>
       </a>
     </td>
-    <td align="center">
+    <td align="center" width="120">
       <a href="https://github.com/eduardoMR179">
-        <img src="https://github.com/eduardoMR179.png" width="100px;" alt="Your Name"/>
-        <br />
-        <sub><b>Eduardo Martínez</b></sub>
+        <img src="https://images.weserv.nl/?url=github.com/eduardoMR179.png&w=88&h=88&fit=cover&mask=circle" width="88" alt="eduardoMR179"><br>
+        <sub><b>eduardoMR179</b></sub>
       </a>
     </td>
   </tr>
 </table>
 
 ## License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## Contact Me
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+
+## Contact
 
 <p align="center">
-  <a href="https://www.linkedin.com/in/darvybm" target="_blank">
-    <img src="https://img.shields.io/badge/LinkedIn-@darvybm-blue?style=flat&logo=linkedin&logoColor=white" alt="LinkedIn Badge"/>
-  </a>
-  <a href="mailto:darvybm@gmail.com" target="_blank">
-    <img src="https://img.shields.io/badge/Email-Contact%20Me-orange" alt="Email Badge"/>
-  </a>
-</p>
+  <a href="https://www.linkedin.com/in/darvybm"><img src="https://img.shields.io/badge/LinkedIn-darvybm-1C1B22?style=for-the-badge&logo=linkedin&logoColor=white&labelColor=0A66C2" alt="LinkedIn: darvybm"></a>
+  <a href="https://github.com/darvybm"><img src="https://img.shields.io/badge/GitHub-darvybm-1C1B22?style=for-the-badge&logo=github&logoColor=white&labelColor=24292F" alt="GitHub: darvybm"></a></p>

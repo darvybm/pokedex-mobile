@@ -180,7 +180,7 @@ class BattleAi implements BattlePlayer {
     var bestValue = double.negativeInfinity;
     for (final mon in s.bench) {
       final board = start.copy();
-      model.switchIn(board.mine, mon.slot);
+      model.switchIn(board, true, mon.slot);
       final value = model.evaluate(board);
       if (value > bestValue + 1e-9) {
         best = mon.slot;
@@ -302,7 +302,13 @@ class _Unit {
       boosts = Map.of(mon.boosts),
       item = mon.item,
       sub = mon.volatiles.contains('substitute'),
-      seeded = mon.volatiles.contains('leechseed');
+      seeded = mon.volatiles.contains('leechseed'),
+      lastMove = mon.lastMove,
+      lockedMove = mon.lockedMove,
+      lockTurns = mon.lockTurns,
+      taunt = mon.tauntTurns,
+      confused = mon.volatiles.contains('confusion') ? 2 : 0,
+      recharging = mon.volatiles.contains('mustrecharge');
 
   _Unit.copy(_Unit other)
     : mon = other.mon,
@@ -314,7 +320,14 @@ class _Unit {
       item = other.item,
       sub = other.sub,
       seeded = other.seeded,
-      protecting = other.protecting;
+      protecting = other.protecting,
+      lastMove = other.lastMove,
+      lockedMove = other.lockedMove,
+      lockTurns = other.lockTurns,
+      taunt = other.taunt,
+      flinch = other.flinch,
+      confused = other.confused,
+      recharging = other.recharging;
 
   final MonState mon;
   double hp;
@@ -326,6 +339,23 @@ class _Unit {
   bool sub;
   bool seeded;
   bool protecting = false;
+  String? lastMove;
+
+  /// The move a Choice item or Encore holds it to.
+  String? lockedMove;
+
+  /// Encore turns left (0 with a Choice lock, which lasts until it leaves).
+  int lockTurns;
+
+  /// Taunt turns left.
+  int taunt;
+  bool flinch = false;
+
+  /// Confusion turns left.
+  int confused;
+
+  /// Must skip its next turn (Hyper Beam).
+  bool recharging;
 
   bool get alive => hp > 0;
 
@@ -338,7 +368,18 @@ class _Unit {
     sub = false;
     seeded = false;
     protecting = false;
+    lockedMove = null;
+    lockTurns = 0;
+    taunt = 0;
+    flinch = false;
+    confused = 0;
+    recharging = false;
     if (status == 'tox') toxic = 1;
+    if (alive && mon.ability == 'regenerator') hp = math.min(1, hp + 1 / 3);
+    if (mon.ability == 'naturalcure') {
+      status = null;
+      sleep = 0;
+    }
   }
 }
 
@@ -349,7 +390,8 @@ class _Team {
     : units = [for (final unit in other.units) _Unit.copy(unit)],
       active = other.active,
       conditions = Map.of(other.conditions),
-      newScreens = Set.of(other.newScreens);
+      newScreens = Set.of(other.newScreens),
+      incoming = other.incoming;
 
   final List<_Unit> units;
 
@@ -357,6 +399,9 @@ class _Team {
   int active;
   final Map<String, int> conditions;
   Set<String> newScreens = {};
+
+  /// Damage of a Future Sight still to land on whoever is in front.
+  double incoming = 0;
 
   _Unit unit(int slot) => units[slot - 1];
 
@@ -381,7 +426,7 @@ class _Board {
   final _Team mine;
   final _Team theirs;
   bool trickRoom;
-  final String? weather;
+  String? weather;
 
   _Team team(bool isMine) => isMine ? mine : theirs;
 }
@@ -494,7 +539,7 @@ class _Model {
   /// Damage the hazards on [team]'s side deal to [unit] coming in.
   static double entryCost(_Unit unit, Map<String, int> conditions) {
     final mon = unit.mon;
-    if (mon.item == 'heavydutyboots' || mon.ability == 'magicguard') return 0;
+    if (unit.item == 'heavydutyboots' || mon.ability == 'magicguard') return 0;
     var cost = 0.0;
     if (conditions.containsKey('stealthrock')) cost += 0.125 * math.pow(2, mon.rockWeakness);
     if (mon.grounded) {
@@ -508,24 +553,101 @@ class _Model {
     return cost;
   }
 
-  void switchIn(_Team team, int slot) {
+  void switchIn(_Board board, bool mine, int slot) {
+    final team = board.team(mine);
     team.current?.leaveField();
     team.active = slot;
     final unit = team.unit(slot);
     unit.hp -= entryCost(unit, team.conditions);
-    if (unit.mon.grounded && unit.mon.item != 'heavydutyboots') {
+    if (unit.mon.grounded && unit.item != 'heavydutyboots') {
       final layers = team.conditions['toxicspikes'] ?? 0;
       if (layers > 0 && unit.mon.hasType('Poison')) {
         team.conditions.remove('toxicspikes');
       } else if (layers > 0 && unit.status == null && !unit.mon.hasType('Steel')) {
         unit.status = layers >= 2 ? 'tox' : 'psn';
         unit.toxic = 1;
+        _berryCure(unit);
       }
-      if (team.conditions.containsKey('stickyweb')) {
-        unit.boosts['spe'] = math.max(-6, unit.boost('spe') - 1);
-      }
+      if (team.conditions.containsKey('stickyweb')) _applyBoosts(unit, {'spe': -1}, byFoe: true);
     }
-    if (unit.hp <= 0) unit.hp = 0;
+    if (unit.hp <= 0) {
+      unit.hp = 0;
+      return;
+    }
+    _hurt(unit);
+    // Abilities that act on the way in.
+    final foe = board.team(!mine).current;
+    switch (unit.mon.ability) {
+      case 'intimidate':
+        if (foe == null) break;
+        if (foe.mon.ability == 'guarddog') {
+          _applyBoosts(foe, {'atk': 1}, byFoe: false);
+        } else if (!const {
+          'innerfocus',
+          'oblivious',
+          'owntempo',
+          'scrappy',
+        }.contains(foe.mon.ability)) {
+          _applyBoosts(foe, {'atk': -1}, byFoe: true);
+        }
+      case 'drizzle':
+        board.weather = 'raindance';
+      case 'drought':
+        board.weather = 'sunnyday';
+      case 'sandstream':
+        board.weather = 'sandstorm';
+      case 'snowwarning':
+        board.weather = 'snow';
+    }
+  }
+
+  /// Changes [unit]'s stats by [boosts] as its ability and item allow;
+  /// [byFoe] when the foe caused it (Intimidate, a stat-lowering hit).
+  static void _applyBoosts(_Unit unit, Map<String, int> boosts, {required bool byFoe}) {
+    final ability = unit.mon.ability;
+    var lowered = false;
+    for (final entry in boosts.entries) {
+      var delta = entry.value;
+      if (ability == 'contrary') delta = -delta;
+      if (ability == 'simple') delta *= 2;
+      if (delta < 0 &&
+          byFoe &&
+          (const {'clearbody', 'whitesmoke', 'fullmetalbody', 'mirrorarmor'}.contains(ability) ||
+              unit.item == 'clearamulet')) {
+        continue;
+      }
+      final before = unit.boost(entry.key);
+      final after = (before + delta).clamp(-6, 6);
+      unit.boosts[entry.key] = after;
+      if (after < before && byFoe) lowered = true;
+    }
+    if (lowered && ability == 'defiant') unit.boosts['atk'] = (unit.boost('atk') + 2).clamp(-6, 6);
+    if (lowered && ability == 'competitive') {
+      unit.boosts['spa'] = (unit.boost('spa') + 2).clamp(-6, 6);
+    }
+    if (unit.item == 'whiteherb' && unit.boosts.values.any((v) => v < 0)) {
+      unit.boosts.updateAll((_, v) => math.max(0, v));
+      unit.item = '';
+    }
+  }
+
+  /// A berry that cures [unit]'s new status (Lum, Chesto).
+  static void _berryCure(_Unit unit) {
+    final status = unit.status;
+    if (status == null) return;
+    if (unit.item == 'lumberry' || (unit.item == 'chestoberry' && status == 'slp')) {
+      unit.status = null;
+      unit.sleep = 0;
+      unit.item = '';
+    }
+  }
+
+  /// What [unit] does after losing HP: a Sitrus Berry at half HP.
+  static void _hurt(_Unit unit) {
+    if (unit.hp > 0 && unit.hp <= 0.5 && unit.item == 'sitrusberry') {
+      unit.hp = math.min(1, unit.hp + 0.25);
+      unit.item = '';
+    }
   }
 
   /// The Pokémon [team] would send in now, judged by the duel against
@@ -570,8 +692,8 @@ class _Model {
 
   double _cell(_Board start, _Option a, _Option b) {
     final board = start.copy();
-    if (a.isSwitch) switchIn(board.mine, a.slot!);
-    if (b.isSwitch) switchIn(board.theirs, b.slot!);
+    if (a.isSwitch) switchIn(board, true, a.slot!);
+    if (b.isSwitch) switchIn(board, false, b.slot!);
     final acts = <_Act>[
       if (a.move != null) _Act(true, a.move!, board.mine.active),
       if (b.move != null) _Act(false, b.move!, board.theirs.active),
@@ -605,6 +727,14 @@ class _Model {
     final team = board.team(act.mine);
     final user = team.current;
     if (user == null || user.slot != act.userSlot) return _resolve(board, acts, i + 1);
+    if (user.flinch || (user.taunt > 0 && !act.move.damaging)) return _resolve(board, acts, i + 1);
+    // Encore turns the chosen move into the encored one.
+    final locked = user.lockTurns > 0 ? user.lockedMove : null;
+    if (locked != null && act.move.id != locked) {
+      final forced = _movesOf(act.mine, act.userSlot).where((m) => m.id == locked).firstOrNull;
+      if (forced == null) return _resolve(board, acts, i + 1);
+      return _resolve(board, [...acts]..[i] = _Act(act.mine, forced, act.userSlot), i);
+    }
 
     if (user.status == 'slp' && act.move.id != 'sleeptalk') {
       user.sleep -= 1;
@@ -614,13 +744,33 @@ class _Model {
     if (user.status == 'frz') {
       final thawed = board.copy();
       thawed.team(act.mine).unit(act.userSlot).status = null;
-      return 0.8 * _resolve(board, acts, i + 1) + 0.2 * _perform(thawed, acts, i);
+      return 0.8 * _resolve(board, acts, i + 1) + 0.2 * _act(thawed, acts, i);
     }
     if (user.status == 'par') {
       final stuck = board.copy();
-      return 0.25 * _resolve(stuck, acts, i + 1) + 0.75 * _perform(board, acts, i);
+      return 0.25 * _resolve(stuck, acts, i + 1) + 0.75 * _act(board, acts, i);
     }
-    return _perform(board, acts, i);
+    return _act(board, acts, i);
+  }
+
+  /// The moves known for the Pokémon in front: the snapshot's own ones.
+  List<MoveOption> _movesOf(bool mine, int slot) {
+    if (mine) return slot == s.me?.slot ? s.moves : const [];
+    return slot == s.foe?.slot ? s.foeMoves : const [];
+  }
+
+  /// A confused Pokémon hurts itself one time in three instead of moving.
+  double _act(_Board board, List<_Act> acts, int i) {
+    final act = acts[i];
+    final user = board.team(act.mine).unit(act.userSlot);
+    if (user.confused <= 0) return _perform(board, acts, i);
+    user.confused -= 1;
+    if (user.confused == 0) return _perform(board, acts, i);
+    final hurt = board.copy();
+    final self = hurt.team(act.mine).unit(act.userSlot);
+    self.hp = math.max(0, self.hp - 0.1);
+    _hurt(self);
+    return _resolve(hurt, acts, i + 1) / 3 + 2 * _perform(board, acts, i) / 3;
   }
 
   /// Whether a status condition can't stick to [unit].
@@ -647,6 +797,8 @@ class _Model {
     final accuracy = (move.accuracy <= 0 ? 100 : move.accuracy).clamp(0, 100) / 100;
 
     if (move.blocked || move.charge) return next(board);
+    user.lastMove = move.id;
+    if (user.item.startsWith('choice') && user.lockedMove == null) user.lockedMove = move.id;
 
     if (move.damaging) {
       if (target == null || target.protecting) return next(board);
@@ -657,6 +809,11 @@ class _Model {
       final damage =
           move.damageOn(target.slot) * _scale(user, target, foes, physical: move.physical);
       if (damage <= 0) return next(board);
+      if (move.delayed) {
+        // Future Sight lands two turns later on whoever is in front then.
+        foes.incoming = damage;
+        return next(board);
+      }
 
       var value = 0.0;
       if (accuracy < 1) value += (1 - accuracy) * next(board.copy());
@@ -675,23 +832,40 @@ class _Model {
         final hit = board.copy();
         final dealt = target.hp;
         hit.team(!act.mine).unit(target.slot).hp = 0;
+        if (move.secondaryChance >= 1 && move.secondarySelfBoosts.isNotEmpty) {
+          _applyBoosts(
+            hit.team(act.mine).unit(act.userSlot),
+            move.secondarySelfBoosts,
+            byFoe: false,
+          );
+        }
         _afterHit(hit, act, target.slot, dealt);
         value += accuracy * ko * _afterHitTurn(hit, acts, i);
       }
       if (ko < 1) {
         final partial = ko > 0 ? (0.92 * damage + target.hp) / 2 : damage;
         final dealt = math.min(partial, target.hp - 0.004);
-        final chance = move.secondaryStatus != null && !_statusImmune(move.secondaryStatus!, target)
-            ? move.secondaryChance
-            : 0.0;
-        for (final statused in [false, true]) {
-          final weight = statused ? chance : 1 - chance;
+        final statusSticks =
+            move.secondaryStatus != null && !_statusImmune(move.secondaryStatus!, target);
+        final applies =
+            statusSticks ||
+            move.secondaryBoosts.isNotEmpty ||
+            move.secondarySelfBoosts.isNotEmpty ||
+            move.secondaryVolatile != null;
+        final chance = applies ? move.secondaryChance.clamp(0.0, 1.0) : 0.0;
+        for (final triggered in [false, true]) {
+          final weight = triggered ? chance : 1 - chance;
           if (weight <= 0) continue;
           final hit = board.copy();
           final victim = hit.team(!act.mine).unit(target.slot);
           victim.hp -= dealt;
           if (sturdy && victim.item == 'focussash') victim.item = '';
-          if (statused) _inflict(victim, move.secondaryStatus!);
+          _hurt(victim);
+          if (move.superEffectiveOn(target.slot) && victim.item == 'weaknesspolicy') {
+            victim.item = '';
+            _applyBoosts(victim, {'atk': 2, 'spa': 2}, byFoe: false);
+          }
+          if (triggered) _secondary(hit, act, victim, status: statusSticks);
           _afterHit(hit, act, target.slot, dealt);
           value += accuracy * (1 - ko) * weight * _afterHitTurn(hit, acts, i);
         }
@@ -714,9 +888,7 @@ class _Model {
         hit.team(!act.mine).unit(target.slot).seeded = true;
         return accuracy * next(hit) + (1 - accuracy) * next(board);
       case MoveKind.setup:
-        for (final entry in move.boosts.entries) {
-          user.boosts[entry.key] = (user.boost(entry.key) + entry.value).clamp(-6, 6);
-        }
+        _applyBoosts(user, move.boosts, byFoe: false);
         user.hp -= move.hpCost;
         return next(board);
       case MoveKind.recovery:
@@ -724,6 +896,7 @@ class _Model {
           user.hp = 1;
           user.status = 'slp';
           user.sleep = 3;
+          _berryCure(user);
         } else {
           user.hp = math.min(1, user.hp + move.heal);
         }
@@ -744,9 +917,7 @@ class _Model {
         if (move.id == 'defog' || move.id == 'tidyup') {
           foes.conditions.removeWhere((key, _) => _hazards.contains(key));
         }
-        for (final entry in move.selfBoosts.entries) {
-          user.boosts[entry.key] = (user.boost(entry.key) + entry.value).clamp(-6, 6);
-        }
+        _applyBoosts(user, move.selfBoosts, byFoe: false);
         return next(board);
       case MoveKind.protect:
         // Protecting twice in a row rarely works.
@@ -778,17 +949,27 @@ class _Model {
       case MoveKind.debuff:
         if (target == null || target.protecting || target.sub) return next(board);
         final hit = board.copy();
-        final victim = hit.team(!act.mine).unit(target.slot);
-        for (final entry in move.boosts.entries) {
-          victim.boosts[entry.key] = (victim.boost(entry.key) + entry.value).clamp(-6, 6);
-        }
+        _applyBoosts(hit.team(!act.mine).unit(target.slot), move.boosts, byFoe: true);
         return accuracy * next(hit) + (1 - accuracy) * next(board);
       case MoveKind.pivot:
         // Parting Shot, Teleport…: the user goes back to the bench.
         if (team.bench.isNotEmpty) {
           final pick = _replacement(board, act.mine, target);
-          if (pick != null) switchIn(team, pick.slot);
+          if (pick != null) switchIn(board, act.mine, pick.slot);
         }
+        return next(board);
+      case MoveKind.taunt:
+        if (target == null || target.protecting || target.taunt > 0) return next(board);
+        if (target.mon.ability == 'oblivious') return next(board);
+        target.taunt = 3;
+        return next(board);
+      case MoveKind.encore:
+        final last = target?.lastMove;
+        if (target == null || target.protecting || last == null || target.lockTurns > 0) {
+          return next(board);
+        }
+        target.lockedMove = last;
+        target.lockTurns = 3;
         return next(board);
       case MoveKind.attack || MoveKind.other:
         return next(board);
@@ -799,6 +980,25 @@ class _Model {
     unit.status = status;
     if (status == 'slp') unit.sleep = 3;
     if (status == 'tox') unit.toxic = 1;
+    _berryCure(unit);
+  }
+
+  /// A hit's secondary effect: status, stat changes, flinch, confusion.
+  void _secondary(_Board board, _Act act, _Unit victim, {required bool status}) {
+    final move = act.move;
+    if (status) _inflict(victim, move.secondaryStatus!);
+    if (move.secondaryBoosts.isNotEmpty) _applyBoosts(victim, move.secondaryBoosts, byFoe: true);
+    if (move.secondarySelfBoosts.isNotEmpty) {
+      _applyBoosts(board.team(act.mine).unit(act.userSlot), move.secondarySelfBoosts, byFoe: false);
+    }
+    if (move.secondaryVolatile == 'flinch' && victim.mon.ability != 'innerfocus') {
+      victim.flinch = true;
+    }
+    if (move.secondaryVolatile == 'confusion' &&
+        victim.confused == 0 &&
+        victim.mon.ability != 'owntempo') {
+      victim.confused = 3;
+    }
   }
 
   /// The user's side of a hit: drain, recoil, Life Orb, stat changes.
@@ -813,14 +1013,18 @@ class _Model {
       user.hp -= move.recoil * dealt * ratio;
     }
     if (user.item == 'lifeorb' && !magicGuard && user.mon.ability != 'sheerforce') user.hp -= 0.1;
-    for (final entry in move.selfBoosts.entries) {
-      user.boosts[entry.key] = (user.boost(entry.key) + entry.value).clamp(-6, 6);
+    _applyBoosts(user, move.selfBoosts, byFoe: false);
+    if (move.recharge) user.recharging = true;
+    if (move.removesItem) {
+      final victim = board.team(!act.mine).unit(targetSlot);
+      if (victim.alive && victim.mon.itemRemovable) victim.item = '';
     }
     if (move.selfKo) user.hp = 0;
     if (move.clearsHazards) {
       board.team(act.mine).conditions.removeWhere((key, _) => _hazards.contains(key));
     }
     if (user.hp < 0) user.hp = 0;
+    _hurt(user);
   }
 
   /// Continues the turn after a hit, handling U-turn and Dragon Tail.
@@ -831,7 +1035,7 @@ class _Model {
     if (act.move.kind == MoveKind.pivot && user.alive && team.bench.isNotEmpty) {
       final foe = board.team(!act.mine).current;
       final pick = _replacement(board, act.mine, foe);
-      if (pick != null) switchIn(team, pick.slot);
+      if (pick != null) switchIn(board, act.mine, pick.slot);
     }
     if (act.move.kind == MoveKind.phaze) {
       final foes = board.team(!act.mine);
@@ -846,7 +1050,7 @@ class _Model {
     var total = 0.0;
     for (final slot in options) {
       final next = board.copy();
-      switchIn(next.team(mine), slot);
+      switchIn(next, mine, slot);
       total += _resolve(next, acts, i + 1);
     }
     return total / options.length;
@@ -859,6 +1063,16 @@ class _Model {
       if (unit == null) continue;
       _residual(board, unit, board.team(!mine).current);
       unit.protecting = false;
+      unit.flinch = false;
+      if (unit.taunt > 0) unit.taunt -= 1;
+      if (unit.lockTurns > 0) {
+        unit.lockTurns -= 1;
+        if (unit.lockTurns == 0) unit.lockedMove = null;
+      }
+      if (unit.alive && unit.status == null) {
+        if (unit.item == 'toxicorb' && !_statusImmune('tox', unit)) _inflict(unit, 'tox');
+        if (unit.item == 'flameorb' && !_statusImmune('brn', unit)) _inflict(unit, 'brn');
+      }
     }
   }
 
@@ -897,11 +1111,12 @@ class _Model {
       unit.hp -= 1 / 8;
     }
     unit.hp = unit.hp.clamp(0.0, 1.0);
+    _hurt(unit);
   }
 
   // ---------------------------------------------------------- scoring
 
-  /// Value of a position for my side.
+  /// Whether two positions are the same in everything the model tracks.
   static bool _sameBoard(_Board a, _Board b) {
     bool sameMap(Map<String, int> x, Map<String, int> y) {
       final keys = {...x.keys, ...y.keys};
@@ -909,7 +1124,8 @@ class _Model {
     }
 
     bool sameTeam(_Team x, _Team y) {
-      if (x.active != y.active || !sameMap(x.conditions, y.conditions)) return false;
+      if (x.active != y.active || x.incoming != y.incoming) return false;
+      if (!sameMap(x.conditions, y.conditions)) return false;
       for (var i = 0; i < x.units.length; i++) {
         final u = x.units[i];
         final v = y.units[i];
@@ -920,6 +1136,11 @@ class _Model {
             u.item != v.item ||
             u.sub != v.sub ||
             u.seeded != v.seeded ||
+            u.lockedMove != v.lockedMove ||
+            u.lockTurns != v.lockTurns ||
+            u.taunt != v.taunt ||
+            u.confused != v.confused ||
+            u.recharging != v.recharging ||
             !sameMap(u.boosts, v.boosts)) {
           return false;
         }
@@ -927,9 +1148,13 @@ class _Model {
       return true;
     }
 
-    return a.trickRoom == b.trickRoom && sameTeam(a.mine, b.mine) && sameTeam(a.theirs, b.theirs);
+    return a.trickRoom == b.trickRoom &&
+        a.weather == b.weather &&
+        sameTeam(a.mine, b.mine) &&
+        sameTeam(a.theirs, b.theirs);
   }
 
+  /// Value of a position for my side.
   double evaluate(_Board board) {
     if (board.theirs.defeated) return board.mine.defeated ? 0 : 50 + _material(board.mine);
     if (board.mine.defeated) return -50 - _material(board.theirs);
@@ -961,6 +1186,14 @@ class _Model {
   double _project(_Board start) {
     final board = start.copy();
     final before = _material(board.mine) - _material(board.theirs);
+    for (final team in [board.mine, board.theirs]) {
+      final target = team.current;
+      if (team.incoming > 0 && target != null) {
+        target.hp = math.max(0, target.hp - team.incoming);
+        _hurt(target);
+      }
+      team.incoming = 0;
+    }
     var budget = projectionTurns;
     while (budget > 0) {
       var me = board.mine.current;
@@ -968,16 +1201,16 @@ class _Model {
       if (me == null) {
         me = _replacement(board, true, foe ?? board.theirs.bench.firstOrNull);
         if (me == null) break;
-        switchIn(board.mine, me.slot);
+        switchIn(board, true, me.slot);
         if (!me.alive) continue;
       }
       if (foe == null) {
         foe = _replacement(board, false, me);
         if (foe == null) break;
-        switchIn(board.theirs, foe.slot);
+        switchIn(board, false, foe.slot);
         if (!foe.alive) continue;
       }
-      final used = _fight(board, me, foe, budget);
+      final used = _fight(board, me, foe, budget, locks: budget == projectionTurns);
       budget -= used;
       if (me.alive && foe.alive) break;
     }
@@ -986,17 +1219,25 @@ class _Model {
 
   /// [me] and [foe] trade their best hits until one falls or [turns] pass;
   /// returns the turns used. On a speed tie both hit every turn.
-  int _fight(_Board board, _Unit me, _Unit foe, int turns) {
+  int _fight(_Board board, _Unit me, _Unit foe, int turns, {bool locks = true}) {
     final order = _order(board, me, board.mine, foe, board.theirs);
-    final toFoe =
+    final toFoeFree =
         _bestHit(true, me.slot, foe.slot) *
         _scale(me, foe, board.theirs, physical: me.mon.physical);
-    final toMe =
+    final toMeFree =
         _bestHit(false, foe.slot, me.slot) *
         _scale(foe, me, board.mine, physical: foe.mon.physical);
+    // A Choice item or Encore keeps a Pokémon on one move.
+    // Only in the duel at hand: against the next foe it can switch out.
+    final lockedToFoe = locks ? _lockedHit(board, true, me, foe) : null;
+    final lockedToMe = locks ? _lockedHit(board, false, foe, me) : null;
+    final meLock = me.lockTurns > 0 ? me.lockTurns : turns;
+    final foeLock = foe.lockTurns > 0 ? foe.lockTurns : turns;
     var turn = 0;
     while (turn < turns && me.alive && foe.alive) {
       turn++;
+      final toFoe = lockedToFoe != null && turn <= meLock ? lockedToFoe : toFoeFree;
+      final toMe = lockedToMe != null && turn <= foeLock ? lockedToMe : toMeFree;
       if (order > 0) {
         _strike(me, foe, toFoe);
         _strike(foe, me, toMe);
@@ -1018,8 +1259,23 @@ class _Model {
     return math.max(turn, 1);
   }
 
+  /// Damage of the move [unit] is locked into on [target], if it's locked
+  /// into one of the snapshot's known moves.
+  double? _lockedHit(_Board board, bool mine, _Unit unit, _Unit target) {
+    final id = unit.lockedMove;
+    if (id == null) return null;
+    final move = _movesOf(mine, unit.slot).where((m) => m.id == id).firstOrNull;
+    if (move == null) return null;
+    final defenders = board.team(!mine);
+    return move.damageOn(target.slot) * _scale(unit, target, defenders, physical: move.physical);
+  }
+
   static void _strike(_Unit attacker, _Unit defender, double damage) {
     if (!attacker.alive || !defender.alive) return;
+    if (attacker.recharging) {
+      attacker.recharging = false;
+      return;
+    }
     if (attacker.status == 'slp') {
       attacker.sleep -= 1;
       if (attacker.sleep > 0) return;
@@ -1033,6 +1289,7 @@ class _Model {
       return;
     }
     defender.hp = math.max(0, defender.hp - damage * rate);
+    _hurt(defender);
   }
 
   static int _offenseStages(_Unit unit) {

@@ -35,6 +35,8 @@ enum MoveKind {
   haze,
   screen,
   debuff,
+  taunt,
+  encore,
   other;
 
   static MoveKind fromName(String name) => switch (name) {
@@ -53,6 +55,8 @@ enum MoveKind {
     'haze' => haze,
     'screen' => screen,
     'debuff' => debuff,
+    'taunt' => taunt,
+    'encore' => encore,
     _ => other,
   };
 }
@@ -100,6 +104,10 @@ class MonState {
     this.rockImmune = false,
     this.grounded = true,
     this.lastMove,
+    this.lockedMove,
+    this.lockTurns = 0,
+    this.tauntTurns = 0,
+    this.itemRemovable = false,
   });
 
   factory MonState.fromJson(Map<String, dynamic> json) => MonState(
@@ -123,6 +131,10 @@ class MonState {
     rockImmune: json['rockImmune'] as bool? ?? false,
     grounded: json['grounded'] as bool? ?? true,
     lastMove: json['lastMove'] as String?,
+    lockedMove: json['lockedMove'] as String?,
+    lockTurns: _int(json['lockTurns']),
+    tauntTurns: _int(json['tauntTurns']),
+    itemRemovable: json['itemRemovable'] as bool? ?? false,
   );
 
   /// 1-based position in the team's current order, for `switch N`.
@@ -158,6 +170,18 @@ class MonState {
   final bool rockImmune;
   final bool grounded;
   final String? lastMove;
+
+  /// The move a Choice item or Encore holds it to.
+  final String? lockedMove;
+
+  /// Encore turns left (0 for a Choice lock, which lasts until it leaves).
+  final int lockTurns;
+
+  /// Taunt turns left.
+  final int tauntTurns;
+
+  /// Whether Knock Off can take its item.
+  final bool itemRemovable;
 
   bool get alive => !fainted && hp > 0;
 
@@ -196,6 +220,12 @@ class MoveOption {
     this.clearsHazards = false,
     this.secondaryStatus,
     this.secondaryChance = 0,
+    this.secondaryBoosts = const {},
+    this.secondarySelfBoosts = const {},
+    this.secondaryVolatile,
+    this.removesItem = false,
+    this.superEffective = const [],
+    this.delayed = false,
   });
 
   factory MoveOption.fromJson(Map<String, dynamic> json) => MoveOption(
@@ -223,6 +253,14 @@ class MoveOption {
     clearsHazards: json['clearsHazards'] as bool? ?? false,
     secondaryStatus: json['secondaryStatus'] as String?,
     secondaryChance: _double(json['secondaryChance']),
+    secondaryBoosts: _ints(json['secondaryBoosts']),
+    secondarySelfBoosts: _ints(json['secondarySelfBoosts']),
+    secondaryVolatile: json['secondaryVolatile'] as String?,
+    removesItem: json['removesItem'] as bool? ?? false,
+    superEffective: [
+      for (final v in json['superEffective'] as List<dynamic>? ?? const []) v == true,
+    ],
+    delayed: json['delayed'] as bool? ?? false,
   );
 
   /// 1-based position for the engine's `move N` choice (mine only).
@@ -264,7 +302,36 @@ class MoveOption {
   final bool needsFoeAttack;
   final bool clearsHazards;
   final String? secondaryStatus;
+
+  /// Chance of the secondary effect (status, stat changes, flinch…).
   final double secondaryChance;
+
+  /// Stat changes the secondary effect gives the target.
+  final Map<String, int> secondaryBoosts;
+
+  /// Stat changes the secondary effect gives the user (Rapid Spin).
+  final Map<String, int> secondarySelfBoosts;
+
+  /// `flinch` or `confusion` from the secondary effect.
+  final String? secondaryVolatile;
+
+  /// Takes the target's item (Knock Off).
+  final bool removesItem;
+
+  /// Whether the hit is super effective, per opposing slot.
+  final List<bool> superEffective;
+
+  /// Hits two turns later (Future Sight).
+  final bool delayed;
+
+  bool get hasSecondary =>
+      secondaryStatus != null ||
+      secondaryBoosts.isNotEmpty ||
+      secondarySelfBoosts.isNotEmpty ||
+      secondaryVolatile != null;
+
+  bool superEffectiveOn(int slot) =>
+      slot >= 1 && slot <= superEffective.length && superEffective[slot - 1];
 
   bool get physical => category == 'Physical';
 

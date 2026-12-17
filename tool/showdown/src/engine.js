@@ -457,10 +457,24 @@ function moveInfo(battle, source, foeSide, moveId, cache) {
     }
     if (['suckerpunch', 'thunderclap'].includes(move.id)) info.needsFoeAttack = true;
     if (['fakeout', 'firstimpression'].includes(move.id) && source.activeMoveActions > 0) info.blocked = true;
-    if (move.secondary && move.secondary.status && move.secondary.chance) {
-      info.secondaryStatus = move.secondary.status;
-      info.secondaryChance = move.secondary.chance / 100;
+    // The first secondary effect that does something, with its chance as
+    // the user's ability and the target's protections leave it.
+    const secondary = (move.secondaries || []).find(sec =>
+      sec.status || sec.boosts || (sec.self && sec.self.boosts) || ['flinch', 'confusion'].includes(sec.volatileStatus));
+    if (secondary && source.ability !== 'sheerforce') {
+      const shielded = target && (target.ability === 'shielddust' || target.item === 'covertcloak');
+      let chance = (secondary.chance || 100) / 100;
+      if (source.ability === 'serenegrace') chance = Math.min(1, chance * 2);
+      if (!shielded && secondary.status) info.secondaryStatus = secondary.status;
+      if (!shielded && secondary.boosts) info.secondaryBoosts = secondary.boosts;
+      if (!shielded && ['flinch', 'confusion'].includes(secondary.volatileStatus)) info.secondaryVolatile = secondary.volatileStatus;
+      if (secondary.self && secondary.self.boosts) info.secondarySelfBoosts = secondary.self.boosts;
+      info.secondaryChance = chance;
     }
+    if (move.id === 'knockoff') info.removesItem = true;
+    // Whether the hit is super effective on each Pokémon (Weakness Policy).
+    info.superEffective = foeSide.pokemon.map(pokemon =>
+      !pokemon.fainted && pokemon.runImmunity(move.type) && battle.dex.getEffectiveness(move.type, pokemon) > 0);
     if (move.id === 'rapidspin' || move.id === 'mortalspin') info.clearsHazards = true;
     // Future Sight hits two turns later, and only one can be pending.
     if (move.flags.futuremove) {
@@ -530,6 +544,11 @@ function moveInfo(battle, source, foeSide, moveId, cache) {
     info.kind = 'substitute';
   } else if (move.selfSwitch) {
     info.kind = 'pivot';
+  } else if (move.id === 'taunt') {
+    info.kind = 'taunt';
+  } else if (move.id === 'encore') {
+    info.kind = 'encore';
+    info.blocked = info.blocked || !target || !target.lastMove || target.lastMove.id === 'encore' || !!target.volatiles.encore;
   } else if (move.id === 'trickroom') {
     info.kind = 'trickroom';
   } else if (move.id === 'haze' || move.id === 'clearsmog') {
@@ -567,6 +586,15 @@ function monInfo(battle, pokemon, index) {
     rockImmune: !pokemon.runImmunity('Rock'),
     grounded: !!pokemon.isGrounded(),
     lastMove: pokemon.lastMove ? pokemon.lastMove.id : null,
+    // The move Choice items or Encore hold it to, and Encore's turns left.
+    lockedMove: pokemon.volatiles.encore ? pokemon.volatiles.encore.move
+      : pokemon.volatiles.choicelock ? pokemon.volatiles.choicelock.move : null,
+    lockTurns: pokemon.volatiles.encore ? pokemon.volatiles.encore.duration || 3 : 0,
+    tauntTurns: pokemon.volatiles.taunt ? pokemon.volatiles.taunt.duration || 3 : 0,
+    // Whether Knock Off can take its item.
+    itemRemovable: !!pokemon.item && pokemon.ability !== 'stickyhold' &&
+      !battle.dex.items.get(pokemon.item).megaStone && !battle.dex.items.get(pokemon.item).zMove &&
+      !(pokemon.species.requiredItems || []).includes(battle.dex.items.get(pokemon.item).name),
   };
 }
 

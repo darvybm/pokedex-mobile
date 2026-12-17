@@ -75,10 +75,55 @@ class BattleAi implements BattlePlayer {
     if (theirs.isEmpty) theirs.add(const _Option.pass());
 
     final start = model.initial();
-    final matrix = [
-      for (final a in mine) [for (final b in theirs) model.cell(start, a, b)],
-    ];
-    final foeMix = _solve(matrix);
+    final raw = <List<double>>[];
+    // Pairs of choices after which the position is exactly as it was (say
+    // Spikes laid and Defog clearing them in the same turn).
+    final still = <List<bool>>[];
+    for (final a in mine) {
+      final values = <double>[];
+      final same = <bool>[];
+      for (final b in theirs) {
+        values.add(model.cell(start, a, b));
+        same.add(model.lastCellStill);
+      }
+      raw.add(values);
+      still.add(same);
+    }
+
+    double rowScore(List<double> row, List<double> mix) {
+      var expected = 0.0;
+      var worst = double.infinity;
+      var worstStaying = double.infinity;
+      for (var j = 0; j < theirs.length; j++) {
+        final value = row[j];
+        expected += value * mix[j];
+        worst = math.min(worst, value);
+        if (!theirs[j].isSwitch) worstStaying = math.min(worstStaying, value);
+      }
+      if (worstStaying.isInfinite) worstStaying = worst;
+      return style.worst * worst + style.equilibrium * expected + style.staying * worstStaying;
+    }
+
+    // A turn that leaves the position as it was is worth what the position
+    // is worth: the same choice comes back next turn. That worth is what
+    // the turns that do change something lead to, so it is found from them:
+    // the smallest value the position can have when every unchanged cell
+    // is worth that very value.
+    var matrix = raw;
+    var foeMix = _solve(matrix);
+    if (still.any((row) => row.contains(true))) {
+      var worth = raw.expand((row) => row).reduce(math.min);
+      for (var round = 0; round < 60; round++) {
+        matrix = [
+          for (var i = 0; i < mine.length; i++)
+            [for (var j = 0; j < theirs.length; j++) still[i][j] ? worth : raw[i][j]],
+        ];
+        foeMix = _solve(matrix);
+        final next = [for (final row in matrix) rowScore(row, foeMix)].reduce(math.max);
+        if ((next - worth).abs() < 1e-4) break;
+        worth = next;
+      }
+    }
     if (debug != null) {
       String label(_Option o) => o.isSwitch
           ? 'switch ${o.slot}'
@@ -100,18 +145,9 @@ class BattleAi implements BattlePlayer {
     }
 
     AiDecision? best;
+    var bestStill = 0;
     for (var i = 0; i < mine.length; i++) {
-      var expected = 0.0;
-      var worst = double.infinity;
-      var worstStaying = double.infinity;
-      for (var j = 0; j < theirs.length; j++) {
-        final value = matrix[i][j];
-        expected += value * foeMix[j];
-        worst = math.min(worst, value);
-        if (!theirs[j].isSwitch) worstStaying = math.min(worstStaying, value);
-      }
-      if (worstStaying.isInfinite) worstStaying = worst;
-      var score = style.worst * worst + style.equilibrium * expected + style.staying * worstStaying;
+      var score = rowScore(matrix[i], foeMix);
       // An attack the foe in front is immune to only pays off if it
       // switches; never count on that blindly.
       final move = mine[i].move;
@@ -120,8 +156,17 @@ class BattleAi implements BattlePlayer {
       }
       // Switching back and forth gives the foe free turns.
       if (mine[i].isSwitch && recentlySwitched) score -= style.switchBackPenalty;
-      if (best == null || score > best.score + 1e-9) {
+      // Between options worth the same, the one that changes the position
+      // moves the battle on.
+      final stillCells = still[i].where((s) => s).length;
+      // (Worth the same: within the precision the position's worth is
+      // found to.)
+      const tie = 1e-3;
+      if (best == null ||
+          (stillCells > bestStill ? score > best.score + tie : score > best.score + 1e-9) ||
+          (stillCells < bestStill && score > best.score - tie)) {
         best = AiDecision._(move: mine[i].move, slot: mine[i].slot, score: score);
+        bestStill = stillCells;
       }
     }
     return best;
@@ -509,7 +554,21 @@ class _Model {
   // ---------------------------------------------------------- one turn
 
   /// My value after I play [a] and the foe plays [b] from [start].
+  /// Whether the last [cell] ended, on every branch, exactly where it began.
+  bool lastCellStill = false;
+  _Board? _turnStart;
+  bool _turnChanged = false;
+
   double cell(_Board start, _Option a, _Option b) {
+    _turnStart = start;
+    _turnChanged = false;
+    final value = _cell(start, a, b);
+    lastCellStill = !_turnChanged;
+    _turnStart = null;
+    return value;
+  }
+
+  double _cell(_Board start, _Option a, _Option b) {
     final board = start.copy();
     if (a.isSwitch) switchIn(board.mine, a.slot!);
     if (b.isSwitch) switchIn(board.theirs, b.slot!);
@@ -538,6 +597,8 @@ class _Model {
   double _resolve(_Board board, List<_Act> acts, int i) {
     if (i == acts.length) {
       _endOfTurn(board);
+      final begin = _turnStart;
+      if (begin != null && !_turnChanged && !_sameBoard(board, begin)) _turnChanged = true;
       return evaluate(board);
     }
     final act = acts[i];
@@ -841,6 +902,34 @@ class _Model {
   // ---------------------------------------------------------- scoring
 
   /// Value of a position for my side.
+  static bool _sameBoard(_Board a, _Board b) {
+    bool sameMap(Map<String, int> x, Map<String, int> y) {
+      final keys = {...x.keys, ...y.keys};
+      return keys.every((k) => (x[k] ?? 0) == (y[k] ?? 0));
+    }
+
+    bool sameTeam(_Team x, _Team y) {
+      if (x.active != y.active || !sameMap(x.conditions, y.conditions)) return false;
+      for (var i = 0; i < x.units.length; i++) {
+        final u = x.units[i];
+        final v = y.units[i];
+        if ((u.hp - v.hp).abs() > 1e-9 ||
+            u.status != v.status ||
+            u.toxic != v.toxic ||
+            u.sleep != v.sleep ||
+            u.item != v.item ||
+            u.sub != v.sub ||
+            u.seeded != v.seeded ||
+            !sameMap(u.boosts, v.boosts)) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    return a.trickRoom == b.trickRoom && sameTeam(a.mine, b.mine) && sameTeam(a.theirs, b.theirs);
+  }
+
   double evaluate(_Board board) {
     if (board.theirs.defeated) return board.mine.defeated ? 0 : 50 + _material(board.mine);
     if (board.mine.defeated) return -50 - _material(board.theirs);

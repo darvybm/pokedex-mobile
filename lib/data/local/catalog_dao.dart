@@ -128,6 +128,12 @@ class CatalogDao {
     return rows.isEmpty ? null : _fromRow(rows.first);
   }
 
+  /// The entry or form with this API name, e.g. `charizard-mega-x`.
+  Future<PokemonSummary?> byName(String name) async {
+    final rows = await _db.query('pokemon', where: 'name = ?', whereArgs: [name], limit: 1);
+    return rows.isEmpty ? null : _fromRow(rows.first);
+  }
+
   Future<Map<int, PokemonSummary>> byIds(Iterable<int> ids) async {
     final list = ids.toList();
     if (list.isEmpty) return {};

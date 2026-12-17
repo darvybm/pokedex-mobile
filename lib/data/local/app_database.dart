@@ -13,11 +13,14 @@ import 'package:sqflite/sqflite.dart';
 /// - `collection_entry` (since v3): Pokémon the user marked as seen or caught.
 /// - `shiny_hunt` (since v3): encounter counters for shiny hunts.
 /// - `battle_set` (since v4): the battle set of each team member, as JSON.
+/// - `rival` (since v6): teams scanned from other phones, as their QR code.
+/// - `battle_history` (since v7): battles played, with both teams as codes
+///   so each one can be watched again.
 class AppDatabase {
   AppDatabase._(this.db);
 
   static const fileName = 'pokedex.db';
-  static const _schemaVersion = 5;
+  static const _schemaVersion = 7;
 
   final Database db;
 
@@ -68,6 +71,8 @@ class AppDatabase {
     _createTeamTables(batch);
     _createProgressTables(batch);
     _createBattleTables(batch);
+    _createRivalTable(batch);
+    _createHistoryTable(batch);
     await batch.commit(noResult: true);
   }
 
@@ -78,6 +83,8 @@ class AppDatabase {
     if (from < 4) _createBattleTables(batch);
     // v5 adds alternate forms to the catalog: sync it again on next launch.
     if (from < 5) batch.delete('metadata', where: 'key = ?', whereArgs: ['catalog_synced_at']);
+    if (from < 6) _createRivalTable(batch);
+    if (from < 7) _createHistoryTable(batch);
     await batch.commit(noResult: true);
   }
 
@@ -121,6 +128,26 @@ class AppDatabase {
       data TEXT NOT NULL,
       updated_at INTEGER NOT NULL,
       PRIMARY KEY (team_id, pokemon_id)
+    )''');
+
+  static void _createRivalTable(Batch batch) => batch.execute('''
+    CREATE TABLE rival (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      code TEXT NOT NULL UNIQUE,
+      added_at INTEGER NOT NULL
+    )''');
+
+  static void _createHistoryTable(Batch batch) => batch.execute('''
+    CREATE TABLE battle_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      played_at INTEGER NOT NULL,
+      mine TEXT NOT NULL,
+      rival TEXT NOT NULL,
+      round INTEGER NOT NULL,
+      outcome TEXT NOT NULL,
+      turns INTEGER NOT NULL,
+      remaining INTEGER NOT NULL
     )''');
 
   Future<void> close() => db.close();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pokedex/domain/pokemon.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
@@ -9,12 +10,14 @@ import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/providers/team_providers.dart';
+import 'package:pokedex/presentation/screens/battle/battle_hub_screen.dart';
 import 'package:pokedex/presentation/screens/battle/battle_sets_screen.dart';
-import 'package:pokedex/presentation/screens/battle/battle_test_screen.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
 import 'package:pokedex/presentation/screens/teams/add_to_team_screen.dart';
 import 'package:pokedex/presentation/screens/teams/share_team_screen.dart';
+import 'package:pokedex/presentation/screens/teams/team_create_sheet.dart';
 import 'package:pokedex/presentation/screens/teams/team_editor_sheet.dart';
+import 'package:pokedex/presentation/screens/teams/team_transfer_sheets.dart';
 import 'package:pokedex/presentation/screens/teams/team_widgets.dart';
 import 'package:pokedex/presentation/screens/teams/teams_list_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
@@ -51,7 +54,7 @@ class TeamScreen extends ConsumerWidget {
                       child: MessageView(
                         message: l10n.teamsEmpty,
                         actionLabel: l10n.teamCreate,
-                        onAction: () => TeamEditorSheet.create(context),
+                        onAction: () => TeamCreateSheet.show(context, ref),
                       ),
                     ),
                   ],
@@ -92,7 +95,8 @@ class _TeamViewState extends ConsumerState<_TeamView> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final team = widget.team;
-    final key = PokemonIds(team.memberIds);
+    // Sorted, so changing the order doesn't reload anything.
+    final key = PokemonIds([...team.memberIds]..sort());
     final analysis = ref.watch(teamAnalysisProvider(key));
 
     return SingleChildScrollView(
@@ -110,6 +114,12 @@ class _TeamViewState extends ConsumerState<_TeamView> {
                   icon: Icons.format_list_bulleted_rounded,
                   tooltip: l10n.teamsOpenList,
                   onPressed: () => TeamsListScreen.open(context),
+                ),
+                const SizedBox(width: 8),
+                RoundButton(
+                  icon: Icons.ios_share_rounded,
+                  tooltip: l10n.teamExport,
+                  onPressed: () => TeamExportSheet.show(context, ref, [team]),
                 ),
                 const SizedBox(width: 8),
                 RoundButton(
@@ -172,7 +182,7 @@ class _TeamViewState extends ConsumerState<_TeamView> {
                   const SizedBox(height: 16),
                   PopButton(
                     label: l10n.teamShare,
-                    icon: Icons.ios_share_rounded,
+                    icon: Icons.image_outlined,
                     light: true,
                     onPressed: () => ShareTeamScreen.open(context, team: team),
                   ),
@@ -238,7 +248,7 @@ class _BattleCard extends StatelessWidget {
                         label: l10n.battleTest,
                         icon: Icons.bolt_rounded,
                         primary: true,
-                        onPressed: () => BattleTestScreen.open(context, teamId: team.id),
+                        onPressed: () => BattleHubScreen.open(context, teamId: team.id),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -321,20 +331,65 @@ class _MembersGrid extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final summaries = ref.watch(pokemonSummariesProvider(PokemonIds(team.memberIds))).value;
+    final loaded = ref
+        .watch(pokemonSummariesProvider(PokemonIds([...team.memberIds]..sort())))
+        .value;
+    final byId = {for (final s in loaded ?? const <PokemonSummary>[]) s.id: s};
+    // In the team's order: the first one starts the battle.
+    final summaries = [for (final id in team.memberIds) ?byId[id]];
     final totals = {for (final m in analysis?.members ?? const <Pokemon>[]) m.id: m.baseStatTotal};
+
+    void move(int pokemonId, int to) {
+      final ids = [...team.memberIds]..remove(pokemonId);
+      ids.insert(to.clamp(0, ids.length), pokemonId);
+      ref.read(teamsProvider.notifier).setMembers(team.id, ids);
+      HapticFeedback.selectionClick();
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = (constraints.maxWidth - 10) / 2;
-        return Wrap(
+        Widget card(PokemonSummary summary, int index) =>
+            _MemberCard(team: team, summary: summary, total: totals[summary.id], lead: index == 0);
+        final grid = Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
-            for (final summary in summaries ?? const <PokemonSummary>[])
+            for (final (index, summary) in summaries.indexed)
               SizedBox(
                 width: width,
-                child: _MemberCard(team: team, summary: summary, total: totals[summary.id]),
+                child: DragTarget<int>(
+                  onWillAcceptWithDetails: (details) => details.data != summary.id,
+                  onAcceptWithDetails: (details) => move(details.data, index),
+                  builder: (context, candidates, _) => LongPressDraggable<int>(
+                    data: summary.id,
+                    feedback: SizedBox(
+                      width: width,
+                      child: Transform.scale(
+                        scale: 1.04,
+                        child: Material(
+                          color: Colors.transparent,
+                          elevation: 10,
+                          shadowColor: const Color(0x55000000),
+                          borderRadius: BorderRadius.circular(28),
+                          child: card(summary, index),
+                        ),
+                      ),
+                    ),
+                    childWhenDragging: Opacity(opacity: 0.3, child: card(summary, index)),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(31),
+                        border: Border.all(
+                          color: candidates.isEmpty ? Colors.transparent : PopColors.ink,
+                          width: 3,
+                        ),
+                      ),
+                      child: card(summary, index),
+                    ),
+                  ),
+                ),
               ),
             for (var i = 0; i < team.freeSlots; i++)
               Semantics(
@@ -367,17 +422,41 @@ class _MembersGrid extends ConsumerWidget {
               ),
           ],
         );
+        if (summaries.length < 2) return grid;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            grid,
+            const SizedBox(height: 10),
+            Text(
+              l10n.teamReorderHint,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: PopColors.muted,
+              ),
+            ),
+          ],
+        );
       },
     );
   }
 }
 
 class _MemberCard extends ConsumerWidget {
-  const _MemberCard({required this.team, required this.summary, required this.total});
+  const _MemberCard({
+    required this.team,
+    required this.summary,
+    required this.total,
+    required this.lead,
+  });
 
   final Team team;
   final PokemonSummary summary;
   final int? total;
+
+  /// The first member: it starts every battle.
+  final bool lead;
 
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
@@ -411,6 +490,14 @@ class _MemberCard extends ConsumerWidget {
                 label: l10n.teamViewDetails,
                 onPressed: () => Navigator.of(context).pop(_MemberAction.details),
               ),
+              if (!lead) ...[
+                const SizedBox(height: 10),
+                PopButton(
+                  label: l10n.teamMakeLead,
+                  light: true,
+                  onPressed: () => Navigator.of(context).pop(_MemberAction.lead),
+                ),
+              ],
               const SizedBox(height: 10),
               PopButton(
                 label: l10n.teamRemoveMember,
@@ -427,6 +514,14 @@ class _MemberCard extends ConsumerWidget {
     switch (action) {
       case _MemberAction.details:
         await PokemonDetailScreen.open(context, summary);
+      case _MemberAction.lead:
+        await notifier.setMembers(team.id, [
+          summary.id,
+          ...team.memberIds.where((id) => id != summary.id),
+        ]);
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.teamLeadSet(name))));
       case _MemberAction.remove:
         final previous = team.memberIds;
         await notifier.removeMember(team, summary.id);
@@ -457,7 +552,11 @@ class _MemberCard extends ConsumerWidget {
 
     return Semantics(
       button: true,
-      label: [name, if (total != null) l10n.teamMemberPoints(total!)].join(', '),
+      label: [
+        name,
+        if (lead) l10n.teamLeadBadge,
+        if (total != null) l10n.teamMemberPoints(total!),
+      ].join(', '),
       excludeSemantics: true,
       child: Material(
         color: type?.mediumColor ?? NeutralTones.medium,
@@ -480,11 +579,35 @@ class _MemberCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          if (lead) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: PopColors.ink,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                l10n.teamLeadBadge,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: PopColors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       if (total != null)
                         Text(
@@ -516,7 +639,7 @@ class _MemberCard extends ConsumerWidget {
   }
 }
 
-enum _MemberAction { details, remove }
+enum _MemberAction { details, lead, remove }
 
 // -----------------------------------------------------------------------------
 // Summary and navigation

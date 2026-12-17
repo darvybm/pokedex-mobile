@@ -9,6 +9,7 @@ import 'package:pokedex/domain/battle/battle_ai.dart';
 import 'package:pokedex/domain/battle/battle_engine.dart';
 import 'package:pokedex/domain/battle/battle_runner.dart';
 import 'package:pokedex/domain/battle/battle_set.dart';
+import 'package:pokedex/domain/battle/team_transfer.dart';
 
 /// [BattleEngine] backed by Pokémon Showdown's simulator (MIT license),
 /// bundled as `assets/battle/showdown.js` (built from `tool/showdown`).
@@ -63,8 +64,26 @@ class ShowdownEngine implements BattleEngine {
       winner: result['winner'] as String?,
       turns: result['turns'] as int,
       seed: seed,
+      moves: {
+        for (final MapEntry(:key, :value) in (result['moves'] as Map<String, dynamic>).entries)
+          key: MoveStyle.fromJson(value as Map<String, dynamic>),
+      },
     );
   }
+
+  @override
+  Future<String> exportTeams(List<BattleTeam> teams, {required bool headers}) async =>
+      await _call('exportteams', {
+            'teams': [for (final team in teams) team.toJson()],
+            'headers': headers,
+          })
+          as String;
+
+  @override
+  Future<List<ImportedTeam>> importTeams(String text) async => [
+    for (final team in await _call('importteams', text) as List<dynamic>)
+      ImportedTeam.fromJson(team as Map<String, dynamic>),
+  ];
 
   @override
   Future<void> dispose() async {
@@ -173,5 +192,17 @@ Future<Map<String, Object?>> _simulate(JavascriptRuntime js, String setupJson) a
     p1: BattleAi(),
     p2: BattleAi(),
   );
-  return {'log': outcome.log, 'winner': outcome.winner, 'turns': outcome.turns};
+  final used = {
+    for (final match in RegExp(
+      r'^\|move\|[^|]*\|([^|\n]+)',
+      multiLine: true,
+    ).allMatches(outcome.log))
+      match.group(1)!,
+  };
+  return {
+    'log': outcome.log,
+    'winner': outcome.winner,
+    'turns': outcome.turns,
+    'moves': _jsCall(js, 'moveinfo', jsonEncode(used.toList())),
+  };
 }

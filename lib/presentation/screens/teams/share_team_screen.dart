@@ -131,7 +131,7 @@ class _ShareTeamScreenState extends ConsumerState<ShareTeamScreen> {
     );
   }
 
-  static String _fileName(Team team) => 'pokedex-team-${team.id}';
+  static String _fileName(Team team) => 'dexlab-team-${team.id}';
 
   @override
   Widget build(BuildContext context) {

@@ -11,6 +11,9 @@ import 'package:pokedex/presentation/providers/favorites_provider.dart';
 import 'package:pokedex/presentation/providers/navigation_providers.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/providers/team_providers.dart';
+import 'package:pokedex/presentation/screens/battle/battle_hub_screen.dart';
+import 'package:pokedex/presentation/screens/battle/scene/battle_arena.dart';
+import 'package:pokedex/presentation/screens/battle/scene/battle_effects.dart';
 import 'package:pokedex/presentation/screens/compare_screen.dart';
 import 'package:pokedex/presentation/screens/favorites_screen.dart';
 import 'package:pokedex/presentation/screens/gallery_home_screen.dart';
@@ -174,6 +177,11 @@ class HomeScreen extends ConsumerWidget {
               _ => false,
             },
             onTap: () => QuizScreen.open(context),
+          ),
+          const SizedBox(height: 12),
+          _BattleCard(
+            leadId: activeTeam?.memberIds.firstOrNull,
+            onTap: () => BattleHubScreen.open(context),
           ),
         ],
       ),
@@ -561,6 +569,120 @@ class _QuizCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The battle section: an arena of the day with the user's lead Pokémon
+/// standing on its platform.
+class _BattleCard extends StatelessWidget {
+  const _BattleCard({required this.leadId, required this.onTap});
+
+  /// First member of the team in use; Pikachu when there is none.
+  final int? leadId;
+  final VoidCallback onTap;
+
+  static const _height = 150.0;
+
+  /// Where the platform sits, as a fraction of the card's height.
+  static const _platformY = 0.84;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final today = DateUtils.dateOnly(DateTime.now()).toIso8601String();
+    final arena = BattleArenas.forSeed(today);
+    return Material(
+      color: ArenaColors.wallTop,
+      borderRadius: BorderRadius.circular(28),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: _height,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final scale = width / arena.size.width;
+              const feetY = _height * _platformY;
+              final spot = arena.rivalSpot * scale;
+              return Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    width: width,
+                    top: feetY - spot.dy,
+                    height: arena.size.height * scale,
+                    child: Image.asset(arena.asset, fit: BoxFit.fill, excludeFromSemantics: true),
+                  ),
+                  Positioned(
+                    left: spot.dx - 80,
+                    width: 160,
+                    top: 0,
+                    height: feetY,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: BattleSprite(pokemonId: leadId ?? 25, back: false, fallbackSize: 96),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            ArenaColors.wallTop.withValues(alpha: 0.92),
+                            ArenaColors.wallTop.withValues(alpha: 0.55),
+                            ArenaColors.wallTop.withValues(alpha: 0),
+                          ],
+                          stops: const [0, 0.45, 0.7],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: SizedBox(
+                      width: width * 0.55,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Transform(
+                            transform: Matrix4.skewX(-0.14),
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              l10n.battleTitle,
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.8,
+                                height: 1.05,
+                                color: PopColors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            l10n.battleHomeSubtitle,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.35,
+                              fontWeight: FontWeight.w600,
+                              color: PopColors.white.withValues(alpha: 0.8),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

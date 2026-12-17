@@ -176,6 +176,19 @@ class _EditorState extends ConsumerState<_Editor> {
                         color: PopColors.subtle,
                       ),
                     ),
+                  if (options.megaFor(_set.item) case final mega?)
+                    Row(
+                      children: [
+                        Text(l10n.setMegaAbility, style: _megaNoteStyle),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: AbilityName(
+                            mega.ability,
+                            style: _megaNoteStyle.copyWith(color: PopColors.ink),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
               const SizedBox(height: 14),
@@ -234,6 +247,11 @@ class _EditorState extends ConsumerState<_Editor> {
   }
 
   static const _rowStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w800);
+  static const _megaNoteStyle = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    color: PopColors.subtle,
+  );
 
   Future<void> _pickMove(int slot) async {
     final taken = {..._set.moves}

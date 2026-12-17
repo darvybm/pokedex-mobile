@@ -25,6 +25,11 @@ dependencies:
   gal: ^3.0.2
   flutter_cache_manager: ^3.6.0
   flutter_js: 0.8.7
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.5.1
+  audioplayers: ^6.8.1
+  image_picker: ^1.2.4
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:
@@ -41,6 +46,8 @@ flutter:
   assets:
     - assets/images/types/
     - assets/battle/showdown.js
+    - assets/battle/sfx/
+    - assets/battle/arena/
     - assets/battle/LICENSE-pokemon-showdown.txt
 
   fonts:

@@ -45,3 +45,6 @@ app.*.map.json
 
 # Battle engine sources (bundled into assets/battle)
 /tool/showdown/node_modules/
+
+# Reference material kept next to the project, not part of it
+/*.zip

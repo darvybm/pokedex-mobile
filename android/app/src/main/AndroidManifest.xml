@@ -5,7 +5,7 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
     <application
-        android:label="Pokédex"
+        android:label="DexLab"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

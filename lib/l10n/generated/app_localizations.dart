@@ -96,7 +96,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Pokédex'**
+  /// **'DexLab'**
   String get appTitle;
 
   /// No description provided for @catalogSyncing.
@@ -2694,7 +2694,7 @@ abstract class AppLocalizations {
   /// No description provided for @battleCardSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Tune how each member fights and test the team against another one of yours.'**
+  /// **'Tune how each member fights and battle your other teams or a friend\'s.'**
   String get battleCardSubtitle;
 
   /// No description provided for @battleSets.
@@ -2708,12 +2708,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Moves, ability, item, nature and EVs of each member'**
   String get battleSetsSubtitle;
-
-  /// No description provided for @battleTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Test a battle'**
-  String get battleTest;
 
   /// No description provided for @battlePickOpponent.
   ///
@@ -2738,6 +2732,282 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{a} vs {b}'**
   String battleVersus(String a, String b);
+
+  /// No description provided for @battleIntroLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'The battle begins: {mine} against {rival}'**
+  String battleIntroLabel(String mine, String rival);
+
+  /// No description provided for @battleStartMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The battle begins!'**
+  String get battleStartMessage;
+
+  /// No description provided for @teamCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a team'**
+  String get teamCreateTitle;
+
+  /// No description provided for @teamCreateManual.
+  ///
+  /// In en, this message translates to:
+  /// **'By hand'**
+  String get teamCreateManual;
+
+  /// No description provided for @teamCreateManualHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name it and pick each Pokémon yourself'**
+  String get teamCreateManualHint;
+
+  /// No description provided for @teamCreateBring.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring a team'**
+  String get teamCreateBring;
+
+  /// No description provided for @teamCreateGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the app build it'**
+  String get teamCreateGenerate;
+
+  /// No description provided for @teamGenerateRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'Random team'**
+  String get teamGenerateRandom;
+
+  /// No description provided for @teamGenerateRandomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Six varied Pokémon that cover each other'**
+  String get teamGenerateRandomHint;
+
+  /// No description provided for @teamGenerateAround.
+  ///
+  /// In en, this message translates to:
+  /// **'Around a Pokémon'**
+  String get teamGenerateAround;
+
+  /// No description provided for @teamGenerateAroundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one and the app covers its weak spots'**
+  String get teamGenerateAroundHint;
+
+  /// No description provided for @teamGenerateType.
+  ///
+  /// In en, this message translates to:
+  /// **'By type'**
+  String get teamGenerateType;
+
+  /// No description provided for @teamGenerateTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A themed team of a single type'**
+  String get teamGenerateTypeHint;
+
+  /// No description provided for @teamGenerateAroundPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Build around…'**
+  String get teamGenerateAroundPick;
+
+  /// No description provided for @teamGenerateTypePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a type'**
+  String get teamGenerateTypePick;
+
+  /// No description provided for @teamGenerateRandomName.
+  ///
+  /// In en, this message translates to:
+  /// **'Surprise team'**
+  String get teamGenerateRandomName;
+
+  /// No description provided for @teamGenerateAroundName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s team'**
+  String teamGenerateAroundName(String name);
+
+  /// No description provided for @teamGenerateTypeName.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} team'**
+  String teamGenerateTypeName(String type);
+
+  /// No description provided for @teamGenerateSetsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Each one gets a suggested battle set; you can change it later.'**
+  String get teamGenerateSetsNote;
+
+  /// No description provided for @teamGenerateAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Another mix'**
+  String get teamGenerateAgain;
+
+  /// No description provided for @teamGenerateCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create team'**
+  String get teamGenerateCreate;
+
+  /// No description provided for @teamGenerateCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} created'**
+  String teamGenerateCreated(String name);
+
+  /// No description provided for @teamGenerateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t build a team. Check your connection and try again.'**
+  String get teamGenerateFailed;
+
+  /// No description provided for @battleResultVictory.
+  ///
+  /// In en, this message translates to:
+  /// **'VICTORY!'**
+  String get battleResultVictory;
+
+  /// No description provided for @battleResultDefeat.
+  ///
+  /// In en, this message translates to:
+  /// **'DEFEAT'**
+  String get battleResultDefeat;
+
+  /// No description provided for @battleResultWins.
+  ///
+  /// In en, this message translates to:
+  /// **'{team} wins'**
+  String battleResultWins(String team);
+
+  /// No description provided for @battleResultStanding.
+  ///
+  /// In en, this message translates to:
+  /// **'{up} of {total} still standing'**
+  String battleResultStanding(int up, int total);
+
+  /// No description provided for @battleResultTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'{turns, plural, =1{1 turn} other{{turns} turns}}'**
+  String battleResultTurns(int turns);
+
+  /// No description provided for @battleResultMvp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pokémon of the battle'**
+  String get battleResultMvp;
+
+  /// No description provided for @battleResultKnockedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No knockouts} =1{Knocked out 1 rival} other{Knocked out {count} rivals}}'**
+  String battleResultKnockedOut(int count);
+
+  /// No description provided for @battleResultSummaryWon.
+  ///
+  /// In en, this message translates to:
+  /// **'Victory. {team} wins in {turns} turns. Pokémon of the battle: {mvp}.'**
+  String battleResultSummaryWon(String team, int turns, String mvp);
+
+  /// No description provided for @battleResultSummaryLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Defeat. {team} wins in {turns} turns. Pokémon of the battle: {mvp}.'**
+  String battleResultSummaryLost(String team, int turns, String mvp);
+
+  /// No description provided for @battleMegaTag.
+  ///
+  /// In en, this message translates to:
+  /// **'MEGA'**
+  String get battleMegaTag;
+
+  /// No description provided for @battleIntroLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lv.'**
+  String get battleIntroLevel;
+
+  /// No description provided for @battleLogShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Log'**
+  String get battleLogShort;
+
+  /// No description provided for @battleExportLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Export log'**
+  String get battleExportLog;
+
+  /// No description provided for @battleExportHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Battle log'**
+  String get battleExportHeading;
+
+  /// No description provided for @battleExportDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date: {date}'**
+  String battleExportDate(String date);
+
+  /// No description provided for @battleExportResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{turns, plural, =1{{team} won in 1 turn} other{{team} won in {turns} turns}}'**
+  String battleExportResult(String team, int turns);
+
+  /// No description provided for @battleExportDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'{turns, plural, =1{Draw after 1 turn} other{Draw after {turns} turns}}'**
+  String battleExportDraw(int turns);
+
+  /// No description provided for @battleExportTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams'**
+  String get battleExportTeams;
+
+  /// No description provided for @battleExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t export the log. Try again.'**
+  String get battleExportFailed;
+
+  /// No description provided for @teamLeadBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Leads'**
+  String get teamLeadBadge;
+
+  /// No description provided for @teamMakeLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Send out first'**
+  String get teamMakeLead;
+
+  /// No description provided for @teamLeadSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} now leads your battles'**
+  String teamLeadSet(String name);
+
+  /// No description provided for @teamReorderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold a Pokémon to change the order. The first one starts the battle.'**
+  String get teamReorderHint;
 
   /// No description provided for @battleWinner.
   ///
@@ -2919,6 +3189,552 @@ abstract class AppLocalizations {
   /// **'evasion'**
   String get battleStatEvasion;
 
+  /// No description provided for @battleTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Battle'**
+  String get battleTest;
+
+  /// No description provided for @battleQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battle a friend'**
+  String get battleQrTitle;
+
+  /// No description provided for @battleQrSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap QR codes and both phones will see the same battle.'**
+  String get battleQrSubtitle;
+
+  /// No description provided for @battleQrShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Your team\'s code'**
+  String get battleQrShow;
+
+  /// No description provided for @battleQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan each other\'s card. Far apart? Send your team and paste the code your rival sends back.'**
+  String get battleQrHint;
+
+  /// No description provided for @battleHomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take on a friend with a QR code or pit your own teams against each other.'**
+  String get battleHomeSubtitle;
+
+  /// No description provided for @battleYourTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Your team'**
+  String get battleYourTeam;
+
+  /// No description provided for @battleChangeTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Change team'**
+  String get battleChangeTeam;
+
+  /// No description provided for @battleNeedTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a team with at least one Pokémon to battle.'**
+  String get battleNeedTeam;
+
+  /// No description provided for @battleGoToTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Teams'**
+  String get battleGoToTeams;
+
+  /// No description provided for @battleEditSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit sets'**
+  String get battleEditSets;
+
+  /// No description provided for @battleHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get battleHistory;
+
+  /// No description provided for @battleHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your battles will show up here, ready to watch again.'**
+  String get battleHistoryEmpty;
+
+  /// No description provided for @battleHistoryVs.
+  ///
+  /// In en, this message translates to:
+  /// **'vs {rival}'**
+  String battleHistoryVs(String rival);
+
+  /// No description provided for @battleReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch again'**
+  String get battleReplay;
+
+  /// No description provided for @battleClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get battleClearHistory;
+
+  /// No description provided for @battleClearHistoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete every battle in the history? Your teams and rivals stay.'**
+  String get battleClearHistoryConfirm;
+
+  /// No description provided for @battleClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get battleClear;
+
+  /// No description provided for @battleWins.
+  ///
+  /// In en, this message translates to:
+  /// **'Wins'**
+  String get battleWins;
+
+  /// No description provided for @battleLosses.
+  ///
+  /// In en, this message translates to:
+  /// **'Losses'**
+  String get battleLosses;
+
+  /// No description provided for @battleDraws.
+  ///
+  /// In en, this message translates to:
+  /// **'Draws'**
+  String get battleDraws;
+
+  /// No description provided for @battleWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Win'**
+  String get battleWin;
+
+  /// No description provided for @teamImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get teamImport;
+
+  /// No description provided for @teamExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export team'**
+  String get teamExport;
+
+  /// No description provided for @teamExportAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Export all teams'**
+  String get teamExportAll;
+
+  /// No description provided for @teamImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import teams'**
+  String get teamImportTitle;
+
+  /// No description provided for @teamImportPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a code or text'**
+  String get teamImportPaste;
+
+  /// No description provided for @teamImportPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A DexLab code, a DexLab file or a Showdown team'**
+  String get teamImportPasteHint;
+
+  /// No description provided for @teamImportScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a QR code'**
+  String get teamImportScan;
+
+  /// No description provided for @teamImportScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the camera or a picture'**
+  String get teamImportScanHint;
+
+  /// No description provided for @teamImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a file'**
+  String get teamImportFile;
+
+  /// No description provided for @teamImportFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A DexLab file (.json) or Showdown text (.txt)'**
+  String get teamImportFileHint;
+
+  /// No description provided for @teamExportCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Short code'**
+  String get teamExportCode;
+
+  /// No description provided for @teamExportCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To send by chat; imports with Paste'**
+  String get teamExportCodeHint;
+
+  /// No description provided for @teamExportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'DexLab file'**
+  String get teamExportFile;
+
+  /// No description provided for @teamExportFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything exact, sets included, for a backup or another phone'**
+  String get teamExportFileHint;
+
+  /// No description provided for @teamExportShowdownCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Showdown text'**
+  String get teamExportShowdownCopy;
+
+  /// No description provided for @teamExportShowdownShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Showdown text'**
+  String get teamExportShowdownShare;
+
+  /// No description provided for @teamExportShowdownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For Pokémon Showdown and other team tools'**
+  String get teamExportShowdownHint;
+
+  /// No description provided for @teamExportCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get teamExportCopied;
+
+  /// No description provided for @teamExportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have any teams with Pokémon to export yet.'**
+  String get teamExportEmpty;
+
+  /// No description provided for @teamExportMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'My team “{team}” for DexLab. To save it: Teams, Import, Paste a code or text.\n\n{code}'**
+  String teamExportMessage(String team, String code);
+
+  /// No description provided for @teamImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 team imported} other{{count} teams imported}}'**
+  String teamImported(int count);
+
+  /// No description provided for @teamImportNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no teams in that. Copy the whole code, file or Showdown team and try again.'**
+  String get teamImportNothing;
+
+  /// No description provided for @teamImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file can\'t be read. It may be from a newer version of the app.'**
+  String get teamImportFailed;
+
+  /// No description provided for @teamImportedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported team'**
+  String get teamImportedName;
+
+  /// No description provided for @battleShareTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Send team'**
+  String get battleShareTeam;
+
+  /// No description provided for @battlePasteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste code'**
+  String get battlePasteCode;
+
+  /// No description provided for @battlePasteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no team code in what you copied. Copy your rival\'s whole message and try again.'**
+  String get battlePasteInvalid;
+
+  /// No description provided for @battleShareMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Battle my team “{team}” in DexLab: open Battle, choose Battle a friend, then scan this picture or copy this message and tap Paste code.\n\n{code}'**
+  String battleShareMessage(String team, String code);
+
+  /// No description provided for @battlePickImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a picture'**
+  String get battlePickImage;
+
+  /// No description provided for @battleImageNoCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That picture has no team code. Choose the card your rival sent.'**
+  String get battleImageNoCode;
+
+  /// No description provided for @battleScanRival.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan your rival\'s code'**
+  String get battleScanRival;
+
+  /// No description provided for @battleScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at your rival\'s team code'**
+  String get battleScanHint;
+
+  /// No description provided for @battleScanInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This code isn\'t a DexLab team.'**
+  String get battleScanInvalid;
+
+  /// No description provided for @battleCameraDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera access to scan your rival\'s code.'**
+  String get battleCameraDenied;
+
+  /// No description provided for @battleSavedRivals.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved rivals'**
+  String get battleSavedRivals;
+
+  /// No description provided for @battleMyTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'Your teams'**
+  String get battleMyTeams;
+
+  /// No description provided for @battleRivalScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned on {date}'**
+  String battleRivalScanned(String date);
+
+  /// No description provided for @battleDeleteRival.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete rival'**
+  String get battleDeleteRival;
+
+  /// No description provided for @battleDeleteRivalConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {team} from your rivals?'**
+  String battleDeleteRivalConfirm(String team);
+
+  /// No description provided for @battleDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get battleDelete;
+
+  /// No description provided for @battlePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get battlePause;
+
+  /// No description provided for @battleResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get battleResume;
+
+  /// No description provided for @battleSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip to result'**
+  String get battleSkip;
+
+  /// No description provided for @battleSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get battleSpeed;
+
+  /// No description provided for @battleSoundOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound on'**
+  String get battleSoundOn;
+
+  /// No description provided for @battleSoundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound off'**
+  String get battleSoundOff;
+
+  /// No description provided for @battleFullLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Full log'**
+  String get battleFullLog;
+
+  /// No description provided for @battleChangeRival.
+  ///
+  /// In en, this message translates to:
+  /// **'Change rival'**
+  String get battleChangeRival;
+
+  /// No description provided for @battleMegaBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Mega Evolution!'**
+  String get battleMegaBanner;
+
+  /// No description provided for @battleLogMega.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} Mega Evolved!'**
+  String battleLogMega(String pokemon);
+
+  /// No description provided for @battleLogCant.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} can\'t move!'**
+  String battleLogCant(String pokemon);
+
+  /// No description provided for @battleLogCantSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} is fast asleep.'**
+  String battleLogCantSleep(String pokemon);
+
+  /// No description provided for @battleLogCantFreeze.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} is frozen solid!'**
+  String battleLogCantFreeze(String pokemon);
+
+  /// No description provided for @battleLogCantParalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} is paralyzed! It can\'t move!'**
+  String battleLogCantParalysis(String pokemon);
+
+  /// No description provided for @battleLogFlinch.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} flinched!'**
+  String battleLogFlinch(String pokemon);
+
+  /// No description provided for @battleLogRecharge.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} must recharge!'**
+  String battleLogRecharge(String pokemon);
+
+  /// No description provided for @battleLogRain.
+  ///
+  /// In en, this message translates to:
+  /// **'It started to rain!'**
+  String get battleLogRain;
+
+  /// No description provided for @battleLogSun.
+  ///
+  /// In en, this message translates to:
+  /// **'The sunlight turned harsh!'**
+  String get battleLogSun;
+
+  /// No description provided for @battleLogSand.
+  ///
+  /// In en, this message translates to:
+  /// **'A sandstorm kicked up!'**
+  String get battleLogSand;
+
+  /// No description provided for @battleLogSnow.
+  ///
+  /// In en, this message translates to:
+  /// **'It started to snow!'**
+  String get battleLogSnow;
+
+  /// No description provided for @battleLogWeatherEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'The weather cleared up.'**
+  String get battleLogWeatherEnd;
+
+  /// No description provided for @battleStatusBrn.
+  ///
+  /// In en, this message translates to:
+  /// **'BRN'**
+  String get battleStatusBrn;
+
+  /// No description provided for @battleStatusPar.
+  ///
+  /// In en, this message translates to:
+  /// **'PAR'**
+  String get battleStatusPar;
+
+  /// No description provided for @battleStatusPsn.
+  ///
+  /// In en, this message translates to:
+  /// **'PSN'**
+  String get battleStatusPsn;
+
+  /// No description provided for @battleStatusSlp.
+  ///
+  /// In en, this message translates to:
+  /// **'SLP'**
+  String get battleStatusSlp;
+
+  /// No description provided for @battleStatusFrz.
+  ///
+  /// In en, this message translates to:
+  /// **'FRZ'**
+  String get battleStatusFrz;
+
+  /// No description provided for @battleHp.
+  ///
+  /// In en, this message translates to:
+  /// **'HP'**
+  String get battleHp;
+
+  /// No description provided for @battleVictory.
+  ///
+  /// In en, this message translates to:
+  /// **'Victory!'**
+  String get battleVictory;
+
+  /// No description provided for @battleDefeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Defeat'**
+  String get battleDefeat;
+
   /// No description provided for @setEditorTitle.
   ///
   /// In en, this message translates to:
@@ -3014,6 +3830,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hidden ability'**
   String get setHidden;
+
+  /// No description provided for @setMegaAbility.
+  ///
+  /// In en, this message translates to:
+  /// **'When it Mega Evolves:'**
+  String get setMegaAbility;
 
   /// No description provided for @setNeutralNature.
   ///

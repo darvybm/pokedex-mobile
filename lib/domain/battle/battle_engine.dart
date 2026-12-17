@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:pokedex/domain/battle/battle_set.dart';
+import 'package:pokedex/domain/battle/team_transfer.dart';
+import 'package:pokedex/domain/pokemon_type.dart';
 
 /// Simulates battles. The app only talks to this interface; the current
 /// implementation runs Pokémon Showdown's simulator, and another engine could
@@ -27,6 +29,13 @@ abstract interface class BattleEngine {
     required String seed,
   });
 
+  /// [teams] in Pokémon Showdown's text format. With [headers], each team
+  /// starts with a `=== [format] Name ===` line, as in Showdown's backups.
+  Future<String> exportTeams(List<BattleTeam> teams, {required bool headers});
+
+  /// Teams written in Pokémon Showdown's text format; empty if none.
+  Future<List<ImportedTeam>> importTeams(String text);
+
   Future<void> dispose();
 }
 
@@ -47,15 +56,37 @@ class BattleRecord {
     required this.winner,
     required this.turns,
     required this.seed,
+    this.moves = const {},
   });
 
   /// The engine's battle log (Showdown protocol), one event per line.
   final String log;
 
+  /// Type and category of the moves used, by the name the log gives them.
+  final Map<String, MoveStyle> moves;
+
   /// `p1`, `p2`, or `null` for a draw.
   final String? winner;
   final int turns;
   final String seed;
+}
+
+/// What a move looks like in the battle scene.
+@immutable
+class MoveStyle {
+  const MoveStyle({required this.type, required this.category});
+
+  factory MoveStyle.fromJson(Map<String, dynamic> json) => MoveStyle(
+    type: PokemonType.fromName(json['type'] as String? ?? '') ?? PokemonType.normal,
+    category: json['category'] as String? ?? 'status',
+  );
+
+  final PokemonType type;
+
+  /// `physical`, `special` or `status`.
+  final String category;
+
+  bool get isStatus => category == 'status';
 }
 
 @immutable
@@ -119,6 +150,18 @@ class ItemChoice {
 }
 
 @immutable
+/// A Mega form reached by holding [item]. Its [ability] replaces the set's
+/// ability once it Mega Evolves.
+class MegaChoice {
+  const MegaChoice({required this.item, required this.species, required this.ability});
+
+  final String item;
+  final String species;
+
+  /// English ability name.
+  final String ability;
+}
+
 class SetOptions {
   const SetOptions({
     required this.species,
@@ -127,6 +170,7 @@ class SetOptions {
     required this.abilities,
     required this.items,
     this.itemNames = const {},
+    this.megas = const [],
   });
 
   factory SetOptions.fromJson(Map<String, dynamic> json) => SetOptions(
@@ -159,6 +203,14 @@ class SetOptions {
       for (final e in (json['itemNames'] as Map<String, dynamic>? ?? const {}).entries)
         e.key: e.value as String,
     },
+    megas: [
+      for (final m in json['megas'] as List<dynamic>? ?? const [])
+        MegaChoice(
+          item: (m as Map<String, dynamic>)['item'] as String,
+          species: m['species'] as String,
+          ability: m['ability'] as String,
+        ),
+    ],
   );
 
   final String species;
@@ -169,6 +221,12 @@ class SetOptions {
 
   /// English name of every item by id.
   final Map<String, String> itemNames;
+
+  /// The Mega Evolutions (and Primal Reversions) this species can reach.
+  final List<MegaChoice> megas;
+
+  /// The Mega form the held [item] unlocks, if any.
+  MegaChoice? megaFor(String item) => megas.where((m) => m.item == item).firstOrNull;
 
   String? itemName(String id) => id.isEmpty ? null : itemNames[id] ?? id;
 

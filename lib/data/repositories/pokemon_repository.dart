@@ -106,6 +106,9 @@ class PokemonRepository {
 
   Future<PokemonSummary?> summary(int id) => _catalog.byId(id);
 
+  /// The catalog entry or form with this API name, if synced.
+  Future<PokemonSummary?> summaryByName(String name) => _catalog.byName(name);
+
   Future<int> countMatching(PokemonQuery query) => _catalog.countMatching(query);
 
   /// Every catalog entry from [firstId] to [lastId], e.g. one region.

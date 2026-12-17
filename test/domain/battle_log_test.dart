@@ -54,4 +54,25 @@ void main() {
     expect((events[5] as HpEvent).source, 'item: Leftovers');
     expect((events[6] as WinEvent).side, isNull);
   });
+
+  test('parses Mega Evolution, weather and turns lost', () {
+    final events = BattleLog.parse(
+      [
+        '|detailschange|p1a: M1|Charizard-Mega-X, L100, M',
+        '|-mega|p1a: M1|Charizard|Charizardite X',
+        '|-weather|RainDance',
+        '|-weather|RainDance|[upkeep]',
+        '|cant|p2a: M2|par',
+        '|-weather|none',
+      ].join('\n'),
+    );
+    final form = events[0] as FormChangeEvent;
+    expect(form.species, 'Charizard-Mega-X');
+    expect(form.pokeApiName, 'charizard-mega-x');
+    expect(events[1], isA<MegaEvent>());
+    expect((events[2] as WeatherEvent).weather, BattleWeather.rain);
+    expect((events[3] as CantEvent).reason, 'par');
+    expect((events[4] as WeatherEvent).weather, isNull);
+    expect(events, hasLength(5));
+  });
 }

@@ -14,4 +14,13 @@ abstract final class Sprites {
   static String home(int id) => '$_base/other/home/$id.png';
 
   static String homeShiny(int id) => '$_base/other/home/shiny/$id.png';
+
+  /// Animated battle sprite (Pokémon Showdown style), from the front or the
+  /// back. Missing for a few of the newest Pokémon.
+  static String battle(int id, {bool back = false}) =>
+      '$_base/other/showdown/${back ? 'back/' : ''}$id.gif';
+
+  /// The Pokémon's cry (Ogg Vorbis).
+  static String cry(int id) =>
+      'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/$id.ogg';
 }

@@ -248,10 +248,16 @@ function setOptions(speciesId) {
     hidden: slot === 'H',
   }));
   // The species' Mega Stones (and Primal orbs) first, then the usual items.
-  const megaStones = (species.otherFormes || [])
+  const megaFormes = (species.otherFormes || [])
     .map(name => dex.species.get(name))
-    .filter(forme => (forme.isMega || forme.isPrimal) && forme.requiredItem)
-    .map(forme => dex.items.get(forme.requiredItem));
+    .filter(forme => (forme.isMega || forme.isPrimal) && forme.requiredItem);
+  const megaStones = megaFormes.map(forme => dex.items.get(forme.requiredItem));
+  // What each stone turns the Pokémon into: Mega forms bring their own ability.
+  const megas = megaFormes.map(forme => ({
+    item: toID(forme.requiredItem),
+    species: forme.name,
+    ability: forme.abilities['0'],
+  }));
   const items = [
     ...megaStones.map(i => ({id: i.id, name: i.name, mega: true})),
     ...ITEMS.map(id => dex.items.get(id)).map(i => ({id: i.id, name: i.name})),
@@ -260,7 +266,7 @@ function setOptions(speciesId) {
   const itemNames = Object.fromEntries(
     dex.items.all().filter(i => i.exists && i.isNonstandard !== 'CAP').map(i => [i.id, i.name]),
   );
-  return {species: species.name, types: species.types, baseStats: species.baseStats, moves, abilities, items, itemNames};
+  return {species: species.name, types: species.types, baseStats: species.baseStats, moves, abilities, items, itemNames, megas};
 }
 
 // ----------------------------------------------------------------- battle
@@ -692,6 +698,116 @@ function endBattle(id) {
   return result;
 }
 
+/** Type and category of moves by the names the log uses, for the scene. */
+function moveStyles(names) {
+  const info = {};
+  for (const name of names) {
+    const move = dex.moves.get(name);
+    if (move.exists) info[name] = {type: move.type.toLowerCase(), category: move.category.toLowerCase()};
+  }
+  return info;
+}
+
+// ------------------------------------------------------------ team text
+
+const STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
+
+/** A set as Showdown's text format wants it: display names, full stats. */
+function toNamedSet(set) {
+  const species = dex.species.get(set.species);
+  return {
+    name: '',
+    species: species.exists ? species.name : set.species,
+    item: set.item ? dex.items.get(set.item).name : '',
+    ability: dex.abilities.get(set.ability).name,
+    moves: set.moves.map(id => dex.moves.get(id).name),
+    nature: set.nature,
+    gender: '',
+    evs: Object.fromEntries(STATS.map(s => [s, (set.evs || {})[s] || 0])),
+    ivs: Object.fromEntries(STATS.map(s => [s, (set.ivs || {})[s] ?? 31])),
+    level: set.level || LEVEL,
+  };
+}
+
+/**
+ * Teams as Showdown's text format. With headers (for several teams) each
+ * team starts with `=== [format] Name ===`, like Showdown's backups.
+ */
+function exportTeams({teams, headers}) {
+  return teams
+    .map(team => {
+      const body = Teams.export(team.sets.map(toNamedSet)).trim();
+      return headers ? `=== [${FORMAT}] ${team.name} ===\n\n${body}` : body;
+    })
+    .join('\n\n\n');
+}
+
+/** PokeAPI's name for a species (`Mr. Mime` -> `mr-mime`). */
+function pokeApiName(species) {
+  return species.name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[.'’:]/g, '')
+    .replace(/\s+/g, '-');
+}
+
+/** A set read from text, in the app's terms; null for an unknown species. */
+function fromNamedSet(set) {
+  const species = dex.species.get(set.species);
+  if (!species.exists || species.num <= 0) return null;
+  const moves = (set.moves || [])
+    // `Hidden Power Ice` is its own move id; looking it up by name would
+    // give plain Hidden Power.
+    .map(name => (dex.data.Moves[toID(name)] ? toID(name) : dex.moves.get(name).exists ? dex.moves.get(name).id : null))
+    .filter(Boolean)
+    .slice(0, 4);
+  const ability = dex.abilities.get(set.ability || '');
+  const item = set.item ? dex.items.get(set.item) : null;
+  const nature = dex.natures.get(set.nature || '');
+  const evs = Object.fromEntries(STATS.filter(s => (set.evs || {})[s] > 0).map(s => [s, set.evs[s]]));
+  const ivs = Object.fromEntries(
+    STATS.filter(s => set.ivs && set.ivs[s] !== undefined && set.ivs[s] !== 31).map(s => [s, set.ivs[s]]),
+  );
+  return {
+    number: species.num,
+    pokeApiName: pokeApiName(species),
+    // Without moves there is no set to keep: the app suggests one.
+    set: moves.length === 0 ? null : {
+      species: species.name,
+      moves,
+      ability: ability.exists ? ability.id : toID(species.abilities[0]),
+      item: item && item.exists ? item.id : '',
+      nature: nature.exists ? nature.name : 'Serious',
+      evs,
+      ivs,
+      level: set.level || LEVEL,
+    },
+  };
+}
+
+/** Reads one or several teams in Showdown's text format. */
+function importTeams(text) {
+  const blocks = [];
+  let current = {name: null, lines: []};
+  for (const line of String(text).split(/\r?\n/)) {
+    const header = /^===\s*(?:\[[^\]]*\]\s*)?(.*?)\s*===$/.exec(line.trim());
+    if (header) {
+      if (current.lines.some(l => l.trim())) blocks.push(current);
+      current = {name: header[1] || null, lines: []};
+    } else {
+      current.lines.push(line);
+    }
+  }
+  if (current.lines.some(l => l.trim())) blocks.push(current);
+  return blocks
+    .map(block => ({
+      name: block.name,
+      members: (Teams.import(block.lines.join('\n')) || []).map(fromNamedSet).filter(Boolean),
+    }))
+    .filter(team => team.members.length > 0);
+}
+
 // ---------------------------------------------------------------- exports
 
 const api = {
@@ -707,6 +823,9 @@ const api = {
   choose: ({id, choices}) => choose(id, choices),
   log: id => battleLog(id),
   end: id => endBattle(id),
+  moveinfo: names => moveStyles(names),
+  exportteams: args => exportTeams(args),
+  importteams: text => importTeams(text),
 };
 
 /** Single entry point: `PokedexBattle.call('suggest', '"charizard"')`. */

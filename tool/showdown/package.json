@@ -1,12 +1,13 @@
 {
   "name": "pokedex-battle-engine",
   "private": true,
-  "description": "Pok\u00e9mon Showdown's simulator (MIT) plus the small API the app talks to, bundled into assets/battle/showdown.js",
+  "description": "Pokémon Showdown's simulator (MIT) plus the small API the app talks to, bundled into assets/battle/showdown.js",
   "type": "module",
   "scripts": {
     "build": "esbuild src/engine.js --bundle --format=iife --platform=neutral --main-fields=module,main --target=es2020 --minify --legal-comments=none --outfile=../../assets/battle/showdown.js",
     "test": "node --test test/",
-    "megas": "node scripts/megas.mjs"
+    "megas": "node scripts/megas.mjs",
+    "codes": "node scripts/codes.mjs"
   },
   "devDependencies": {
     "@pkmn/randoms": "0.11.3",

@@ -123,6 +123,52 @@ class BoostEvent extends BattleEvent {
   final int stages;
 }
 
+/// A Pokémon's status condition was cured.
+class CureStatusEvent extends BattleEvent {
+  const CureStatusEvent(this.actor);
+
+  final BattleActor actor;
+}
+
+/// A Pokémon Mega Evolved (or underwent Primal Reversion).
+class MegaEvent extends BattleEvent {
+  const MegaEvent(this.actor);
+
+  final BattleActor actor;
+}
+
+/// A Pokémon changed form for the rest of the battle, e.g. into its Mega.
+class FormChangeEvent extends BattleEvent {
+  const FormChangeEvent(this.actor, this.species);
+
+  final BattleActor actor;
+
+  /// Showdown species name, e.g. `Charizard-Mega-X`.
+  final String species;
+
+  /// The PokeAPI-style name: `charizard-mega-x`.
+  String get pokeApiName => species.toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]'), '');
+}
+
+/// A Pokémon couldn't move this turn.
+class CantEvent extends BattleEvent {
+  const CantEvent(this.actor, this.reason);
+
+  final BattleActor actor;
+
+  /// `par`, `slp`, `frz`, `flinch`, `recharge`…
+  final String reason;
+}
+
+enum BattleWeather { rain, sun, sand, snow }
+
+/// The weather started (`weather` set) or ended (`null`).
+class WeatherEvent extends BattleEvent {
+  const WeatherEvent(this.weather);
+
+  final BattleWeather? weather;
+}
+
 class WinEvent extends BattleEvent {
   const WinEvent(this.side);
 
@@ -209,6 +255,29 @@ abstract final class BattleLog {
         final stages = int.tryParse(args[2]) ?? 0;
         if (stages == 0) return null;
         return BoostEvent(who, args[1], type == '-boost' ? stages : -stages);
+      case '-curestatus':
+        final who = actor();
+        return who == null ? null : CureStatusEvent(who);
+      case '-mega' || '-primal':
+        final who = actor();
+        return who == null ? null : MegaEvent(who);
+      case 'detailschange':
+        final who = actor();
+        // A fainted Mega silently goes back to its base form: not shown.
+        if (who == null || args.length < 2 || args.contains('[silent]')) return null;
+        return FormChangeEvent(who, args[1].split(',').first.trim());
+      case 'cant':
+        final who = actor();
+        return who == null || args.length < 2 ? null : CantEvent(who, args[1]);
+      case '-weather':
+        if (args.any((arg) => arg == '[upkeep]')) return null;
+        return WeatherEvent(switch (args.firstOrNull) {
+          'RainDance' || 'PrimordialSea' => BattleWeather.rain,
+          'SunnyDay' || 'DesolateLand' => BattleWeather.sun,
+          'Sandstorm' => BattleWeather.sand,
+          'Snowscape' || 'Hail' => BattleWeather.snow,
+          _ => null,
+        });
       case 'win':
         final side = args.firstOrNull;
         return WinEvent(side == 'p1' || side == 'p2' ? side : null);

@@ -97,8 +97,10 @@ void main() {
     expect(await upgraded.db.query('collection_entry'), isEmpty);
     expect(await upgraded.db.query('shiny_hunt'), isEmpty);
     expect(await upgraded.db.query('battle_set'), isEmpty);
+    expect(await upgraded.db.query('rival'), isEmpty);
+    expect(await upgraded.db.query('battle_history'), isEmpty);
     // The catalog syncs again to pick up alternate forms.
     expect(await upgraded.db.query('metadata', where: "key = 'catalog_synced_at'"), isEmpty);
-    expect(await upgraded.db.getVersion(), 5);
+    expect(await upgraded.db.getVersion(), 7);
   });
 }

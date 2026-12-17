@@ -46,8 +46,11 @@ class TeamsNotifier extends AsyncNotifier<TeamsState> {
     required String name,
     required TeamColor color,
     List<int> memberIds = const [],
+    bool activate = true,
   }) => _write(
-    () => ref.read(teamsRepositoryProvider).create(name: name, color: color, memberIds: memberIds),
+    () => ref
+        .read(teamsRepositoryProvider)
+        .create(name: name, color: color, memberIds: memberIds, activate: activate),
   );
 
   Future<void> edit(int teamId, {required String name, required TeamColor color}) =>

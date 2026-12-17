@@ -67,7 +67,9 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
             value: SystemUiOverlayStyle.light,
             child: FadeTransition(
               opacity: ReverseAnimation(_outro),
-              child: ColoredBox(
+              // Material gives the name the theme's text style; without it,
+              // Flutter underlines unstyled text in yellow.
+              child: Material(
                 color: PopColors.coral,
                 child: AnimatedBuilder(
                   animation: _intro,

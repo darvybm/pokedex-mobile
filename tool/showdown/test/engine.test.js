@@ -131,3 +131,48 @@ test('reports errors instead of throwing across the boundary', () => {
   const result = JSON.parse(PokedexBattle.call('suggest', '"notapokemon"'));
   assert.equal(result.ok, false);
 });
+
+test('teams go out and come back through Showdown text', () => {
+  const sets = ['charizard', 'mrmime', 'raichualola'].map(id => call('suggest', id));
+  sets[0] = {...sets[0], moves: ['hiddenpowerice', 'flamethrower'], ivs: {atk: 0}, level: 50};
+  const text = call('exportteams', {teams: [{name: 'Fuego', sets}, {name: 'Otro', sets: [sets[1]]}], headers: true});
+  assert.match(text, /^=== \[gen9customgame\] Fuego ===/);
+  assert.match(text, /Mr\. Mime/);
+  assert.match(text, /Hidden Power \[Ice\]/);
+
+  const teams = call('importteams', text);
+  assert.deepEqual(teams.map(t => t.name), ['Fuego', 'Otro']);
+  const [charizard, mime, raichu] = teams[0].members;
+  assert.equal(charizard.number, 6);
+  assert.deepEqual(charizard.set.moves, ['hiddenpowerice', 'flamethrower']);
+  assert.deepEqual(charizard.set.ivs, {atk: 0});
+  assert.equal(charizard.set.level, 50);
+  assert.equal(charizard.set.ability, sets[0].ability);
+  assert.equal(mime.pokeApiName, 'mr-mime');
+  assert.equal(raichu.pokeApiName, 'raichu-alola');
+  assert.equal(raichu.set.item, sets[2].item);
+});
+
+test('reads a pasted Showdown team without headers', () => {
+  const teams = call('importteams', [
+    'Garchomp @ Choice Scarf',
+    'Ability: Rough Skin',
+    'EVs: 252 Atk / 4 SpD / 252 Spe',
+    'Jolly Nature',
+    '- Earthquake',
+    '- Outrage',
+    '',
+    'Notamon @ Leftovers',
+    '- Tackle',
+    '',
+    'Pikachu',
+  ].join('\n'));
+  assert.equal(teams.length, 1);
+  assert.equal(teams[0].name, null);
+  const [garchomp, pikachu] = teams[0].members;
+  assert.deepEqual(garchomp.set.evs, {atk: 252, spd: 4, spe: 252});
+  assert.equal(garchomp.set.nature, 'Jolly');
+  assert.equal(garchomp.set.item, 'choicescarf');
+  assert.equal(pikachu.number, 25);
+  assert.equal(pikachu.set, null);
+});

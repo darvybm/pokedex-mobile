@@ -6,7 +6,9 @@ import 'package:pokedex/domain/team.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/providers/team_providers.dart';
+import 'package:pokedex/presentation/screens/teams/team_create_sheet.dart';
 import 'package:pokedex/presentation/screens/teams/team_editor_sheet.dart';
+import 'package:pokedex/presentation/screens/teams/team_transfer_sheets.dart';
 import 'package:pokedex/presentation/screens/teams/team_widgets.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
@@ -34,6 +36,13 @@ class TeamsListScreen extends ConsumerWidget {
               ScreenHeader(
                 title: l10n.teamsTitle,
                 subtitle: l10n.teamsSaved(teams.value?.teams.length ?? 0),
+                trailing: (teams.value?.teams.isNotEmpty ?? false)
+                    ? RoundButton(
+                        icon: Icons.ios_share_rounded,
+                        tooltip: l10n.teamExportAll,
+                        onPressed: () => TeamExportSheet.show(context, ref, teams.value!.teams),
+                      )
+                    : null,
               ),
               const SizedBox(height: 14),
               Expanded(
@@ -64,7 +73,7 @@ class TeamsListScreen extends ConsumerWidget {
               PopButton(
                 label: l10n.teamNew,
                 icon: Icons.add_rounded,
-                onPressed: () => TeamEditorSheet.create(context),
+                onPressed: () => TeamCreateSheet.show(context, ref),
               ),
             ],
           ),

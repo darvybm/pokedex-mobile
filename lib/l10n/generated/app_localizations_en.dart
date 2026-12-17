@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Pokédex';
+  String get appTitle => 'DexLab';
 
   @override
   String get catalogSyncing => 'Preparing the Pokédex…';
@@ -1660,16 +1660,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get battleCardSubtitle =>
-      'Tune how each member fights and test the team against another one of yours.';
+      'Tune how each member fights and battle your other teams or a friend\'s.';
 
   @override
   String get battleSets => 'Battle sets';
 
   @override
   String get battleSetsSubtitle => 'Moves, ability, item, nature and EVs of each member';
-
-  @override
-  String get battleTest => 'Test a battle';
 
   @override
   String get battlePickOpponent => 'Choose the rival team';
@@ -1684,6 +1681,199 @@ class AppLocalizationsEn extends AppLocalizations {
   String battleVersus(String a, String b) {
     return '$a vs $b';
   }
+
+  @override
+  String battleIntroLabel(String mine, String rival) {
+    return 'The battle begins: $mine against $rival';
+  }
+
+  @override
+  String get battleStartMessage => 'The battle begins!';
+
+  @override
+  String get teamCreateTitle => 'Create a team';
+
+  @override
+  String get teamCreateManual => 'By hand';
+
+  @override
+  String get teamCreateManualHint => 'Name it and pick each Pokémon yourself';
+
+  @override
+  String get teamCreateBring => 'Bring a team';
+
+  @override
+  String get teamCreateGenerate => 'Let the app build it';
+
+  @override
+  String get teamGenerateRandom => 'Random team';
+
+  @override
+  String get teamGenerateRandomHint => 'Six varied Pokémon that cover each other';
+
+  @override
+  String get teamGenerateAround => 'Around a Pokémon';
+
+  @override
+  String get teamGenerateAroundHint => 'Pick one and the app covers its weak spots';
+
+  @override
+  String get teamGenerateType => 'By type';
+
+  @override
+  String get teamGenerateTypeHint => 'A themed team of a single type';
+
+  @override
+  String get teamGenerateAroundPick => 'Build around…';
+
+  @override
+  String get teamGenerateTypePick => 'Pick a type';
+
+  @override
+  String get teamGenerateRandomName => 'Surprise team';
+
+  @override
+  String teamGenerateAroundName(String name) {
+    return '$name\'s team';
+  }
+
+  @override
+  String teamGenerateTypeName(String type) {
+    return '$type team';
+  }
+
+  @override
+  String get teamGenerateSetsNote =>
+      'Each one gets a suggested battle set; you can change it later.';
+
+  @override
+  String get teamGenerateAgain => 'Another mix';
+
+  @override
+  String get teamGenerateCreate => 'Create team';
+
+  @override
+  String teamGenerateCreated(String name) {
+    return '$name created';
+  }
+
+  @override
+  String get teamGenerateFailed => 'Couldn\'t build a team. Check your connection and try again.';
+
+  @override
+  String get battleResultVictory => 'VICTORY!';
+
+  @override
+  String get battleResultDefeat => 'DEFEAT';
+
+  @override
+  String battleResultWins(String team) {
+    return '$team wins';
+  }
+
+  @override
+  String battleResultStanding(int up, int total) {
+    return '$up of $total still standing';
+  }
+
+  @override
+  String battleResultTurns(int turns) {
+    String _temp0 = intl.Intl.pluralLogic(
+      turns,
+      locale: localeName,
+      other: '$turns turns',
+      one: '1 turn',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get battleResultMvp => 'Pokémon of the battle';
+
+  @override
+  String battleResultKnockedOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Knocked out $count rivals',
+      one: 'Knocked out 1 rival',
+      zero: 'No knockouts',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String battleResultSummaryWon(String team, int turns, String mvp) {
+    return 'Victory. $team wins in $turns turns. Pokémon of the battle: $mvp.';
+  }
+
+  @override
+  String battleResultSummaryLost(String team, int turns, String mvp) {
+    return 'Defeat. $team wins in $turns turns. Pokémon of the battle: $mvp.';
+  }
+
+  @override
+  String get battleMegaTag => 'MEGA';
+
+  @override
+  String get battleIntroLevel => 'Lv.';
+
+  @override
+  String get battleLogShort => 'Log';
+
+  @override
+  String get battleExportLog => 'Export log';
+
+  @override
+  String get battleExportHeading => 'Battle log';
+
+  @override
+  String battleExportDate(String date) {
+    return 'Date: $date';
+  }
+
+  @override
+  String battleExportResult(String team, int turns) {
+    String _temp0 = intl.Intl.pluralLogic(
+      turns,
+      locale: localeName,
+      other: '$team won in $turns turns',
+      one: '$team won in 1 turn',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String battleExportDraw(int turns) {
+    String _temp0 = intl.Intl.pluralLogic(
+      turns,
+      locale: localeName,
+      other: 'Draw after $turns turns',
+      one: 'Draw after 1 turn',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get battleExportTeams => 'Teams';
+
+  @override
+  String get battleExportFailed => 'Couldn\'t export the log. Try again.';
+
+  @override
+  String get teamLeadBadge => 'Leads';
+
+  @override
+  String get teamMakeLead => 'Send out first';
+
+  @override
+  String teamLeadSet(String name) {
+    return '$name now leads your battles';
+  }
+
+  @override
+  String get teamReorderHint =>
+      'Touch and hold a Pokémon to change the order. The first one starts the battle.';
 
   @override
   String battleWinner(String team) {
@@ -1828,6 +2018,317 @@ class AppLocalizationsEn extends AppLocalizations {
   String get battleStatEvasion => 'evasion';
 
   @override
+  String get battleTest => 'Battle';
+
+  @override
+  String get battleQrTitle => 'Battle a friend';
+
+  @override
+  String get battleQrSubtitle => 'Swap QR codes and both phones will see the same battle.';
+
+  @override
+  String get battleQrShow => 'Your team\'s code';
+
+  @override
+  String get battleQrHint =>
+      'Scan each other\'s card. Far apart? Send your team and paste the code your rival sends back.';
+
+  @override
+  String get battleHomeSubtitle =>
+      'Take on a friend with a QR code or pit your own teams against each other.';
+
+  @override
+  String get battleYourTeam => 'Your team';
+
+  @override
+  String get battleChangeTeam => 'Change team';
+
+  @override
+  String get battleNeedTeam => 'Build a team with at least one Pokémon to battle.';
+
+  @override
+  String get battleGoToTeams => 'Go to Teams';
+
+  @override
+  String get battleEditSets => 'Edit sets';
+
+  @override
+  String get battleHistory => 'History';
+
+  @override
+  String get battleHistoryEmpty => 'Your battles will show up here, ready to watch again.';
+
+  @override
+  String battleHistoryVs(String rival) {
+    return 'vs $rival';
+  }
+
+  @override
+  String get battleReplay => 'Watch again';
+
+  @override
+  String get battleClearHistory => 'Clear history';
+
+  @override
+  String get battleClearHistoryConfirm =>
+      'Delete every battle in the history? Your teams and rivals stay.';
+
+  @override
+  String get battleClear => 'Clear';
+
+  @override
+  String get battleWins => 'Wins';
+
+  @override
+  String get battleLosses => 'Losses';
+
+  @override
+  String get battleDraws => 'Draws';
+
+  @override
+  String get battleWin => 'Win';
+
+  @override
+  String get teamImport => 'Import';
+
+  @override
+  String get teamExport => 'Export team';
+
+  @override
+  String get teamExportAll => 'Export all teams';
+
+  @override
+  String get teamImportTitle => 'Import teams';
+
+  @override
+  String get teamImportPaste => 'Paste a code or text';
+
+  @override
+  String get teamImportPasteHint => 'A DexLab code, a DexLab file or a Showdown team';
+
+  @override
+  String get teamImportScan => 'Scan a QR code';
+
+  @override
+  String get teamImportScanHint => 'From the camera or a picture';
+
+  @override
+  String get teamImportFile => 'Open a file';
+
+  @override
+  String get teamImportFileHint => 'A DexLab file (.json) or Showdown text (.txt)';
+
+  @override
+  String get teamExportCode => 'Short code';
+
+  @override
+  String get teamExportCodeHint => 'To send by chat; imports with Paste';
+
+  @override
+  String get teamExportFile => 'DexLab file';
+
+  @override
+  String get teamExportFileHint => 'Everything exact, sets included, for a backup or another phone';
+
+  @override
+  String get teamExportShowdownCopy => 'Copy Showdown text';
+
+  @override
+  String get teamExportShowdownShare => 'Share Showdown text';
+
+  @override
+  String get teamExportShowdownHint => 'For Pokémon Showdown and other team tools';
+
+  @override
+  String get teamExportCopied => 'Copied';
+
+  @override
+  String get teamExportEmpty => 'You don\'t have any teams with Pokémon to export yet.';
+
+  @override
+  String teamExportMessage(String team, String code) {
+    return 'My team “$team” for DexLab. To save it: Teams, Import, Paste a code or text.\n\n$code';
+  }
+
+  @override
+  String teamImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count teams imported',
+      one: '1 team imported',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamImportNothing =>
+      'There are no teams in that. Copy the whole code, file or Showdown team and try again.';
+
+  @override
+  String get teamImportFailed =>
+      'That file can\'t be read. It may be from a newer version of the app.';
+
+  @override
+  String get teamImportedName => 'Imported team';
+
+  @override
+  String get battleShareTeam => 'Send team';
+
+  @override
+  String get battlePasteCode => 'Paste code';
+
+  @override
+  String get battlePasteInvalid =>
+      'There\'s no team code in what you copied. Copy your rival\'s whole message and try again.';
+
+  @override
+  String battleShareMessage(String team, String code) {
+    return 'Battle my team “$team” in DexLab: open Battle, choose Battle a friend, then scan this picture or copy this message and tap Paste code.\n\n$code';
+  }
+
+  @override
+  String get battlePickImage => 'Choose a picture';
+
+  @override
+  String get battleImageNoCode => 'That picture has no team code. Choose the card your rival sent.';
+
+  @override
+  String get battleScanRival => 'Scan your rival\'s code';
+
+  @override
+  String get battleScanHint => 'Point the camera at your rival\'s team code';
+
+  @override
+  String get battleScanInvalid => 'This code isn\'t a DexLab team.';
+
+  @override
+  String get battleCameraDenied => 'Allow camera access to scan your rival\'s code.';
+
+  @override
+  String get battleSavedRivals => 'Saved rivals';
+
+  @override
+  String get battleMyTeams => 'Your teams';
+
+  @override
+  String battleRivalScanned(String date) {
+    return 'Scanned on $date';
+  }
+
+  @override
+  String get battleDeleteRival => 'Delete rival';
+
+  @override
+  String battleDeleteRivalConfirm(String team) {
+    return 'Delete $team from your rivals?';
+  }
+
+  @override
+  String get battleDelete => 'Delete';
+
+  @override
+  String get battlePause => 'Pause';
+
+  @override
+  String get battleResume => 'Resume';
+
+  @override
+  String get battleSkip => 'Skip to result';
+
+  @override
+  String get battleSpeed => 'Speed';
+
+  @override
+  String get battleSoundOn => 'Sound on';
+
+  @override
+  String get battleSoundOff => 'Sound off';
+
+  @override
+  String get battleFullLog => 'Full log';
+
+  @override
+  String get battleChangeRival => 'Change rival';
+
+  @override
+  String get battleMegaBanner => 'Mega Evolution!';
+
+  @override
+  String battleLogMega(String pokemon) {
+    return '$pokemon Mega Evolved!';
+  }
+
+  @override
+  String battleLogCant(String pokemon) {
+    return '$pokemon can\'t move!';
+  }
+
+  @override
+  String battleLogCantSleep(String pokemon) {
+    return '$pokemon is fast asleep.';
+  }
+
+  @override
+  String battleLogCantFreeze(String pokemon) {
+    return '$pokemon is frozen solid!';
+  }
+
+  @override
+  String battleLogCantParalysis(String pokemon) {
+    return '$pokemon is paralyzed! It can\'t move!';
+  }
+
+  @override
+  String battleLogFlinch(String pokemon) {
+    return '$pokemon flinched!';
+  }
+
+  @override
+  String battleLogRecharge(String pokemon) {
+    return '$pokemon must recharge!';
+  }
+
+  @override
+  String get battleLogRain => 'It started to rain!';
+
+  @override
+  String get battleLogSun => 'The sunlight turned harsh!';
+
+  @override
+  String get battleLogSand => 'A sandstorm kicked up!';
+
+  @override
+  String get battleLogSnow => 'It started to snow!';
+
+  @override
+  String get battleLogWeatherEnd => 'The weather cleared up.';
+
+  @override
+  String get battleStatusBrn => 'BRN';
+
+  @override
+  String get battleStatusPar => 'PAR';
+
+  @override
+  String get battleStatusPsn => 'PSN';
+
+  @override
+  String get battleStatusSlp => 'SLP';
+
+  @override
+  String get battleStatusFrz => 'FRZ';
+
+  @override
+  String get battleHp => 'HP';
+
+  @override
+  String get battleVictory => 'Victory!';
+
+  @override
+  String get battleDefeat => 'Defeat';
+
+  @override
   String setEditorTitle(String pokemon) {
     return 'How $pokemon fights';
   }
@@ -1878,6 +2379,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setHidden => 'Hidden ability';
+
+  @override
+  String get setMegaAbility => 'When it Mega Evolves:';
 
   @override
   String get setNeutralNature => 'No stat changes';

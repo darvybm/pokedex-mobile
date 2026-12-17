@@ -14,7 +14,10 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/domain/battle/battle_ai.dart';
+import 'package:pokedex/domain/battle/battle_log.dart';
 import 'package:pokedex/domain/battle/battle_runner.dart';
+import 'package:pokedex/domain/battle/battle_script.dart';
+import 'package:pokedex/domain/battle/battle_set.dart';
 
 import 'node_engine.dart';
 
@@ -136,6 +139,7 @@ void main() {
     final charizard = {
       ...(await engine!.call('suggest', '"charizard"'))! as Map<String, dynamic>,
       'item': 'charizarditex',
+      'name': BattleTeam.slotName(0),
     };
     final rival = await team('B', ['blastoise', 'venusaur']);
     final outcome = await playBattle(
@@ -157,5 +161,12 @@ void main() {
     );
     expect(mega, isNot(-1));
     expect(log.take(mega).where((line) => line.startsWith('|turn|')), hasLength(1));
+
+    // The scene sees the Mega Evolution and the form to draw.
+    final events = BattleLog.parse(outcome.log);
+    final form = events.whereType<FormChangeEvent>().single;
+    expect(form.pokeApiName, 'charizard-mega-x');
+    expect(events.whereType<MegaEvent>().single.actor, form.actor);
+    expect(BattleScript(events).events.last, isA<WinEvent>());
   });
 }

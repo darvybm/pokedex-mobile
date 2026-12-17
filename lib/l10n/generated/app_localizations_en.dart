@@ -50,22 +50,47 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeGallerySubtitle => 'Art and variants';
+  String get homeToday => 'Today';
 
   @override
   String get homeTeamTitle => 'My team';
 
   @override
-  String get homeTeamSubtitle => 'Build your team';
+  String get homeYourTeam => 'Your team';
+
+  @override
+  String get homeSeeTeams => 'See teams';
+
+  @override
+  String get homeNoTeamTitle => 'No team yet';
+
+  @override
+  String get homeNoTeamBody => 'Build one of up to six Pokémon to battle or challenge a friend.';
+
+  @override
+  String get homeChallengeQr => 'Challenge by QR';
+
+  @override
+  String homeAddMember(String team) {
+    return 'Add a Pokémon to $team';
+  }
+
+  @override
+  String get homeExplore => 'Explore';
+
+  @override
+  String get homeYourCollection => 'Your collection';
+
+  @override
+  String homeCollectionCount(String caught, String total) {
+    return '$caught of $total';
+  }
 
   @override
   String get quizEyebrow => 'Today\'s challenge';
 
   @override
   String get quizTitle => 'Who\'s that Pokémon?';
-
-  @override
-  String get quizTitleMultiline => 'Who\'s that\nPokémon?';
 
   @override
   String get splashCredit => 'Data from PokeAPI';
@@ -1289,7 +1314,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get regionSeeAll => 'See Pokémon';
+  String get regionSeeAll => 'See the Pokémon';
 
   @override
   String get regionInCollection => 'See in Collection';

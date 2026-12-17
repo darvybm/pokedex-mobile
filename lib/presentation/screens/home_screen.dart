@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 
-import 'package:pokedex/domain/collection.dart';
 import 'package:pokedex/domain/pokemon_summary.dart';
 import 'package:pokedex/domain/sprites.dart';
+import 'package:pokedex/domain/team.dart';
 import 'package:pokedex/presentation/formatters.dart';
 import 'package:pokedex/presentation/l10n_extensions.dart';
 import 'package:pokedex/presentation/providers/collection_providers.dart';
-import 'package:pokedex/presentation/providers/favorites_provider.dart';
+import 'package:pokedex/presentation/providers/daily_providers.dart';
 import 'package:pokedex/presentation/providers/navigation_providers.dart';
 import 'package:pokedex/presentation/providers/pokemon_providers.dart';
 import 'package:pokedex/presentation/providers/team_providers.dart';
 import 'package:pokedex/presentation/screens/battle/battle_hub_screen.dart';
-import 'package:pokedex/presentation/screens/battle/scene/battle_arena.dart';
-import 'package:pokedex/presentation/screens/battle/scene/battle_effects.dart';
+import 'package:pokedex/presentation/screens/battle/qr_exchange_screen.dart';
 import 'package:pokedex/presentation/screens/compare_screen.dart';
 import 'package:pokedex/presentation/screens/favorites_screen.dart';
 import 'package:pokedex/presentation/screens/gallery_home_screen.dart';
@@ -21,6 +22,9 @@ import 'package:pokedex/presentation/screens/items_screen.dart';
 import 'package:pokedex/presentation/screens/pokemon_detail_screen.dart';
 import 'package:pokedex/presentation/screens/quiz_screen.dart';
 import 'package:pokedex/presentation/screens/regions_screen.dart';
+import 'package:pokedex/presentation/screens/teams/add_to_team_screen.dart';
+import 'package:pokedex/presentation/screens/teams/team_create_sheet.dart';
+import 'package:pokedex/presentation/screens/teams/team_widgets.dart';
 import 'package:pokedex/presentation/screens/type_chart_screen.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
 import 'package:pokedex/presentation/widgets/pokemon_artwork.dart';
@@ -28,32 +32,35 @@ import 'package:pokedex/presentation/widgets/pokemon_search_box.dart';
 import 'package:pokedex/presentation/widgets/pop.dart';
 import 'package:pokedex/presentation/widgets/state_views.dart';
 
-/// Hub: search, Pokémon of the day and shortcuts to every section.
+/// Where the launch bumper lands: its last page turns into this card. Home
+/// is built once, so the key stays unique.
+final homeDailyCardKey = GlobalKey(debugLabel: 'homeDailyCard');
+
+/// Hub in three parts: today (Pokémon of the day and the quiz), the team in
+/// use with a way into battles, and shortcuts to the reference screens.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final daily = ref.watch(dailyPokemonProvider);
+    final daily = ref.watch(dailyPickProvider);
     final count = ref.watch(catalogCountProvider).value;
-    final favorites = ref.watch(favoriteIdsProvider).value?.length ?? 0;
-    final activeTeam = ref.watch(teamsProvider).value?.active;
+    final teams = ref.watch(teamsProvider).value;
+    final quiz = ref.watch(dailyQuizProvider).value;
+    final progress = ref.watch(quizProgressProvider).value;
+    final solved =
+        quiz != null &&
+        progress != null &&
+        progress.solvedOn(ref.watch(quizDayProvider), quiz.answer.id);
+    final tally = ref.watch(collectionProvider).value?.tally(count ?? 0);
+    final today = DateFormat.MMMMEEEEd(context.languageCode).format(DateTime.now());
 
     return SafeArea(
       bottom: false,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
         children: [
-          Text(
-            l10n.appTitle,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: PopColors.coralDark,
-            ),
-          ),
-          const SizedBox(height: 4),
           Semantics(
             header: true,
             child: Text(
@@ -74,114 +81,83 @@ class HomeScreen extends ConsumerWidget {
               ref.read(shellTabProvider.notifier).select(ShellTab.pokedex);
             },
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 26),
+          _SectionHeader(
+            title: l10n.homeToday,
+            trailing: Text(today, style: _SectionHeader.aside),
+          ),
+          const SizedBox(height: 12),
           SizedBox(
+            key: homeDailyCardKey,
             height: 230,
             child: daily.when(
               loading: () => _DailyPlaceholder(child: LoadingView(message: l10n.catalogSyncing)),
               error: (error, _) => _DailyPlaceholder(
                 child: ErrorView(error: error, onRetry: () => ref.invalidate(catalogProvider)),
               ),
-              data: (pokemon) => _DailyCard(pokemon: pokemon),
+              data: (pick) => _DailyCard(pokemon: pick.pokemon, art: pick.art),
             ),
           ),
-          const SizedBox(height: 18),
-          _TileGrid(
-            tiles: [
-              _Tile(
-                color: PopColors.tilePokedex,
-                icon: Icons.grid_view_rounded,
-                title: l10n.tabPokedex,
-                subtitle: count == null ? '' : l10n.pokemonCount(context.formatInteger(count)),
-                onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.pokedex),
-              ),
-              _Tile(
-                color: PopColors.tileFavorites,
-                icon: Icons.favorite_rounded,
-                title: l10n.favoritesTitle,
-                subtitle: l10n.favoritesSaved(favorites),
-                onTap: () => FavoritesScreen.open(context),
-              ),
-              _Tile(
-                color: PopColors.tileGallery,
-                icon: Icons.photo_library_rounded,
-                title: l10n.galleryTitle,
-                subtitle: l10n.homeGallerySubtitle,
-                onTap: () => GalleryHomeScreen.open(context),
-              ),
-              _Tile(
-                color: PopColors.tileTeam,
-                icon: Icons.groups_rounded,
-                title: l10n.homeTeamTitle,
-                subtitle: switch (activeTeam) {
-                  final team? => l10n.teamOfSix(team.memberIds.length),
-                  null => l10n.homeTeamSubtitle,
-                },
-                onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.teams),
-              ),
-            ],
+          const SizedBox(height: 10),
+          _QuizStrip(
+            silhouetteId: quiz?.answer.id,
+            solvedToday: solved,
+            onTap: () => QuizScreen.open(context),
+          ),
+          const SizedBox(height: 30),
+          _SectionHeader(
+            title: l10n.homeYourTeam,
+            trailing: teams?.active == null
+                ? null
+                : _HeaderLink(
+                    label: l10n.homeSeeTeams,
+                    onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.teams),
+                  ),
           ),
           const SizedBox(height: 12),
-          _CollectionCard(
-            tally: ref.watch(collectionProvider).value?.tally(count ?? 0),
-            onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.collection),
-          ),
+          if (teams != null)
+            switch (teams.active) {
+              final team? => _TeamCard(team: team),
+              null => const _NoTeamCard(),
+            },
+          const SizedBox(height: 30),
+          _SectionHeader(title: l10n.homeExplore),
           const SizedBox(height: 12),
-          _PillGrid(
-            pills: [
+          _ExploreGrid(
+            items: [
+              (
+                PopColors.tileFavorites,
+                Icons.favorite_rounded,
+                l10n.favoritesTitle,
+                FavoritesScreen.open,
+              ),
+              (
+                PopColors.tileGallery,
+                Icons.photo_library_rounded,
+                l10n.galleryTitle,
+                GalleryHomeScreen.open,
+              ),
               (
                 PopColors.pillTypes,
                 Icons.category_rounded,
                 l10n.typeChartShort,
-                () {
-                  TypeChartScreen.open(context);
-                },
+                TypeChartScreen.open,
               ),
               (
                 PopColors.pillCompare,
                 Icons.compare_arrows_rounded,
                 l10n.compareTitle,
-                () {
-                  CompareScreen.open(context);
-                },
+                CompareScreen.open,
               ),
-              (
-                PopColors.pillRegions,
-                Icons.map_rounded,
-                l10n.regionsTitle,
-                () {
-                  RegionsScreen.open(context);
-                },
-              ),
-              (
-                PopColors.pillItems,
-                Icons.backpack_rounded,
-                l10n.itemsTitle,
-                () {
-                  ItemsScreen.open(context);
-                },
-              ),
+              (PopColors.pillRegions, Icons.map_rounded, l10n.regionsTitle, RegionsScreen.open),
+              (PopColors.pillItems, Icons.backpack_rounded, l10n.itemsTitle, ItemsScreen.open),
             ],
           ),
-          const SizedBox(height: 12),
-          _QuizCard(
-            silhouetteId: ref.watch(dailyQuizProvider).value?.answer.id,
-            solvedToday: switch ((
-              ref.watch(dailyQuizProvider).value,
-              ref.watch(quizProgressProvider).value,
-            )) {
-              (final round?, final progress?) => progress.solvedOn(
-                ref.watch(quizDayProvider),
-                round.answer.id,
-              ),
-              _ => false,
-            },
-            onTap: () => QuizScreen.open(context),
-          ),
-          const SizedBox(height: 12),
-          _BattleCard(
-            leadId: activeTeam?.memberIds.firstOrNull,
-            onTap: () => BattleHubScreen.open(context),
+          const SizedBox(height: 22),
+          _CollectionLine(
+            caught: tally?.caught ?? 0,
+            total: tally?.total ?? 0,
+            onTap: () => ref.read(shellTabProvider.notifier).select(ShellTab.collection),
           ),
         ],
       ),
@@ -189,75 +165,463 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Collection progress, opening the Collection tab.
-class _CollectionCard extends StatelessWidget {
-  const _CollectionCard({required this.tally, required this.onTap});
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.trailing});
 
-  final CollectionTally? tally;
+  static const aside = TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: PopColors.muted);
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+}
+
+class _HeaderLink extends StatelessWidget {
+  const _HeaderLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: PopColors.coralDark,
+        minimumSize: const Size(48, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: const TextStyle(
+          fontFamily: AppTheme.fontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      child: Text(label),
+    );
+  }
+}
+
+/// Two crossed swords, the mark for battles across Home.
+class SwordsIcon extends StatelessWidget {
+  const SwordsIcon({super.key, this.size = 18, this.color = PopColors.white});
+
+  final double size;
+  final Color color;
+
+  static const _svg =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.2" '
+      'stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5'
+      'M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"/></svg>';
+
+  @override
+  Widget build(BuildContext context) => SvgPicture.string(
+    _svg,
+    width: size,
+    height: size,
+    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+  );
+}
+
+/// Today's quiz, one line under the Pokémon of the day.
+class _QuizStrip extends StatelessWidget {
+  const _QuizStrip({required this.silhouetteId, required this.solvedToday, required this.onTap});
+
+  /// Today's Pokémon; Raichu while the catalog loads.
+  final int? silhouetteId;
+  final bool solvedToday;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final tally = this.tally;
-    final ratio = tally == null || tally.total == 0 ? 0.0 : tally.caughtRatio;
-
     return Material(
-      color: PopColors.collectionCard,
-      borderRadius: BorderRadius.circular(28),
+      color: PopColors.ink,
+      borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Stack(
-          children: [
-            const Positioned(right: -30, top: -40, child: DecorCircle(size: 140)),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.catching_pokemon, size: 22),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          l10n.collectionTitle,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(color: Color(0xFFF7D02C), shape: BoxShape.circle),
+                child: PokemonArtwork(
+                  url: Sprites.officialArtwork(silhouetteId ?? 26),
+                  size: 50,
+                  silhouette: true,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      solvedToday ? l10n.quizSolvedToday : l10n.quizEyebrow,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFF7D02C),
                       ),
-                      const Icon(Icons.chevron_right_rounded),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '${context.formatInteger(tally?.caught ?? 0)} ',
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-                        ),
-                        TextSpan(
-                          text: l10n.collectionCaughtOf(
-                            context.formatInteger(tally?.total ?? 0),
-                            context.formatPercent(ratio, decimals: 0),
-                          ),
-                        ),
-                      ],
                     ),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.quizTitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                        color: PopColors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: PopColors.white),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pill buttons at the foot of the team cards: filled or outlined.
+class _CardButton extends StatelessWidget {
+  const _CardButton({required this.label, required this.onTap, this.icon, this.filled = false});
+
+  final String label;
+  final VoidCallback onTap;
+  final Widget? icon;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = filled ? PopColors.white : PopColors.ink;
+    return Material(
+      color: filled ? PopColors.ink : PopColors.white,
+      shape: StadiumBorder(
+        side: filled ? BorderSide.none : const BorderSide(color: PopColors.lineStrong, width: 2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 48,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[icon!, const SizedBox(width: 8)],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: foreground),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The team in use: its six slots (the lead ringed, free ones to fill) and
+/// the ways into a battle.
+class _TeamCard extends ConsumerWidget {
+  const _TeamCard({required this.team});
+
+  final Team team;
+
+  static const _slot = 46.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final members = team.memberIds;
+    final summaries = members.isEmpty
+        ? const <PokemonSummary>[]
+        : ref.watch(pokemonSummariesProvider(PokemonIds(members))).value ?? const [];
+    final types = {for (final s in summaries) s.id: s.types};
+    final names = {for (final s in summaries) s.id: Formatters.displayName(s.name)};
+
+    return DecoratedBox(
+      decoration: BoxDecoration(color: PopColors.surface, borderRadius: BorderRadius.circular(28)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Text(
+                    team.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: ratio,
-                      minHeight: 10,
-                      color: PopColors.ink,
-                      backgroundColor: PopColors.white.withValues(alpha: 0.6),
+                ),
+                Text(
+                  l10n.teamOfSix(members.length),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: PopColors.subtle,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final (i, id) in members.take(6).indexed)
+                  PokemonAvatar(
+                    id: id,
+                    types: types[id] ?? const [],
+                    border: i == 0 ? PopColors.ink : null,
+                    label: names[id],
+                  ),
+                for (var i = members.length; i < 6; i++)
+                  Semantics(
+                    button: true,
+                    label: l10n.homeAddMember(team.name),
+                    excludeSemantics: true,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => AddToTeamScreen.open(context, team: team),
+                      child: const DashedSlot.circle(size: _slot),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _CardButton(
+                    label: l10n.battleTest,
+                    icon: const SwordsIcon(),
+                    filled: true,
+                    onTap: () => BattleHubScreen.open(context, teamId: team.id),
+                  ),
+                ),
+                if (members.isNotEmpty) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _CardButton(
+                      label: l10n.homeChallengeQr,
+                      onTap: () =>
+                          Navigator.of(context).push(QrExchangeScreen.route(teamId: team.id)),
                     ),
                   ),
                 ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// No team yet: six free slots, a way to build one and, all the same, a
+/// way into battles.
+class _NoTeamCard extends ConsumerWidget {
+  const _NoTeamCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: PopColors.line, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ExcludeSemantics(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (var i = 0; i < 6; i++) const DashedSlot.circle(size: _TeamCard._slot),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              l10n.homeNoTeamTitle,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.homeNoTeamBody,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                height: 1.4,
+                color: PopColors.subtle,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _CardButton(
+                    label: l10n.teamCreateTitle,
+                    icon: const Icon(Icons.add_rounded, color: PopColors.white, size: 20),
+                    filled: true,
+                    onTap: () => TeamCreateSheet.show(context, ref),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _CardButton(
+                    label: l10n.battleTest,
+                    icon: const SwordsIcon(color: PopColors.ink),
+                    onTap: () => BattleHubScreen.open(context),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Reference screens as equal tiles, three to a row.
+class _ExploreGrid extends StatelessWidget {
+  const _ExploreGrid({required this.items});
+
+  final List<(Color, IconData, String, Future<void> Function(BuildContext))> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 3,
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 110 / 96,
+      children: [
+        for (final (color, icon, label, open) in items)
+          Material(
+            color: color,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => open(context),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Icon(icon, color: PopColors.ink, size: 24),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Collection progress in one line, opening the Collection tab.
+class _CollectionLine extends StatelessWidget {
+  const _CollectionLine({required this.caught, required this.total, required this.onTap});
+
+  final int caught;
+  final int total;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.homeYourCollection,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Text(
+                  l10n.homeCollectionCount(
+                    context.formatInteger(caught),
+                    context.formatInteger(total),
+                  ),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: PopColors.subtle,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: total == 0 ? 0 : caught / total,
+                minHeight: 6,
+                color: PopColors.coral,
+                backgroundColor: PopColors.surface,
               ),
             ),
           ],
@@ -280,9 +644,12 @@ class _DailyPlaceholder extends StatelessWidget {
 }
 
 class _DailyCard extends StatelessWidget {
-  const _DailyCard({required this.pokemon});
+  const _DailyCard({required this.pokemon, required this.art});
 
   final PokemonSummary pokemon;
+
+  /// The same picture the launch bumper lands on.
+  final ImageProvider art;
 
   @override
   Widget build(BuildContext context) {
@@ -309,7 +676,17 @@ class _DailyCard extends StatelessWidget {
               Positioned(
                 right: -10,
                 bottom: -8,
-                child: PokemonArtwork(url: pokemon.artworkUrl, size: 200, fallbackType: mainType),
+                child: SizedBox.square(
+                  dimension: 200,
+                  child: Image(
+                    image: art,
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) =>
+                        PokemonArtwork(url: pokemon.artworkUrl, size: 200, fallbackType: mainType),
+                  ),
+                ),
               ),
               Positioned(
                 left: 20,
@@ -368,321 +745,6 @@ class _DailyCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Tile {
-  const _Tile({
-    required this.color,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final Color color;
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-}
-
-class _TileGrid extends StatelessWidget {
-  const _TileGrid({required this.tiles});
-
-  final List<_Tile> tiles;
-
-  @override
-  Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 165 / 118,
-      children: [
-        for (final tile in tiles)
-          Material(
-            color: tile.color,
-            borderRadius: BorderRadius.circular(28),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: tile.onTap,
-              child: Stack(
-                children: [
-                  const Positioned(right: -22, top: -22, child: DecorCircle(size: 90)),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Icon(tile.icon, color: PopColors.ink, size: 26),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              tile.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                            ),
-                            Text(
-                              tile.subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: PopColors.body,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _PillGrid extends StatelessWidget {
-  const _PillGrid({required this.pills});
-
-  final List<(Color, IconData, String, VoidCallback)> pills;
-
-  @override
-  Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 165 / 56,
-      children: [
-        for (final (color, icon, label, onTap) in pills)
-          Material(
-            color: color,
-            borderRadius: BorderRadius.circular(999),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Row(
-                  children: [
-                    Icon(icon, size: 20, color: PopColors.ink),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _QuizCard extends StatelessWidget {
-  const _QuizCard({required this.silhouetteId, required this.solvedToday, required this.onTap});
-
-  /// Today's Pokémon; Raichu while the catalog loads.
-  final int? silhouetteId;
-  final bool solvedToday;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Material(
-      color: PopColors.ink,
-      borderRadius: BorderRadius.circular(28),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          height: 120,
-          child: Stack(
-            children: [
-              Positioned(
-                right: -20,
-                top: -20,
-                child: Container(
-                  width: 160,
-                  height: 160,
-                  decoration: const BoxDecoration(color: Color(0xFFF7D02C), shape: BoxShape.circle),
-                ),
-              ),
-              Positioned(
-                right: 8,
-                top: 8,
-                child: PokemonArtwork(
-                  url: Sprites.officialArtwork(silhouetteId ?? 26),
-                  size: 104,
-                  silhouette: true,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      solvedToday ? l10n.quizSolvedToday : l10n.quizEyebrow,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFF7D02C),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.quizTitleMultiline,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                        color: PopColors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The battle section: an arena of the day with the user's lead Pokémon
-/// standing on its platform.
-class _BattleCard extends StatelessWidget {
-  const _BattleCard({required this.leadId, required this.onTap});
-
-  /// First member of the team in use; Pikachu when there is none.
-  final int? leadId;
-  final VoidCallback onTap;
-
-  static const _height = 150.0;
-
-  /// Where the platform sits, as a fraction of the card's height.
-  static const _platformY = 0.84;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final today = DateUtils.dateOnly(DateTime.now()).toIso8601String();
-    final arena = BattleArenas.forSeed(today);
-    return Material(
-      color: ArenaColors.wallTop,
-      borderRadius: BorderRadius.circular(28),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          height: _height,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final scale = width / arena.size.width;
-              const feetY = _height * _platformY;
-              final spot = arena.rivalSpot * scale;
-              return Stack(
-                children: [
-                  Positioned(
-                    left: 0,
-                    width: width,
-                    top: feetY - spot.dy,
-                    height: arena.size.height * scale,
-                    child: Image.asset(arena.asset, fit: BoxFit.fill, excludeFromSemantics: true),
-                  ),
-                  Positioned(
-                    left: spot.dx - 80,
-                    width: 160,
-                    top: 0,
-                    height: feetY,
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: BattleSprite(pokemonId: leadId ?? 25, back: false, fallbackSize: 96),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            ArenaColors.wallTop.withValues(alpha: 0.92),
-                            ArenaColors.wallTop.withValues(alpha: 0.55),
-                            ArenaColors.wallTop.withValues(alpha: 0),
-                          ],
-                          stops: const [0, 0.45, 0.7],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: SizedBox(
-                      width: width * 0.55,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Transform(
-                            transform: Matrix4.skewX(-0.14),
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              l10n.battleTitle,
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.8,
-                                height: 1.05,
-                                color: PopColors.white,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            l10n.battleHomeSubtitle,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.35,
-                              fontWeight: FontWeight.w600,
-                              color: PopColors.white.withValues(alpha: 0.8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
           ),
         ),
       ),

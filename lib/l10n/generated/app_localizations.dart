@@ -153,11 +153,11 @@ abstract class AppLocalizations {
   /// **'No Pokémon match “{search}”'**
   String homeSearchNone(String search);
 
-  /// No description provided for @homeGallerySubtitle.
+  /// No description provided for @homeToday.
   ///
   /// In en, this message translates to:
-  /// **'Art and variants'**
-  String get homeGallerySubtitle;
+  /// **'Today'**
+  String get homeToday;
 
   /// No description provided for @homeTeamTitle.
   ///
@@ -165,11 +165,59 @@ abstract class AppLocalizations {
   /// **'My team'**
   String get homeTeamTitle;
 
-  /// No description provided for @homeTeamSubtitle.
+  /// No description provided for @homeYourTeam.
   ///
   /// In en, this message translates to:
-  /// **'Build your team'**
-  String get homeTeamSubtitle;
+  /// **'Your team'**
+  String get homeYourTeam;
+
+  /// No description provided for @homeSeeTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'See teams'**
+  String get homeSeeTeams;
+
+  /// No description provided for @homeNoTeamTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No team yet'**
+  String get homeNoTeamTitle;
+
+  /// No description provided for @homeNoTeamBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Build one of up to six Pokémon to battle or challenge a friend.'**
+  String get homeNoTeamBody;
+
+  /// No description provided for @homeChallengeQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Challenge by QR'**
+  String get homeChallengeQr;
+
+  /// No description provided for @homeAddMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Pokémon to {team}'**
+  String homeAddMember(String team);
+
+  /// No description provided for @homeExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get homeExplore;
+
+  /// No description provided for @homeYourCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Your collection'**
+  String get homeYourCollection;
+
+  /// No description provided for @homeCollectionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{caught} of {total}'**
+  String homeCollectionCount(String caught, String total);
 
   /// No description provided for @quizEyebrow.
   ///
@@ -182,12 +230,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Who\'s that Pokémon?'**
   String get quizTitle;
-
-  /// No description provided for @quizTitleMultiline.
-  ///
-  /// In en, this message translates to:
-  /// **'Who\'s that\nPokémon?'**
-  String get quizTitleMultiline;
 
   /// No description provided for @splashCredit.
   ///
@@ -2130,7 +2172,7 @@ abstract class AppLocalizations {
   /// No description provided for @regionSeeAll.
   ///
   /// In en, this message translates to:
-  /// **'See Pokémon'**
+  /// **'See the Pokémon'**
   String get regionSeeAll;
 
   /// No description provided for @regionInCollection.

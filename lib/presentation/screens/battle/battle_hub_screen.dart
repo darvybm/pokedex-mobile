@@ -17,6 +17,7 @@ import 'package:pokedex/presentation/screens/battle/battle_sets_screen.dart';
 import 'package:pokedex/presentation/screens/battle/qr_exchange_screen.dart';
 import 'package:pokedex/presentation/screens/battle/scene/battle_arena.dart';
 import 'package:pokedex/presentation/screens/battle/scene/battle_effects.dart';
+import 'package:pokedex/presentation/screens/teams/team_create_sheet.dart';
 import 'package:pokedex/presentation/theme/app_theme.dart';
 import 'package:pokedex/presentation/widgets/ball_outline.dart';
 import 'package:pokedex/presentation/widgets/option_sheet.dart';
@@ -173,7 +174,26 @@ class _BattleHubScreenState extends ConsumerState<BattleHubScreen> {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.35),
             ),
             const SizedBox(height: 20),
-            PopButton(label: l10n.battleGoToTeams, light: true, onPressed: _goToTeams),
+            PopButton(
+              label: l10n.teamCreateTitle,
+              icon: Icons.add_rounded,
+              light: true,
+              onPressed: () => TeamCreateSheet.show(context, ref),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: _goToTeams,
+              style: TextButton.styleFrom(
+                foregroundColor: PopColors.white,
+                minimumSize: const Size.fromHeight(48),
+                textStyle: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              child: Text(l10n.battleGoToTeams),
+            ),
             const Spacer(),
           ],
         ),

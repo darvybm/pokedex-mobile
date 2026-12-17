@@ -186,16 +186,30 @@ class _ProgressCard extends StatelessWidget {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    InfoPill(text: l10n.collectionSeenCount(context.formatInteger(tally.seen))),
+                    Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: PopColors.white,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        l10n.collectionSeenCount(context.formatInteger(tally.seen)),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
+                    ),
                     Material(
                       color: PopColors.white,
                       borderRadius: BorderRadius.circular(999),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         onTap: () => ShiniesScreen.open(context),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                        child: Container(
+                          height: 36,
+                          padding: const EdgeInsets.fromLTRB(14, 0, 8, 0),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [

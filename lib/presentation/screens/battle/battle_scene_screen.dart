@@ -546,7 +546,20 @@ class _IntroState extends State<_Intro> {
                   startMessage: l10n.battleStartMessage,
                 ),
         ),
-        Positioned(left: 20, top: padding.top + 12, child: const PopBackButton(dark: false)),
+        // Hidden while the intro plays, so it covers none of its texts;
+        // there while nothing moves yet or while the battle gets ready.
+        Positioned(
+          left: 20,
+          top: padding.top + 12,
+          child: IgnorePointer(
+            ignoring: player != null && !(_held && !widget.ready),
+            child: AnimatedOpacity(
+              opacity: player == null || (_held && !widget.ready) ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: const PopBackButton(dark: false),
+            ),
+          ),
+        ),
         Positioned(
           left: 0,
           right: 0,

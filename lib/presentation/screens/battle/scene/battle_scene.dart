@@ -257,6 +257,10 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
   /// A side won: the result animation covers the end of the battle.
   bool get _showsResult => _finished && _field.winner != null;
 
+  /// The result animation is done: its buttons, the back button and the
+  /// narration show again.
+  bool _resultSettled = false;
+
   void _onResultCue(ResultCue cue) {
     final sound = widget.sound;
     final winner = _field.winner;
@@ -272,6 +276,8 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
         sound.play(winner == _mySide ? Sfx.win : Sfx.lose);
       case ResultCue.card:
         sound.play(Sfx.statUp, volume: 0.35);
+      case ResultCue.hint:
+        if (mounted) setState(() => _resultSettled = true);
       case ResultCue.blow || ResultCue.faint:
         break;
     }
@@ -549,11 +555,10 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
                 child: _showsResult
-                    ? _Narration(
+                    ? _Settled(
                         key: const ValueKey('ending'),
-                        event: _spoken,
-                        index: _spokenIndex,
-                        cast: widget.cast,
+                        visible: _resultSettled,
+                        child: _Narration(event: _spoken, index: _spokenIndex, cast: widget.cast),
                       )
                     : _finished
                     ? _ResultPanel(
@@ -589,16 +594,34 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
         ),
         if (_showsResult) ...[
           Positioned.fill(child: _result(context)),
-          const SafeArea(
+          SafeArea(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(20, 12, 20, 10),
-              child: PopBackButton(dark: false),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+              child: _Settled(visible: _resultSettled, child: const PopBackButton(dark: false)),
             ),
           ),
         ],
       ],
     );
   }
+}
+
+/// Hidden while an animation plays over the battle, then quickly back.
+class _Settled extends StatelessWidget {
+  const _Settled({super.key, required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !visible,
+    child: AnimatedOpacity(
+      opacity: visible ? 1 : 0,
+      duration: const Duration(milliseconds: 200),
+      child: child,
+    ),
+  );
 }
 
 /// What to do once the result is on screen: compact ink pills that sit
@@ -1015,7 +1038,7 @@ class _Banner extends StatelessWidget {
 // --------------------------------------------------------------- HUD parts
 
 class _Narration extends ConsumerWidget {
-  const _Narration({super.key, required this.event, required this.index, required this.cast});
+  const _Narration({required this.event, required this.index, required this.cast});
 
   final BattleEvent? event;
   final int index;

@@ -80,7 +80,8 @@ class ResultTexts {
 }
 
 /// Momentos para disparar sonidos desde fuera.
-enum ResultCue { blow, faint, charge, hit, reveal, title, card }
+/// [hint]: the footer starts to show, the moment the result is settled.
+enum ResultCue { blow, faint, charge, hit, reveal, title, card, hint }
 
 class ResultFighter {
   const ResultFighter({
@@ -194,6 +195,7 @@ class _BattleResultState extends State<BattleResult> with SingleTickerProviderSt
     ResultCue.reveal: ResultTiming.reveal,
     ResultCue.title: ResultTiming.title,
     ResultCue.card: ResultTiming.card,
+    ResultCue.hint: ResultTiming.hint,
   };
 
   @override
@@ -262,7 +264,9 @@ class _BattleResultState extends State<BattleResult> with SingleTickerProviderSt
     final t = _base + elapsed.inMicroseconds / 1000;
     _t.value = t;
     _cueAt.forEach((cue, at) {
-      if (t < at || !_fired.add(cue) || t - at > 150) return;
+      if (t < at || !_fired.add(cue)) return;
+      // A skip jumps past cues; only the last one still matters.
+      if (t - at > 150 && cue != ResultCue.hint) return;
       widget.onCue?.call(cue);
       if (cue == ResultCue.hit || cue == ResultCue.reveal) {
         HapticFeedback.heavyImpact();

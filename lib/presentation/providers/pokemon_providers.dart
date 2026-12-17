@@ -20,11 +20,6 @@ final catalogCountProvider = FutureProvider<int>((ref) async {
   return ref.watch(pokemonRepositoryProvider).catalogCount();
 });
 
-final dailyPokemonProvider = FutureProvider<PokemonSummary>((ref) async {
-  await ref.watch(catalogProvider.future);
-  return ref.watch(pokemonRepositoryProvider).dailyPokemon(DateTime.now());
-});
-
 /// The gallery's artwork of the day, picked apart from the home screen's.
 final galleryFeaturedProvider = FutureProvider<PokemonSummary>((ref) async {
   await ref.watch(catalogProvider.future);

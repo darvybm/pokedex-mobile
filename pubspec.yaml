@@ -45,6 +45,7 @@ flutter:
 
   assets:
     - assets/images/types/
+    - assets/bumper/
     - assets/battle/showdown.js
     - assets/battle/sfx/
     - assets/battle/arena/

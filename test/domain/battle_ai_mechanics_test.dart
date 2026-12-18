@@ -10,12 +10,13 @@ MonState _mon(
   String item = '',
   String? lastMove,
   bool physical = true,
+  int hp = 300,
 }) => MonState(
   slot: slot,
   species: 'Mon$slot',
   active: active,
   types: const ['Normal'],
-  hp: 300,
+  hp: hp,
   maxHp: 300,
   speed: speed,
   ability: ability,
@@ -30,6 +31,8 @@ MoveOption _attack(
   List<double> damage, {
   String? secondaryVolatile,
   double secondaryChance = 0,
+  bool contact = false,
+  int hits = 1,
 }) => MoveOption(
   index: index,
   id: id,
@@ -39,6 +42,29 @@ MoveOption _attack(
   damage: damage,
   secondaryVolatile: secondaryVolatile,
   secondaryChance: secondaryChance,
+  contact: contact,
+  hits: hits,
+);
+
+/// I'm faster and low on HP, facing a foe ([ability], [item]) that a
+/// contact move would hurt me back for.
+SideSnapshot _contactCase({String ability = '', String item = ''}) => SideSnapshot(
+  kind: DecisionKind.move,
+  team: [_mon(1, active: true, speed: 150, hp: 30)],
+  foeTeam: [_mon(1, active: true, speed: 50, ability: ability, item: item)],
+  moves: [
+    _attack(1, 'dragonclaw', [0.5], contact: true),
+    _attack(2, 'dragonpulse', [0.45]),
+  ],
+  foeMoves: [
+    _attack(1, 'poke', [0.05]),
+  ],
+  hit: [
+    [0.5],
+  ],
+  foeHit: [
+    [0.05],
+  ],
 );
 
 void main() {
@@ -115,6 +141,38 @@ void main() {
         ],
       );
       expect(BattleAi.decide(s)?.move?.id, 'encore');
+    });
+
+    test('avoids contact into Rough Skin when the recoil would knock it out', () {
+      expect(BattleAi.decide(_contactCase())?.move?.id, 'dragonclaw');
+      expect(BattleAi.decide(_contactCase(ability: 'roughskin'))?.move?.id, 'dragonpulse');
+    });
+
+    test('avoids contact into a Rocky Helmet when the recoil would knock it out', () {
+      expect(BattleAi.decide(_contactCase(item: 'rockyhelmet'))?.move?.id, 'dragonpulse');
+    });
+
+    test('a multi-hit move breaks through a Focus Sash', () {
+      // The foe knocks me out next unless it falls this turn.
+      final s = SideSnapshot(
+        kind: DecisionKind.move,
+        team: [_mon(1, active: true, speed: 150)],
+        foeTeam: [_mon(1, active: true, speed: 50, item: 'focussash')],
+        moves: [
+          _attack(1, 'gigaimpact', [1.4]),
+          _attack(2, 'bulletseed', [1.1], hits: 5),
+        ],
+        foeMoves: [
+          _attack(1, 'smash', [1.2]),
+        ],
+        hit: [
+          [1.4],
+        ],
+        foeHit: [
+          [1.2],
+        ],
+      );
+      expect(BattleAi.decide(s)?.move?.id, 'bulletseed');
     });
   });
 }

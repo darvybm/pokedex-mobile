@@ -472,6 +472,23 @@ function moveInfo(battle, source, foeSide, moveId, cache) {
       info.secondaryChance = chance;
     }
     if (move.id === 'knockoff') info.removesItem = true;
+    // Contact sets off Rough Skin, Rocky Helmet, Static…
+    if (move.flags.contact && source.ability !== 'longreach' && source.item !== 'protectivepads' &&
+        !(move.flags.punch && source.item === 'punchingglove')) {
+      info.contact = true;
+    }
+    if (move.multihit) {
+      info.hits = Array.isArray(move.multihit)
+        ? (source.ability === 'skilllink' || source.item === 'loadeddice' ? move.multihit[1] : 3)
+        : move.multihit;
+    }
+    // Chance of a critical hit (Gen 9 stages: 1/24, 1/8, 1/2, always).
+    let stage = (move.critRatio || 1) - 1;
+    if (source.ability === 'superluck') stage++;
+    if (['scopelens', 'razorclaw'].includes(source.item)) stage++;
+    if (source.volatiles.focusenergy) stage += 2;
+    const shellArmor = target && ['shellarmor', 'battlearmor'].includes(target.ability);
+    info.critChance = shellArmor ? 0 : move.willCrit ? 1 : [1 / 24, 1 / 8, 1 / 2, 1][Math.min(stage, 3)];
     // Whether the hit is super effective on each Pokémon (Weakness Policy).
     info.superEffective = foeSide.pokemon.map(pokemon =>
       !pokemon.fainted && pokemon.runImmunity(move.type) && battle.dex.getEffectiveness(move.type, pokemon) > 0);
@@ -617,12 +634,52 @@ function usableMoves(pokemon) {
 
 /** Best damage of each Pokémon of [side] on each of the other side's. */
 function hitTable(battle, side, cache) {
-  return side.pokemon.map(source => side.foe.pokemon.map(target => {
-    if (source.fainted || target.fainted) return 0;
-    let best = 0;
-    for (const id of usableMoves(source)) best = Math.max(best, estimate(battle, source, target, id, cache));
-    return best;
-  }));
+  const hit = [];
+  const cost = [];
+  for (const source of side.pokemon) {
+    const hitRow = [];
+    const costRow = [];
+    for (const target of side.foe.pokemon) {
+      let best = 0;
+      let bestId = null;
+      if (!source.fainted && !target.fainted) {
+        for (const id of usableMoves(source)) {
+          const damage = estimate(battle, source, target, id, cache);
+          if (damage > best) {
+            best = damage;
+            bestId = id;
+          }
+        }
+      }
+      hitRow.push(best);
+      costRow.push(bestId ? hitCost(battle, source, target, bestId, best) : 0);
+    }
+    hit.push(hitRow);
+    cost.push(costRow);
+  }
+  return {hit, cost};
+}
+
+/**
+ * HP the attacker loses per use of [id] on [target], as a fraction of its
+ * own max HP: recoil, Life Orb, and contact with Rough Skin, Iron Barbs or
+ * a Rocky Helmet.
+ */
+function hitCost(battle, source, target, id, damage) {
+  if (source.ability === 'magicguard') return 0;
+  const move = battle.dex.moves.get(id);
+  let cost = 0;
+  if (move.recoil && source.ability !== 'rockhead') {
+    cost += move.recoil[0] / move.recoil[1] * Math.min(damage, 1) * target.maxhp / source.maxhp;
+  }
+  if (source.item === 'lifeorb' && source.ability !== 'sheerforce') cost += 0.1;
+  const contact = move.flags.contact && source.ability !== 'longreach' && source.item !== 'protectivepads' &&
+    !(move.flags.punch && source.item === 'punchingglove');
+  if (contact) {
+    if (['roughskin', 'ironbarbs'].includes(target.ability)) cost += 1 / 8;
+    if (target.item === 'rockyhelmet') cost += 1 / 6;
+  }
+  return Math.round(cost * 1000) / 1000;
 }
 
 /**
@@ -671,8 +728,12 @@ function sideSnapshot(battle, side, cache) {
     }
     for (const id of usableMoves(them)) snapshot.foeMoves.push(moveInfo(battle, them, side, id, cache));
   }
-  snapshot.hit = hitTable(battle, side, cache);
-  snapshot.foeHit = hitTable(battle, foe, cache);
+  const mine = hitTable(battle, side, cache);
+  const theirs = hitTable(battle, foe, cache);
+  snapshot.hit = mine.hit;
+  snapshot.hitCost = mine.cost;
+  snapshot.foeHit = theirs.hit;
+  snapshot.foeHitCost = theirs.cost;
   return snapshot;
 }
 

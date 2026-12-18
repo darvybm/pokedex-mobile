@@ -226,6 +226,9 @@ class MoveOption {
     this.removesItem = false,
     this.superEffective = const [],
     this.delayed = false,
+    this.contact = false,
+    this.hits = 1,
+    this.critChance = 1 / 24,
   });
 
   factory MoveOption.fromJson(Map<String, dynamic> json) => MoveOption(
@@ -261,6 +264,9 @@ class MoveOption {
       for (final v in json['superEffective'] as List<dynamic>? ?? const []) v == true,
     ],
     delayed: json['delayed'] as bool? ?? false,
+    contact: json['contact'] as bool? ?? false,
+    hits: _int(json['hits'], 1),
+    critChance: json['critChance'] == null ? 1 / 24 : _double(json['critChance']),
   );
 
   /// 1-based position for the engine's `move N` choice (mine only).
@@ -324,6 +330,15 @@ class MoveOption {
   /// Hits two turns later (Future Sight).
   final bool delayed;
 
+  /// Makes contact (Rough Skin, Rocky Helmet, Static…).
+  final bool contact;
+
+  /// Hits per use (Bullet Seed, Triple Axel…).
+  final int hits;
+
+  /// Chance of a critical hit.
+  final double critChance;
+
   bool get hasSecondary =>
       secondaryStatus != null ||
       secondaryBoosts.isNotEmpty ||
@@ -351,6 +366,8 @@ class SideSnapshot {
     this.foeMoves = const [],
     this.hit = const [],
     this.foeHit = const [],
+    this.hitCost = const [],
+    this.foeHitCost = const [],
     this.myConditions = const {},
     this.foeConditions = const {},
     this.weather,
@@ -381,6 +398,8 @@ class SideSnapshot {
       foeMoves: moves(json['foeMoves']),
       hit: table(json['hit']),
       foeHit: table(json['foeHit']),
+      hitCost: table(json['hitCost']),
+      foeHitCost: table(json['foeHitCost']),
       myConditions: _ints(json['myConditions']),
       foeConditions: _ints(json['foeConditions']),
       weather: json['weather'] as String?,
@@ -410,6 +429,13 @@ class SideSnapshot {
 
   /// `foeHit[j][i]`: best damage of the foe's slot j+1 on my slot i+1.
   final List<List<double>> foeHit;
+
+  /// `hitCost[i][j]`: HP my slot i+1 loses using its best hit on the foe's
+  /// slot j+1 (recoil, Life Orb, Rough Skin…), as a fraction of its max HP.
+  final List<List<double>> hitCost;
+
+  /// `foeHitCost[j][i]`: the same for the foe's slot j+1 on my slot i+1.
+  final List<List<double>> foeHitCost;
   final Map<String, int> myConditions;
   final Map<String, int> foeConditions;
   final String? weather;

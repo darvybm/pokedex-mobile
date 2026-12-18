@@ -485,15 +485,26 @@ class _Model {
     return to < 1 || to > row.length ? 0 : row[to - 1];
   }
 
+  /// HP [from] loses using its best hit on [to] (recoil, Life Orb…).
+  double _hitCost(bool mine, int from, int to) {
+    final table = mine ? s.hitCost : s.foeHitCost;
+    if (from < 1 || from > table.length) return 0;
+    final row = table[from - 1];
+    return to < 1 || to > row.length ? 0 : row[to - 1];
+  }
+
   /// How boosts, burns and screens gained since the snapshot change damage.
   double _scale(_Unit attacker, _Unit defender, _Team defenders, {required bool physical}) {
     final a = physical ? 'atk' : 'spa';
     final d = physical ? 'def' : 'spd';
-    var factor =
-        _stage(attacker.boost(a)) /
-        _stage(attacker.mon.boost(a)) *
-        _stage(defender.mon.boost(d)) /
-        _stage(defender.boost(d));
+    // Unaware ignores the other side's stat changes.
+    var factor = 1.0;
+    if (defender.mon.ability != 'unaware') {
+      factor *= _stage(attacker.boost(a)) / _stage(attacker.mon.boost(a));
+    }
+    if (attacker.mon.ability != 'unaware') {
+      factor *= _stage(defender.mon.boost(d)) / _stage(defender.boost(d));
+    }
     if (physical &&
         attacker.status == 'brn' &&
         attacker.mon.status != 'brn' &&
@@ -509,10 +520,11 @@ class _Model {
   }
 
   /// Chance that [damage] (a middle roll) knocks out a Pokémon at [hp],
-  /// counting the damage spread (±8%) and critical hits (1 in 24, ×1.5).
-  static double koChance(double damage, double hp) {
+  /// counting the damage spread (±8%) and critical hits (×1.5, [crit] of
+  /// the time).
+  static double koChance(double damage, double hp, {double crit = 1 / 24}) {
     double share(double d) => d <= 0 ? 0 : ((1.08 * d - hp) / (0.16 * d)).clamp(0.0, 1.0);
-    return share(damage) * 23 / 24 + share(damage * 1.5) / 24;
+    return share(damage) * (1 - crit) + share(damage * 1.5) * crit;
   }
 
   /// Effective speed, with changes since the snapshot.
@@ -818,29 +830,36 @@ class _Model {
       var value = 0.0;
       if (accuracy < 1) value += (1 - accuracy) * next(board.copy());
       if (target.sub) {
+        // The substitute takes one hit; a multi-hit move lands the rest.
         final hit = board.copy();
-        hit.team(!act.mine).unit(target.slot).sub = false;
-        _afterHit(hit, act, target.slot, 0);
-        return value + accuracy * _afterHitTurn(hit, acts, i);
+        final victim = hit.team(!act.mine).unit(target.slot)..sub = false;
+        var dealt = 0.0;
+        if (move.hits > 1) {
+          dealt = math.min(victim.hp, damage * (move.hits - 1) / move.hits);
+          victim.hp -= dealt;
+          _hurt(victim);
+        }
+        _afterHit(hit, act, target.slot, dealt, contact: move.hits > 1 && move.contact);
+        return value + accuracy * _afterHitTurn(hit, acts, i, targetSlot: target.slot);
       }
+      // Sturdy and a Focus Sash hold against a single hit from full HP.
       final sturdy =
           target.hp >= 0.999 &&
           (target.mon.ability == 'sturdy' || target.item == 'focussash') &&
+          move.hits < 2 &&
           move.damage.isNotEmpty;
-      final ko = sturdy ? 0.0 : koChance(damage, target.hp);
+      final ko = sturdy ? 0.0 : koChance(damage, target.hp, crit: move.critChance);
       if (ko > 0) {
         final hit = board.copy();
         final dealt = target.hp;
         hit.team(!act.mine).unit(target.slot).hp = 0;
+        final attacker = hit.team(act.mine).unit(act.userSlot);
         if (move.secondaryChance >= 1 && move.secondarySelfBoosts.isNotEmpty) {
-          _applyBoosts(
-            hit.team(act.mine).unit(act.userSlot),
-            move.secondarySelfBoosts,
-            byFoe: false,
-          );
+          _applyBoosts(attacker, move.secondarySelfBoosts, byFoe: false);
         }
-        _afterHit(hit, act, target.slot, dealt);
-        value += accuracy * ko * _afterHitTurn(hit, acts, i);
+        _onKo(attacker);
+        _afterHit(hit, act, target.slot, dealt, contact: move.contact);
+        value += accuracy * ko * _afterHitTurn(hit, acts, i, targetSlot: target.slot);
       }
       if (ko < 1) {
         final partial = ko > 0 ? (0.92 * damage + target.hp) / 2 : damage;
@@ -865,9 +884,11 @@ class _Model {
             victim.item = '';
             _applyBoosts(victim, {'atk': 2, 'spa': 2}, byFoe: false);
           }
+          _onHit(victim, move);
           if (triggered) _secondary(hit, act, victim, status: statusSticks);
-          _afterHit(hit, act, target.slot, dealt);
-          value += accuracy * (1 - ko) * weight * _afterHitTurn(hit, acts, i);
+          _afterHit(hit, act, target.slot, dealt, contact: move.contact);
+          value +=
+              accuracy * (1 - ko) * weight * _afterHitTurn(hit, acts, i, targetSlot: target.slot);
         }
       }
       return value;
@@ -983,6 +1004,64 @@ class _Model {
     _berryCure(unit);
   }
 
+  /// Stat boosts for knocking a foe out (Moxie, Beast Boost…).
+  static void _onKo(_Unit unit) {
+    final stat = switch (unit.mon.ability) {
+      'moxie' || 'chillingneigh' => 'atk',
+      'grimneigh' => 'spa',
+      'beastboost' => unit.mon.physical ? 'atk' : 'spa',
+      _ => null,
+    };
+    if (stat != null) _applyBoosts(unit, {stat: 1}, byFoe: false);
+  }
+
+  /// Abilities that answer a hit that leaves [victim] standing.
+  static void _onHit(_Unit victim, MoveOption move) {
+    if (!victim.alive) return;
+    switch (victim.mon.ability) {
+      case 'justified' when move.type == 'Dark':
+        _applyBoosts(victim, {'atk': 1}, byFoe: false);
+      case 'stamina':
+        _applyBoosts(victim, {'def': 1}, byFoe: false);
+      case 'weakarmor' when move.physical:
+        _applyBoosts(victim, {'def': -1, 'spe': 2}, byFoe: false);
+    }
+  }
+
+  /// Status a hit may leave, with its chance: Static, Flame Body or Effect
+  /// Spore on the attacker, Poison Touch or Toxic Chain on the target.
+  List<(double, bool, String)> _hitStatuses(_Board board, _Act act, int targetSlot) {
+    final user = board.team(act.mine).unit(act.userSlot);
+    final target = board.team(!act.mine).unit(targetSlot);
+    final out = <(double, bool, String)>[];
+    if (act.move.contact && user.alive) {
+      switch (target.mon.ability) {
+        case 'static':
+          out.add((0.3, true, 'par'));
+        case 'flamebody':
+          out.add((0.3, true, 'brn'));
+        case 'poisonpoint':
+          out.add((0.3, true, 'psn'));
+        case 'effectspore'
+            when !user.mon.hasType('Grass') &&
+                user.mon.ability != 'overcoat' &&
+                user.item != 'safetygoggles':
+          out
+            ..add((0.11, true, 'slp'))
+            ..add((0.1, true, 'par'))
+            ..add((0.09, true, 'psn'));
+      }
+    }
+    if (target.alive) {
+      if (user.mon.ability == 'poisontouch' && act.move.contact) out.add((0.3, false, 'psn'));
+      if (user.mon.ability == 'toxicchain') out.add((0.3, false, 'tox'));
+    }
+    return [
+      for (final o in out)
+        if (!_statusImmune(o.$3, o.$2 ? user : target)) o,
+    ];
+  }
+
   /// A hit's secondary effect: status, stat changes, flinch, confusion.
   void _secondary(_Board board, _Act act, _Unit victim, {required bool status}) {
     final move = act.move;
@@ -1002,10 +1081,11 @@ class _Model {
   }
 
   /// The user's side of a hit: drain, recoil, Life Orb, stat changes.
-  void _afterHit(_Board board, _Act act, int targetSlot, double dealt) {
+  void _afterHit(_Board board, _Act act, int targetSlot, double dealt, {bool contact = false}) {
     final user = board.team(act.mine).unit(act.userSlot);
     final move = act.move;
-    final victimMax = board.team(!act.mine).unit(targetSlot).mon.maxHp;
+    final victim = board.team(!act.mine).unit(targetSlot);
+    final victimMax = victim.mon.maxHp;
     final ratio = user.mon.maxHp == 0 ? 1.0 : victimMax / user.mon.maxHp;
     final magicGuard = user.mon.ability == 'magicguard';
     if (move.drain > 0) user.hp = math.min(1, user.hp + move.drain * dealt * ratio);
@@ -1013,10 +1093,19 @@ class _Model {
       user.hp -= move.recoil * dealt * ratio;
     }
     if (user.item == 'lifeorb' && !magicGuard && user.mon.ability != 'sheerforce') user.hp -= 0.1;
+    // Touching the target: Rough Skin, Iron Barbs, Rocky Helmet, Gooey.
+    if (contact) {
+      if (!magicGuard) {
+        if (const {'roughskin', 'ironbarbs'}.contains(victim.mon.ability)) user.hp -= 1 / 8;
+        if (victim.item == 'rockyhelmet') user.hp -= 1 / 6;
+      }
+      if (const {'gooey', 'tanglinghair'}.contains(victim.mon.ability)) {
+        _applyBoosts(user, {'spe': -1}, byFoe: true);
+      }
+    }
     _applyBoosts(user, move.selfBoosts, byFoe: false);
     if (move.recharge) user.recharging = true;
     if (move.removesItem) {
-      final victim = board.team(!act.mine).unit(targetSlot);
       if (victim.alive && victim.mon.itemRemovable) victim.item = '';
     }
     if (move.selfKo) user.hp = 0;
@@ -1027,8 +1116,28 @@ class _Model {
     _hurt(user);
   }
 
+  /// Continues the turn after a hit on [targetSlot], with the status the
+  /// hit may leave (Static, Poison Touch…).
+  double _afterHitTurn(_Board board, List<_Act> acts, int i, {required int targetSlot}) {
+    final act = acts[i];
+    final statuses = _hitStatuses(board, act, targetSlot);
+    if (statuses.isEmpty) return _continueAfterHit(board, acts, i);
+    var value = 0.0;
+    var rest = 1.0;
+    for (final (chance, onUser, status) in statuses) {
+      final next = board.copy();
+      _inflict(
+        onUser ? next.team(act.mine).unit(act.userSlot) : next.team(!act.mine).unit(targetSlot),
+        status,
+      );
+      value += chance * _continueAfterHit(next, acts, i);
+      rest -= chance;
+    }
+    return value + rest * _continueAfterHit(board, acts, i);
+  }
+
   /// Continues the turn after a hit, handling U-turn and Dragon Tail.
-  double _afterHitTurn(_Board board, List<_Act> acts, int i) {
+  double _continueAfterHit(_Board board, List<_Act> acts, int i) {
     final act = acts[i];
     final team = board.team(act.mine);
     final user = team.unit(act.userSlot);
@@ -1064,6 +1173,9 @@ class _Model {
       _residual(board, unit, board.team(!mine).current);
       unit.protecting = false;
       unit.flinch = false;
+      if (unit.alive && unit.mon.ability == 'speedboost') {
+        _applyBoosts(unit, {'spe': 1}, byFoe: false);
+      }
       if (unit.taunt > 0) unit.taunt -= 1;
       if (unit.lockTurns > 0) {
         unit.lockTurns -= 1;
@@ -1194,7 +1306,13 @@ class _Model {
       }
       team.incoming = 0;
     }
-    var budget = projectionTurns;
+    return _play(board, projectionTurns, ties: 1) - before;
+  }
+
+  /// Material for my side once [board] is played out for [budget] turns.
+  /// The first [ties] speed ties are played both ways and averaged;
+  /// [forced] sets who moves first in the next duel.
+  double _play(_Board board, int budget, {required int ties, int forced = 0}) {
     while (budget > 0) {
       var me = board.mine.current;
       var foe = board.theirs.current;
@@ -1210,23 +1328,33 @@ class _Model {
         switchIn(board, false, foe.slot);
         if (!foe.alive) continue;
       }
-      final used = _fight(board, me, foe, budget, locks: budget == projectionTurns);
+      var order = forced;
+      forced = 0;
+      if (order == 0) order = _order(board, me, board.mine, foe, board.theirs);
+      if (order == 0 && ties > 0) {
+        return (_play(board.copy(), budget, ties: ties - 1, forced: 1) +
+                _play(board, budget, ties: ties - 1, forced: -1)) /
+            2;
+      }
+      final used = _fight(board, me, foe, budget, order, locks: budget == projectionTurns);
       budget -= used;
       if (me.alive && foe.alive) break;
     }
-    return _material(board.mine) - _material(board.theirs) - before;
+    return _material(board.mine) - _material(board.theirs);
   }
 
   /// [me] and [foe] trade their best hits until one falls or [turns] pass;
-  /// returns the turns used. On a speed tie both hit every turn.
-  int _fight(_Board board, _Unit me, _Unit foe, int turns, {bool locks = true}) {
-    final order = _order(board, me, board.mine, foe, board.theirs);
+  /// returns the turns used. [order] says who moves first (1: [me]); at 0
+  /// (a speed tie) both hit every turn.
+  int _fight(_Board board, _Unit me, _Unit foe, int turns, int order, {bool locks = true}) {
     final toFoeFree =
         _bestHit(true, me.slot, foe.slot) *
         _scale(me, foe, board.theirs, physical: me.mon.physical);
     final toMeFree =
         _bestHit(false, foe.slot, me.slot) *
         _scale(foe, me, board.mine, physical: foe.mon.physical);
+    final meCost = _hitCost(true, me.slot, foe.slot);
+    final foeCost = _hitCost(false, foe.slot, me.slot);
     // A Choice item or Encore keeps a Pokémon on one move.
     // Only in the duel at hand: against the next foe it can switch out.
     final lockedToFoe = locks ? _lockedHit(board, true, me, foe) : null;
@@ -1239,18 +1367,18 @@ class _Model {
       final toFoe = lockedToFoe != null && turn <= meLock ? lockedToFoe : toFoeFree;
       final toMe = lockedToMe != null && turn <= foeLock ? lockedToMe : toMeFree;
       if (order > 0) {
-        _strike(me, foe, toFoe);
-        _strike(foe, me, toMe);
+        _strike(me, foe, toFoe, meCost);
+        _strike(foe, me, toMe, foeCost);
       } else if (order < 0) {
-        _strike(foe, me, toMe);
-        _strike(me, foe, toFoe);
+        _strike(foe, me, toMe, foeCost);
+        _strike(me, foe, toFoe, meCost);
       } else {
         // The foe hits back even if this blow knocks it out.
         final foeBefore = foe.hp;
-        _strike(me, foe, toFoe);
+        _strike(me, foe, toFoe, meCost);
         final foeAfter = foe.hp;
         foe.hp = foeBefore;
-        _strike(foe, me, toMe);
+        _strike(foe, me, toMe, foeCost);
         foe.hp = foeAfter;
       }
       if (me.alive) _residual(board, me, foe);
@@ -1270,7 +1398,9 @@ class _Model {
     return move.damageOn(target.slot) * _scale(unit, target, defenders, physical: move.physical);
   }
 
-  static void _strike(_Unit attacker, _Unit defender, double damage) {
+  /// [attacker] hits [defender] for [damage], losing [cost] of its own HP
+  /// (recoil, Life Orb, Rough Skin…).
+  static void _strike(_Unit attacker, _Unit defender, double damage, double cost) {
     if (!attacker.alive || !defender.alive) return;
     if (attacker.recharging) {
       attacker.recharging = false;
@@ -1290,6 +1420,10 @@ class _Model {
     }
     defender.hp = math.max(0, defender.hp - damage * rate);
     _hurt(defender);
+    if (cost > 0 && damage > 0) {
+      attacker.hp = math.max(0, attacker.hp - cost * rate);
+      _hurt(attacker);
+    }
   }
 
   static int _offenseStages(_Unit unit) {
@@ -1347,14 +1481,16 @@ class _Model {
     final toMe =
         _bestHit(false, foe.slot, me.slot) *
         _scale(foe, me, board.mine, physical: foe.mon.physical);
+    final meCost = _hitCost(true, me.slot, foe.slot);
+    final foeCost = _hitCost(false, foe.slot, me.slot);
 
     for (var turn = 0; turn < duelTurns && me.alive && foe.alive; turn++) {
       if (meFirst) {
-        _strike(me, foe, toFoe);
-        _strike(foe, me, toMe);
+        _strike(me, foe, toFoe, meCost);
+        _strike(foe, me, toMe, foeCost);
       } else {
-        _strike(foe, me, toMe);
-        _strike(me, foe, toFoe);
+        _strike(foe, me, toMe, foeCost);
+        _strike(me, foe, toFoe, meCost);
       }
       if (me.alive) _residual(board, me, foe);
       if (foe.alive) _residual(board, foe, me);

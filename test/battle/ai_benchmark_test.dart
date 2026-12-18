@@ -2,7 +2,7 @@
 // (through Node) and audits its decisions. Skipped when the engine's Node
 // dependencies aren't installed (`npm install` in tool/showdown).
 //
-// BATTLE_BENCH=<n> plays n team pairings per opponent (default 30), each
+// BATTLE_BENCH=<n> plays n team pairings per opponent (default 90), each
 // twice with the teams swapped, so neither side wins by having the better
 // team.
 @Tags(['engine'])
@@ -42,7 +42,7 @@ void main() {
         markTestSkipped('Node engine not installed');
         return;
       }
-      final pairings = int.parse(Platform.environment['BATTLE_BENCH'] ?? '30');
+      final pairings = int.parse(Platform.environment['BATTLE_BENCH'] ?? '90');
       final random = math.Random(2026);
       final report = StringBuffer();
       final wasted = <String, int>{};

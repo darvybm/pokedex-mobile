@@ -308,7 +308,11 @@ class _Unit {
       lockTurns = mon.lockTurns,
       taunt = mon.tauntTurns,
       confused = mon.volatiles.contains('confusion') ? 2 : 0,
-      recharging = mon.volatiles.contains('mustrecharge');
+      recharging = mon.volatiles.contains('mustrecharge'),
+      yawn = mon.volatiles.contains('yawn') ? 1 : 0,
+      cursed = mon.volatiles.contains('curse'),
+      rampage = mon.volatiles.contains('lockedmove'),
+      hidden = mon.volatiles.any(_hiding.contains);
 
   _Unit.copy(_Unit other)
     : mon = other.mon,
@@ -327,7 +331,12 @@ class _Unit {
       taunt = other.taunt,
       flinch = other.flinch,
       confused = other.confused,
-      recharging = other.recharging;
+      recharging = other.recharging,
+      yawn = other.yawn,
+      cursed = other.cursed,
+      rampage = other.rampage,
+      charged = other.charged,
+      hidden = other.hidden;
 
   final MonState mon;
   double hp;
@@ -357,6 +366,21 @@ class _Unit {
   /// Must skip its next turn (Hyper Beam).
   bool recharging;
 
+  /// Turns until Yawn puts it to sleep (0: not drowsy).
+  int yawn;
+
+  /// Under a Ghost-type Curse.
+  bool cursed;
+
+  /// Locked into Outrage or the like; confused when it ends.
+  bool rampage;
+
+  /// The two-turn move it charged last turn (Solar Beam, Fly…).
+  String? charged;
+
+  /// Out of reach while charging (Fly, Dig, Phantom Force).
+  bool hidden;
+
   bool get alive => hp > 0;
 
   int get slot => mon.slot;
@@ -374,6 +398,11 @@ class _Unit {
     flinch = false;
     confused = 0;
     recharging = false;
+    yawn = 0;
+    cursed = false;
+    rampage = false;
+    charged = null;
+    hidden = false;
     if (status == 'tox') toxic = 1;
     if (alive && mon.ability == 'regenerator') hp = math.min(1, hp + 1 / 3);
     if (mon.ability == 'naturalcure') {
@@ -391,7 +420,9 @@ class _Team {
       active = other.active,
       conditions = Map.of(other.conditions),
       newScreens = Set.of(other.newScreens),
-      incoming = other.incoming;
+      incoming = other.incoming,
+      wish = other.wish,
+      wishHp = other.wishHp;
 
   final List<_Unit> units;
 
@@ -402,6 +433,10 @@ class _Team {
 
   /// Damage of a Future Sight still to land on whoever is in front.
   double incoming = 0;
+
+  /// Turns until a Wish heals whoever is in front, and by how much (HP).
+  int wish = 0;
+  double wishHp = 0;
 
   _Unit unit(int slot) => units[slot - 1];
 
@@ -418,15 +453,50 @@ class _Team {
 }
 
 class _Board {
-  _Board(this.mine, this.theirs, {required this.trickRoom, required this.weather});
+  _Board(
+    this.mine,
+    this.theirs, {
+    required this.trickRoom,
+    required this.weather,
+    required this.weatherTurns,
+  });
 
-  _Board copy() =>
-      _Board(_Team.copy(mine), _Team.copy(theirs), trickRoom: trickRoom, weather: weather);
+  _Board copy() => _Board(
+    _Team.copy(mine),
+    _Team.copy(theirs),
+    trickRoom: trickRoom,
+    weather: weather,
+    weatherTurns: weatherTurns,
+  );
 
   final _Team mine;
   final _Team theirs;
   bool trickRoom;
   String? weather;
+
+  /// Turns the weather has left (0: it doesn't run out).
+  int weatherTurns;
+
+  void setWeather(String? id, _Unit setter) {
+    weather = id;
+    final rock = switch (id) {
+      'sunnyday' => 'heatrock',
+      'raindance' => 'damprock',
+      'sandstorm' => 'smoothrock',
+      'snowscape' => 'icyrock',
+      _ => null,
+    };
+    weatherTurns = setter.item == rock ? 8 : 5;
+  }
+
+  /// Counts a turn of weather down; true when it ran out.
+  bool tickWeather() {
+    if (weather == null || weatherTurns <= 0) return false;
+    weatherTurns -= 1;
+    if (weatherTurns > 0) return false;
+    weather = null;
+    return true;
+  }
 
   _Team team(bool isMine) => isMine ? mine : theirs;
 }
@@ -440,6 +510,9 @@ class _Act {
 }
 
 const _hazards = {'stealthrock', 'spikes', 'toxicspikes', 'stickyweb'};
+
+/// Volatiles of a Pokémon out of reach while it charges.
+const _hiding = {'fly', 'bounce', 'dig', 'dive', 'phantomforce', 'shadowforce'};
 
 double _stage(int stage) => stage >= 0 ? (2 + stage) / 2 : 2 / (2 - stage);
 
@@ -464,7 +537,12 @@ class _Model {
   _Board initial() {
     _Team team(List<MonState> mons, Map<String, int> conditions) {
       final active = mons.where((m) => m.active).map((m) => m.slot).firstOrNull ?? 0;
-      return _Team([for (final mon in mons) _Unit(mon)], active, Map.of(conditions));
+      final rest = Map.of(conditions);
+      final wish = rest.remove('wish') ?? 0;
+      final wishHp = rest.remove('wishHp') ?? 0;
+      return _Team([for (final mon in mons) _Unit(mon)], active, rest)
+        ..wish = wish
+        ..wishHp = wishHp.toDouble();
     }
 
     return _Board(
@@ -472,6 +550,7 @@ class _Model {
       team(s.foeTeam, s.foeConditions),
       trickRoom: s.trickRoom,
       weather: s.weather,
+      weatherTurns: s.weatherTurns,
     );
   }
 
@@ -493,8 +572,23 @@ class _Model {
     return to < 1 || to > row.length ? 0 : row[to - 1];
   }
 
+  /// Type of [from]'s best hit on [to], if it has one.
+  String? _hitType(bool mine, int from, int to) {
+    final table = mine ? s.hitType : s.foeHitType;
+    if (from < 1 || from > table.length) return null;
+    final row = table[from - 1];
+    return to < 1 || to > row.length || row[to - 1].isEmpty ? null : row[to - 1];
+  }
+
   /// How boosts, burns and screens gained since the snapshot change damage.
-  double _scale(_Unit attacker, _Unit defender, _Team defenders, {required bool physical}) {
+  double _scale(
+    _Unit attacker,
+    _Unit defender,
+    _Team defenders, {
+    required bool physical,
+    required String? weather,
+    String? type,
+  }) {
     final a = physical ? 'atk' : 'spa';
     final d = physical ? 'def' : 'spd';
     // Unaware ignores the other side's stat changes.
@@ -511,12 +605,36 @@ class _Model {
         attacker.mon.ability != 'guts') {
       factor *= 0.5;
     }
+    if (weather != s.weather) factor *= _weatherShift(attacker, defender, physical, type, weather);
     final screens = defenders.newScreens;
     if (screens.contains('auroraveil') ||
         (physical ? screens.contains('reflect') : screens.contains('lightscreen'))) {
       factor *= 0.5;
     }
     return factor;
+  }
+
+  /// How a change of weather since the snapshot changes damage: sun and
+  /// rain on Fire and Water moves, snow on Ice-types' Defense, sand on
+  /// Rock-types' Sp. Def.
+  double _weatherShift(
+    _Unit attacker,
+    _Unit defender,
+    bool physical,
+    String? type,
+    String? weather,
+  ) {
+    double power(String? w) => switch ((w, type)) {
+      ('sunnyday', 'Fire') || ('raindance', 'Water') => 1.5,
+      ('sunnyday', 'Water') || ('raindance', 'Fire') => 0.5,
+      _ => 1.0,
+    };
+    double guard(String? w) =>
+        (w == 'snowscape' && physical && defender.mon.hasType('Ice')) ||
+            (w == 'sandstorm' && !physical && defender.mon.hasType('Rock'))
+        ? 1.5
+        : 1.0;
+    return power(weather) / power(s.weather) * guard(s.weather) / guard(weather);
   }
 
   /// Chance that [damage] (a middle roll) knocks out a Pokémon at [hp],
@@ -603,13 +721,13 @@ class _Model {
           _applyBoosts(foe, {'atk': -1}, byFoe: true);
         }
       case 'drizzle':
-        board.weather = 'raindance';
+        board.setWeather('raindance', unit);
       case 'drought':
-        board.weather = 'sunnyday';
+        board.setWeather('sunnyday', unit);
       case 'sandstream':
-        board.weather = 'sandstorm';
+        board.setWeather('sandstorm', unit);
       case 'snowwarning':
-        board.weather = 'snow';
+        board.setWeather('snowscape', unit);
     }
   }
 
@@ -804,23 +922,43 @@ class _Model {
     final team = board.team(act.mine);
     final foes = board.team(!act.mine);
     final user = team.current!;
-    final target = foes.current;
+    // A foe that flew up or dug down can't be reached this turn.
+    final front = foes.current;
+    final target = front != null && front.hidden ? null : front;
     double next(_Board b) => _resolve(b, acts, i + 1);
     final accuracy = (move.accuracy <= 0 ? 100 : move.accuracy).clamp(0, 100) / 100;
 
-    if (move.blocked || move.charge) return next(board);
+    if (move.blocked) return next(board);
+    if (move.charge && user.charged != move.id) {
+      // The charging turn: the hit comes next turn.
+      user.charged = move.id;
+      user.lockedMove = move.id;
+      user.lockTurns = 2;
+      user.hidden = move.hides;
+      return next(board);
+    }
+    user.charged = null;
+    user.hidden = false;
     user.lastMove = move.id;
     if (user.item.startsWith('choice') && user.lockedMove == null) user.lockedMove = move.id;
 
     if (move.damaging) {
-      if (target == null || target.protecting) return next(board);
+      if (target == null || target.protecting) return next(_crash(board, act));
       if (move.needsFoeAttack) {
         final foeAttacks = acts.skip(i + 1).any((a) => a.mine != act.mine && a.move.damaging);
         if (!foeAttacks) return next(board);
       }
       final damage =
-          move.damageOn(target.slot) * _scale(user, target, foes, physical: move.physical);
-      if (damage <= 0) return next(board);
+          move.damageOn(target.slot) *
+          _scale(
+            user,
+            target,
+            foes,
+            physical: move.physical,
+            type: move.type,
+            weather: board.weather,
+          );
+      if (damage <= 0) return next(_crash(board, act));
       if (move.delayed) {
         // Future Sight lands two turns later on whoever is in front then.
         foes.incoming = damage;
@@ -828,7 +966,7 @@ class _Model {
       }
 
       var value = 0.0;
-      if (accuracy < 1) value += (1 - accuracy) * next(board.copy());
+      if (accuracy < 1) value += (1 - accuracy) * next(_crash(board.copy(), act));
       if (target.sub) {
         // The substitute takes one hit; a multi-hit move lands the rest.
         final hit = board.copy();
@@ -913,6 +1051,14 @@ class _Model {
         user.hp -= move.hpCost;
         return next(board);
       case MoveKind.recovery:
+        if (move.delayed) {
+          // Wish heals whoever is in front at the end of next turn.
+          if (team.wish == 0) {
+            team.wish = 2;
+            team.wishHp = move.heal * user.mon.maxHp;
+          }
+          return next(board);
+        }
         if (move.status == 'slp') {
           user.hp = 1;
           user.status = 'slp';
@@ -992,9 +1138,52 @@ class _Model {
         target.lockedMove = last;
         target.lockTurns = 3;
         return next(board);
+      case MoveKind.painSplit:
+        if (target == null || target.protecting || target.sub) return next(board);
+        if (user.mon.maxHp <= 0 || target.mon.maxHp <= 0) return next(board);
+        final shared = (user.hp * user.mon.maxHp + target.hp * target.mon.maxHp) / 2;
+        user.hp = math.min(1, shared / user.mon.maxHp);
+        target.hp = math.min(1, shared / target.mon.maxHp);
+        _hurt(target);
+        return next(board);
+      case MoveKind.yawn:
+        if (target == null || target.protecting || target.sub) return next(board);
+        if (target.status != null || target.yawn > 0) return next(board);
+        target.yawn = 2;
+        return next(board);
+      case MoveKind.curse:
+        // Goes through Protect; costs the user half its HP.
+        if (target == null || target.cursed) return next(board);
+        user.hp = math.max(0, user.hp - 0.5);
+        target.cursed = true;
+        _hurt(user);
+        return next(board);
+      case MoveKind.trick:
+        if (target == null || target.protecting || target.sub) return next(board);
+        final held = user.item;
+        user.item = target.item;
+        target.item = held;
+        // A Choice item takes hold with the next move.
+        for (final unit in [user, target]) {
+          if (unit.lockTurns == 0) unit.lockedMove = null;
+        }
+        return next(board);
+      case MoveKind.weather:
+        board.setWeather(move.condition, user);
+        return next(board);
       case MoveKind.attack || MoveKind.other:
         return next(board);
     }
+  }
+
+  /// High Jump Kick missing: the user takes half its HP.
+  static _Board _crash(_Board board, _Act act) {
+    if (!act.move.crash) return board;
+    final user = board.team(act.mine).unit(act.userSlot);
+    if (user.mon.ability == 'magicguard') return board;
+    user.hp = math.max(0, user.hp - 0.5);
+    _hurt(user);
+    return board;
   }
 
   void _inflict(_Unit unit, String status) {
@@ -1105,6 +1294,11 @@ class _Model {
     }
     _applyBoosts(user, move.selfBoosts, byFoe: false);
     if (move.recharge) user.recharging = true;
+    if (move.rampage && !user.rampage && user.alive) {
+      user.rampage = true;
+      user.lockedMove = move.id;
+      user.lockTurns = 2;
+    }
     if (move.removesItem) {
       if (victim.alive && victim.mon.itemRemovable) victim.item = '';
     }
@@ -1167,8 +1361,17 @@ class _Model {
 
   /// Residual effects at the end of a turn for both Pokémon in front.
   void _endOfTurn(_Board board) {
+    board.tickWeather();
     for (final mine in [true, false]) {
-      final unit = board.team(mine).current;
+      final team = board.team(mine);
+      if (team.wish > 0) {
+        team.wish -= 1;
+        final front = team.current;
+        if (team.wish == 0 && front != null && front.mon.maxHp > 0) {
+          front.hp = math.min(1, front.hp + team.wishHp / front.mon.maxHp);
+        }
+      }
+      final unit = team.current;
       if (unit == null) continue;
       _residual(board, unit, board.team(!mine).current);
       unit.protecting = false;
@@ -1179,7 +1382,18 @@ class _Model {
       if (unit.taunt > 0) unit.taunt -= 1;
       if (unit.lockTurns > 0) {
         unit.lockTurns -= 1;
-        if (unit.lockTurns == 0) unit.lockedMove = null;
+        if (unit.lockTurns == 0) {
+          unit.lockedMove = null;
+          // Outrage ends in confusion.
+          if (unit.rampage) {
+            unit.rampage = false;
+            if (unit.mon.ability != 'owntempo' && unit.confused == 0) unit.confused = 3;
+          }
+        }
+      }
+      if (unit.yawn > 0) {
+        unit.yawn -= 1;
+        if (unit.yawn == 0 && unit.alive && unit.status == null) _inflict(unit, 'slp');
       }
       if (unit.alive && unit.status == null) {
         if (unit.item == 'toxicorb' && !_statusImmune('tox', unit)) _inflict(unit, 'tox');
@@ -1210,6 +1424,7 @@ class _Model {
           unit.hp += mon.ability == 'poisonheal' ? 1 / 8 : -math.max(1, unit.toxic) / 16;
           unit.toxic += 1;
       }
+      if (unit.cursed) unit.hp -= 1 / 4;
       if (unit.seeded && other != null && other.alive) {
         final drained = math.min(unit.hp, 1 / 8);
         unit.hp -= drained;
@@ -1237,6 +1452,7 @@ class _Model {
 
     bool sameTeam(_Team x, _Team y) {
       if (x.active != y.active || x.incoming != y.incoming) return false;
+      if (x.wish != y.wish || x.wishHp != y.wishHp) return false;
       if (!sameMap(x.conditions, y.conditions)) return false;
       for (var i = 0; i < x.units.length; i++) {
         final u = x.units[i];
@@ -1253,6 +1469,11 @@ class _Model {
             u.taunt != v.taunt ||
             u.confused != v.confused ||
             u.recharging != v.recharging ||
+            u.yawn != v.yawn ||
+            u.cursed != v.cursed ||
+            u.rampage != v.rampage ||
+            u.charged != v.charged ||
+            u.hidden != v.hidden ||
             !sameMap(u.boosts, v.boosts)) {
           return false;
         }
@@ -1305,6 +1526,10 @@ class _Model {
         _hurt(target);
       }
       team.incoming = 0;
+      if (team.wish > 0 && target != null && target.alive && target.mon.maxHp > 0) {
+        target.hp = math.min(1, target.hp + team.wishHp / target.mon.maxHp);
+      }
+      team.wish = 0;
     }
     return _play(board, projectionTurns, ties: 1) - before;
   }
@@ -1347,12 +1572,8 @@ class _Model {
   /// returns the turns used. [order] says who moves first (1: [me]); at 0
   /// (a speed tie) both hit every turn.
   int _fight(_Board board, _Unit me, _Unit foe, int turns, int order, {bool locks = true}) {
-    final toFoeFree =
-        _bestHit(true, me.slot, foe.slot) *
-        _scale(me, foe, board.theirs, physical: me.mon.physical);
-    final toMeFree =
-        _bestHit(false, foe.slot, me.slot) *
-        _scale(foe, me, board.mine, physical: foe.mon.physical);
+    var toFoeFree = _freeHit(board, true, me, foe);
+    var toMeFree = _freeHit(board, false, foe, me);
     final meCost = _hitCost(true, me.slot, foe.slot);
     final foeCost = _hitCost(false, foe.slot, me.slot);
     // A Choice item or Encore keeps a Pokémon on one move.
@@ -1381,11 +1602,27 @@ class _Model {
         _strike(foe, me, toMe, foeCost);
         foe.hp = foeAfter;
       }
+      if (board.tickWeather()) {
+        toFoeFree = _freeHit(board, true, me, foe);
+        toMeFree = _freeHit(board, false, foe, me);
+      }
       if (me.alive) _residual(board, me, foe);
       if (foe.alive) _residual(board, foe, me);
     }
     return math.max(turn, 1);
   }
+
+  /// [attacker]'s best hit on [defender] on [board] as it stands.
+  double _freeHit(_Board board, bool mine, _Unit attacker, _Unit defender) =>
+      _bestHit(mine, attacker.slot, defender.slot) *
+      _scale(
+        attacker,
+        defender,
+        board.team(!mine),
+        physical: attacker.mon.physical,
+        type: _hitType(mine, attacker.slot, defender.slot),
+        weather: board.weather,
+      );
 
   /// Damage of the move [unit] is locked into on [target], if it's locked
   /// into one of the snapshot's known moves.
@@ -1395,7 +1632,15 @@ class _Model {
     final move = _movesOf(mine, unit.slot).where((m) => m.id == id).firstOrNull;
     if (move == null) return null;
     final defenders = board.team(!mine);
-    return move.damageOn(target.slot) * _scale(unit, target, defenders, physical: move.physical);
+    return move.damageOn(target.slot) *
+        _scale(
+          unit,
+          target,
+          defenders,
+          physical: move.physical,
+          type: move.type,
+          weather: board.weather,
+        );
   }
 
   /// [attacker] hits [defender] for [damage], losing [cost] of its own HP
@@ -1477,10 +1722,24 @@ class _Model {
     final foe = _Unit.copy(foeStart)..hp = math.max(0, foeStart.hp - foeEntry);
     final toFoe =
         _bestHit(true, me.slot, foe.slot) *
-        _scale(me, foe, board.theirs, physical: me.mon.physical);
+        _scale(
+          me,
+          foe,
+          board.theirs,
+          physical: me.mon.physical,
+          type: _hitType(true, me.slot, foe.slot),
+          weather: board.weather,
+        );
     final toMe =
         _bestHit(false, foe.slot, me.slot) *
-        _scale(foe, me, board.mine, physical: foe.mon.physical);
+        _scale(
+          foe,
+          me,
+          board.mine,
+          physical: foe.mon.physical,
+          type: _hitType(false, foe.slot, me.slot),
+          weather: board.weather,
+        );
     final meCost = _hitCost(true, me.slot, foe.slot);
     final foeCost = _hitCost(false, foe.slot, me.slot);
 

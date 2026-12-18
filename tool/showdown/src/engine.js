@@ -451,7 +451,7 @@ function moveInfo(battle, source, foeSide, moveId, cache) {
     if (move.mindBlownRecoil) info.recoil = 0.5;
     if (move.selfdestruct) info.selfKo = true;
     if (move.self && move.self.volatileStatus === 'mustrecharge') info.recharge = true;
-    if (move.flags.charge && source.item !== 'powerherb' &&
+    if (move.flags.charge && source.item !== 'powerherb' && !source.volatiles.twoturnmove &&
         !(['solarbeam', 'solarblade'].includes(move.id) && ['sunnyday', 'desolateland'].includes(battle.field.weather))) {
       info.charge = true;
     }
@@ -472,6 +472,12 @@ function moveInfo(battle, source, foeSide, moveId, cache) {
       info.secondaryChance = chance;
     }
     if (move.id === 'knockoff') info.removesItem = true;
+    // Outrage, Petal Dance…: locked in for a few turns, then confused.
+    if (move.self && move.self.volatileStatus === 'lockedmove') info.rampage = true;
+    // High Jump Kick: the user is hurt if it misses.
+    if (move.hasCrashDamage) info.crash = true;
+    // Fly, Dig, Phantom Force…: out of reach while charging.
+    if (['fly', 'bounce', 'dig', 'dive', 'phantomforce', 'shadowforce'].includes(move.id)) info.hides = true;
     // Contact sets off Rough Skin, Rocky Helmet, Static…
     if (move.flags.contact && source.ability !== 'longreach' && source.item !== 'protectivepads' &&
         !(move.flags.punch && source.item === 'punchingglove')) {
@@ -529,6 +535,12 @@ function moveInfo(battle, source, foeSide, moveId, cache) {
     info.heal = move.heal ? move.heal[0] / move.heal[1] : HEAL[move.id] || 0.5;
     // Healing fails at full HP (Wish and Strength Sap don't heal first).
     if (source.hp === source.maxhp && !['wish', 'strengthsap'].includes(move.id)) info.blocked = true;
+    // Wish heals at the end of the next turn, one at a time.
+    if (move.id === 'wish') {
+      info.delayed = true;
+      const slot = source.side.slotConditions[source.position];
+      if (slot && slot.wish) info.blocked = true;
+    }
     if (move.id === 'rest') {
       info.status = 'slp';
       info.blocked = source.hp === source.maxhp || source.status === 'slp' || !source.runStatusImmunity('slp');
@@ -538,6 +550,22 @@ function moveInfo(battle, source, foeSide, moveId, cache) {
     info.boosts = {atk: 6};
     info.hpCost = 0.5;
     info.blocked = source.boosts.atk >= 6 || source.hp <= source.maxhp / 2;
+  } else if (move.id === 'curse' && source.hasType('Ghost')) {
+    info.kind = 'curse';
+  } else if (move.id === 'painsplit') {
+    info.kind = 'painsplit';
+  } else if (move.id === 'yawn') {
+    info.kind = 'yawn';
+    info.blocked = info.blocked || !target || !!target.status || !target.runStatusImmunity('slp') ||
+      (STATUS_BLOCK[target.ability] || []).includes('slp');
+  } else if (move.id === 'trick' || move.id === 'switcheroo') {
+    info.kind = 'trick';
+    info.blocked = info.blocked || !target || (!source.item && !target.item) ||
+      !itemRemovable(battle, source, true) || !itemRemovable(battle, target, true);
+  } else if (move.weather) {
+    info.kind = 'weather';
+    info.condition = toID(move.weather);
+    if (move.id === 'chillyreception') info.kind = 'pivot';
   } else if (move.id === 'curse' && !source.hasType('Ghost')) {
     info.kind = 'setup';
     info.boosts = {atk: 1, def: 1, spe: -1};
@@ -605,20 +633,37 @@ function monInfo(battle, pokemon, index) {
     lastMove: pokemon.lastMove ? pokemon.lastMove.id : null,
     // The move Choice items or Encore hold it to, and Encore's turns left.
     lockedMove: pokemon.volatiles.encore ? pokemon.volatiles.encore.move
-      : pokemon.volatiles.choicelock ? pokemon.volatiles.choicelock.move : null,
-    lockTurns: pokemon.volatiles.encore ? pokemon.volatiles.encore.duration || 3 : 0,
+      : pokemon.volatiles.lockedmove ? pokemon.volatiles.lockedmove.move
+        : pokemon.volatiles.choicelock ? pokemon.volatiles.choicelock.move : null,
+    lockTurns: pokemon.volatiles.encore ? pokemon.volatiles.encore.duration || 3
+      : pokemon.volatiles.lockedmove ? pokemon.volatiles.lockedmove.duration || 1 : 0,
     tauntTurns: pokemon.volatiles.taunt ? pokemon.volatiles.taunt.duration || 3 : 0,
     // Whether Knock Off can take its item.
-    itemRemovable: !!pokemon.item && pokemon.ability !== 'stickyhold' &&
-      !battle.dex.items.get(pokemon.item).megaStone && !battle.dex.items.get(pokemon.item).zMove &&
-      !(pokemon.species.requiredItems || []).includes(battle.dex.items.get(pokemon.item).name),
+    itemRemovable: itemRemovable(battle, pokemon, false),
   };
+}
+
+/**
+ * Whether [pokemon]'s item can be taken (Knock Off) or, with [orEmpty],
+ * swapped (Trick: an empty hand can take one).
+ */
+function itemRemovable(battle, pokemon, orEmpty) {
+  if (!pokemon.item) return orEmpty;
+  const item = battle.dex.items.get(pokemon.item);
+  return pokemon.ability !== 'stickyhold' && !item.megaStone && !item.zMove &&
+    !(pokemon.species.requiredItems || []).includes(item.name);
 }
 
 function sideConditions(side) {
   const result = {};
   for (const [id, state] of Object.entries(side.sideConditions)) {
     result[id] = state.layers || 1;
+  }
+  // A pending Wish: turns until it heals, and how much (in HP).
+  const wish = side.slotConditions[0] && side.slotConditions[0].wish;
+  if (wish) {
+    result.wish = wish.duration || 1;
+    result.wishHp = Math.round(wish.hp || 0);
   }
   return result;
 }
@@ -636,9 +681,11 @@ function usableMoves(pokemon) {
 function hitTable(battle, side, cache) {
   const hit = [];
   const cost = [];
+  const type = [];
   for (const source of side.pokemon) {
     const hitRow = [];
     const costRow = [];
+    const typeRow = [];
     for (const target of side.foe.pokemon) {
       let best = 0;
       let bestId = null;
@@ -653,11 +700,13 @@ function hitTable(battle, side, cache) {
       }
       hitRow.push(best);
       costRow.push(bestId ? hitCost(battle, source, target, bestId, best) : 0);
+      typeRow.push(bestId ? battle.dex.moves.get(bestId).type : '');
     }
     hit.push(hitRow);
     cost.push(costRow);
+    type.push(typeRow);
   }
-  return {hit, cost};
+  return {hit, cost, type};
 }
 
 /**
@@ -701,6 +750,7 @@ function sideSnapshot(battle, side, cache) {
     myConditions: sideConditions(side),
     foeConditions: sideConditions(foe),
     weather: battle.field.weather || null,
+    weatherTurns: battle.field.weather ? battle.field.weatherState.duration || 0 : 0,
     terrain: battle.field.terrain || null,
     trickRoom: !!battle.field.pseudoWeather.trickroom,
     team: side.pokemon.map((pokemon, i) => monInfo(battle, pokemon, i)),
@@ -734,6 +784,8 @@ function sideSnapshot(battle, side, cache) {
   snapshot.hitCost = mine.cost;
   snapshot.foeHit = theirs.hit;
   snapshot.foeHitCost = theirs.cost;
+  snapshot.hitType = mine.type;
+  snapshot.foeHitType = theirs.type;
   return snapshot;
 }
 

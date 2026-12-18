@@ -174,5 +174,49 @@ void main() {
       );
       expect(BattleAi.decide(s)?.move?.id, 'bulletseed');
     });
+
+    test('Pain Split when low against a healthy foe', () {
+      final s = SideSnapshot(
+        kind: DecisionKind.move,
+        team: [_mon(1, active: true, speed: 150, hp: 60)],
+        foeTeam: [_mon(1, active: true, speed: 50)],
+        moves: [
+          const MoveOption(index: 1, id: 'painsplit', type: 'Normal', kind: MoveKind.painSplit),
+          _attack(2, 'tackle', [0.1]),
+        ],
+        foeMoves: [
+          _attack(1, 'poke', [0.15]),
+        ],
+        hit: [
+          [0.1],
+        ],
+        foeHit: [
+          [0.15],
+        ],
+      );
+      expect(BattleAi.decide(s)?.move?.id, 'painsplit');
+    });
+
+    test('a Ghost-type Curse wears down a foe it cannot hurt', () {
+      final s = SideSnapshot(
+        kind: DecisionKind.move,
+        team: [_mon(1, active: true, speed: 150)],
+        foeTeam: [_mon(1, active: true, speed: 50)],
+        moves: [
+          const MoveOption(index: 1, id: 'curse', type: 'Ghost', kind: MoveKind.curse),
+          _attack(2, 'tackle', [0.02]),
+        ],
+        foeMoves: [
+          _attack(1, 'poke', [0.05]),
+        ],
+        hit: [
+          [0.02],
+        ],
+        foeHit: [
+          [0.05],
+        ],
+      );
+      expect(BattleAi.decide(s)?.move?.id, 'curse');
+    });
   });
 }

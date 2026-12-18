@@ -37,6 +37,11 @@ enum MoveKind {
   debuff,
   taunt,
   encore,
+  painSplit,
+  yawn,
+  curse,
+  trick,
+  weather,
   other;
 
   static MoveKind fromName(String name) => switch (name) {
@@ -57,6 +62,11 @@ enum MoveKind {
     'debuff' => debuff,
     'taunt' => taunt,
     'encore' => encore,
+    'painsplit' => painSplit,
+    'yawn' => yawn,
+    'curse' => curse,
+    'trick' => trick,
+    'weather' => weather,
     _ => other,
   };
 }
@@ -229,6 +239,9 @@ class MoveOption {
     this.contact = false,
     this.hits = 1,
     this.critChance = 1 / 24,
+    this.rampage = false,
+    this.crash = false,
+    this.hides = false,
   });
 
   factory MoveOption.fromJson(Map<String, dynamic> json) => MoveOption(
@@ -267,6 +280,9 @@ class MoveOption {
     contact: json['contact'] as bool? ?? false,
     hits: _int(json['hits'], 1),
     critChance: json['critChance'] == null ? 1 / 24 : _double(json['critChance']),
+    rampage: json['rampage'] as bool? ?? false,
+    crash: json['crash'] as bool? ?? false,
+    hides: json['hides'] as bool? ?? false,
   );
 
   /// 1-based position for the engine's `move N` choice (mine only).
@@ -339,6 +355,15 @@ class MoveOption {
   /// Chance of a critical hit.
   final double critChance;
 
+  /// Locks the user in for a few turns, then confuses it (Outrage).
+  final bool rampage;
+
+  /// Hurts the user by half its HP if it misses (High Jump Kick).
+  final bool crash;
+
+  /// Out of reach on the charging turn (Fly, Dig, Phantom Force).
+  final bool hides;
+
   bool get hasSecondary =>
       secondaryStatus != null ||
       secondaryBoosts.isNotEmpty ||
@@ -368,9 +393,12 @@ class SideSnapshot {
     this.foeHit = const [],
     this.hitCost = const [],
     this.foeHitCost = const [],
+    this.hitType = const [],
+    this.foeHitType = const [],
     this.myConditions = const {},
     this.foeConditions = const {},
     this.weather,
+    this.weatherTurns = 0,
     this.terrain,
     this.trickRoom = false,
     this.trapped = false,
@@ -400,9 +428,14 @@ class SideSnapshot {
       foeHit: table(json['foeHit']),
       hitCost: table(json['hitCost']),
       foeHitCost: table(json['foeHitCost']),
+      hitType: [for (final row in json['hitType'] as List<dynamic>? ?? const []) _strings(row)],
+      foeHitType: [
+        for (final row in json['foeHitType'] as List<dynamic>? ?? const []) _strings(row),
+      ],
       myConditions: _ints(json['myConditions']),
       foeConditions: _ints(json['foeConditions']),
       weather: json['weather'] as String?,
+      weatherTurns: _int(json['weatherTurns']),
       terrain: json['terrain'] as String?,
       trickRoom: json['trickRoom'] as bool? ?? false,
       trapped: json['trapped'] as bool? ?? false,
@@ -436,9 +469,18 @@ class SideSnapshot {
 
   /// `foeHitCost[j][i]`: the same for the foe's slot j+1 on my slot i+1.
   final List<List<double>> foeHitCost;
+
+  /// `hitType[i][j]`: type of that best hit (`''` when there is none).
+  final List<List<String>> hitType;
+
+  /// `foeHitType[j][i]`: the same for the foe's slot j+1 on my slot i+1.
+  final List<List<String>> foeHitType;
   final Map<String, int> myConditions;
   final Map<String, int> foeConditions;
   final String? weather;
+
+  /// Turns the weather has left (0: it doesn't run out).
+  final int weatherTurns;
   final String? terrain;
   final bool trickRoom;
   final bool trapped;

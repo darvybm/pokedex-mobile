@@ -32,6 +32,13 @@ alone, so a slow Pokémon with Aqua Jet or Sucker Punch counted as always moving
 now uses its strongest priority move when that move finishes the foe, or when the foe would
 otherwise knock it out before it could move.
 
+A code review then found three more gaps, now fixed:
+
+- Reflect, Light Screen, Aurora Veil and Tailwind never ran out in the model. They now last
+  their real number of turns: five for screens (eight with Light Clay) and four for Tailwind.
+- Mirror Armor ignored stat drops; it now sends them back to the Pokémon that caused them.
+- Priority moves kept their damage when the weather ended mid-projection.
+
 ## How it is tested
 
 **Benchmark.** `test/battle/ai_benchmark_test.dart` plays the AI on the real Showdown engine

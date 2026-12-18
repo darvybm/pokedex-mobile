@@ -657,7 +657,8 @@ function itemRemovable(battle, pokemon, orEmpty) {
 function sideConditions(side) {
   const result = {};
   for (const [id, state] of Object.entries(side.sideConditions)) {
-    result[id] = state.layers || 1;
+    // Hazards report their layers; screens and Tailwind their turns left.
+    result[id] = state.layers || state.duration || 1;
   }
   // A pending Wish: turns until it heals, and how much (in HP).
   const wish = side.slotConditions[0] && side.slotConditions[0].wish;

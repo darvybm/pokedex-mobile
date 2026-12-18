@@ -240,5 +240,24 @@ void main() {
       );
       expect(BattleAi.bestSwitchIn(s), 2);
     });
+
+    test('Intimidate into Mirror Armor bounces back, so it sends in another', () {
+      final s = SideSnapshot(
+        kind: DecisionKind.forceSwitch,
+        team: [
+          _mon(1, ability: 'intimidate'),
+          _mon(2),
+        ],
+        foeTeam: [_mon(1, active: true, ability: 'mirrorarmor')],
+        hit: [
+          [0.3],
+          [0.3],
+        ],
+        foeHit: [
+          [0.3, 0.3],
+        ],
+      );
+      expect(BattleAi.bestSwitchIn(s), 2);
+    });
   });
 }

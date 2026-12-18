@@ -385,6 +385,35 @@ class _Unit {
 
   int get slot => mon.slot;
 
+  /// Whether this Pokémon's state matches [other]'s in everything the
+  /// model tracks (flinch and Protect only last within a turn).
+  bool sameAs(_Unit other) {
+    bool sameBoosts() {
+      final keys = {...boosts.keys, ...other.boosts.keys};
+      return keys.every((k) => (boosts[k] ?? 0) == (other.boosts[k] ?? 0));
+    }
+
+    return (hp - other.hp).abs() <= 1e-9 &&
+        status == other.status &&
+        toxic == other.toxic &&
+        sleep == other.sleep &&
+        item == other.item &&
+        sub == other.sub &&
+        seeded == other.seeded &&
+        lastMove == other.lastMove &&
+        lockedMove == other.lockedMove &&
+        lockTurns == other.lockTurns &&
+        taunt == other.taunt &&
+        confused == other.confused &&
+        recharging == other.recharging &&
+        yawn == other.yawn &&
+        cursed == other.cursed &&
+        rampage == other.rampage &&
+        charged == other.charged &&
+        hidden == other.hidden &&
+        sameBoosts();
+  }
+
   int boost(String stat) => boosts[stat] ?? 0;
 
   void leaveField() {
@@ -419,7 +448,7 @@ class _Team {
     : units = [for (final unit in other.units) _Unit.copy(unit)],
       active = other.active,
       conditions = Map.of(other.conditions),
-      newScreens = Set.of(other.newScreens),
+      start = other.start,
       incoming = other.incoming,
       wish = other.wish,
       wishHp = other.wishHp;
@@ -429,7 +458,43 @@ class _Team {
   /// Slot of the Pokémon in front (it may have fainted).
   int active;
   final Map<String, int> conditions;
-  Set<String> newScreens = {};
+
+  /// The side's conditions in the snapshot (to tell what changed since).
+  Map<String, int> start = const {};
+
+  /// Counts a turn down on screens and Tailwind; true when one ran out.
+  bool tickConditions() {
+    var ended = false;
+    for (final id in _timed) {
+      final left = conditions[id];
+      if (left == null) continue;
+      if (left <= 1) {
+        conditions.remove(id);
+        ended = true;
+      } else {
+        conditions[id] = left - 1;
+      }
+    }
+    return ended;
+  }
+
+  /// Whether this side's state matches [other]'s in everything the model
+  /// tracks. Screens and Tailwind count as present or not (their turns
+  /// left tick down every turn, like the weather's).
+  bool sameAs(_Team other) {
+    if (active != other.active || incoming != other.incoming) return false;
+    if (wish != other.wish || wishHp != other.wishHp) return false;
+    final keys = {...conditions.keys, ...other.conditions.keys};
+    for (final key in keys) {
+      final a = conditions[key];
+      final b = other.conditions[key];
+      if (_timed.contains(key) ? (a == null) != (b == null) : (a ?? 0) != (b ?? 0)) return false;
+    }
+    for (var i = 0; i < units.length; i++) {
+      if (!units[i].sameAs(other.units[i])) return false;
+    }
+    return true;
+  }
 
   /// Damage of a Future Sight still to land on whoever is in front.
   double incoming = 0;
@@ -511,6 +576,9 @@ class _Act {
 
 const _hazards = {'stealthrock', 'spikes', 'toxicspikes', 'stickyweb'};
 
+/// Side conditions that run out after some turns.
+const _timed = {'reflect', 'lightscreen', 'auroraveil', 'tailwind'};
+
 /// Volatiles of a Pokémon out of reach while it charges.
 const _hiding = {'fly', 'bounce', 'dig', 'dive', 'phantomforce', 'shadowforce'};
 
@@ -541,6 +609,7 @@ class _Model {
       final wish = rest.remove('wish') ?? 0;
       final wishHp = rest.remove('wishHp') ?? 0;
       return _Team([for (final mon in mons) _Unit(mon)], active, rest)
+        ..start = Map.unmodifiable(rest)
         ..wish = wish
         ..wishHp = wishHp.toDouble();
     }
@@ -613,11 +682,14 @@ class _Model {
       factor *= 0.5;
     }
     if (weather != s.weather) factor *= _weatherShift(attacker, defender, physical, type, weather);
-    final screens = defenders.newScreens;
-    if (screens.contains('auroraveil') ||
-        (physical ? screens.contains('reflect') : screens.contains('lightscreen'))) {
-      factor *= 0.5;
-    }
+    // Screens set or run out since the snapshot (its damage counts the
+    // ones up then).
+    double guard(Map<String, int> conditions) =>
+        conditions.containsKey('auroraveil') ||
+            conditions.containsKey(physical ? 'reflect' : 'lightscreen')
+        ? 0.5
+        : 1.0;
+    factor *= guard(defenders.conditions) / guard(defenders.start);
     return factor;
   }
 
@@ -658,7 +730,9 @@ class _Model {
     if (unit.status == 'par' && unit.mon.status != 'par' && unit.mon.ability != 'quickfeet') {
       speed *= 0.5;
     }
-    if (team.newScreens.contains('tailwind')) speed *= 2;
+    // Tailwind set or run out since the snapshot.
+    if (team.conditions.containsKey('tailwind')) speed *= 2;
+    if (team.start.containsKey('tailwind')) speed /= 2;
     return speed;
   }
 
@@ -725,7 +799,7 @@ class _Model {
           'owntempo',
           'scrappy',
         }.contains(foe.mon.ability)) {
-          _applyBoosts(foe, {'atk': -1}, byFoe: true);
+          _applyBoosts(foe, {'atk': -1}, byFoe: true, source: unit);
         }
       case 'drizzle':
         board.setWeather('raindance', unit);
@@ -739,17 +813,30 @@ class _Model {
   }
 
   /// Changes [unit]'s stats by [boosts] as its ability and item allow;
-  /// [byFoe] when the foe caused it (Intimidate, a stat-lowering hit).
-  static void _applyBoosts(_Unit unit, Map<String, int> boosts, {required bool byFoe}) {
+  /// [byFoe] when the foe caused it (Intimidate, a stat-lowering hit), with
+  /// [source] the foe that did, if any: Mirror Armor sends drops back to it.
+  static void _applyBoosts(
+    _Unit unit,
+    Map<String, int> boosts, {
+    required bool byFoe,
+    _Unit? source,
+  }) {
     final ability = unit.mon.ability;
     var lowered = false;
     for (final entry in boosts.entries) {
       var delta = entry.value;
       if (ability == 'contrary') delta = -delta;
       if (ability == 'simple') delta *= 2;
+      if (delta < 0 && byFoe && ability == 'mirrorarmor') {
+        // Bounced once: a drop sent back is not sent back again.
+        if (source != null && source != unit && source.alive) {
+          _applyBoosts(source, {entry.key: delta}, byFoe: true);
+        }
+        continue;
+      }
       if (delta < 0 &&
           byFoe &&
-          (const {'clearbody', 'whitesmoke', 'fullmetalbody', 'mirrorarmor'}.contains(ability) ||
+          (const {'clearbody', 'whitesmoke', 'fullmetalbody'}.contains(ability) ||
               unit.item == 'clearamulet')) {
         continue;
       }
@@ -1116,14 +1203,22 @@ class _Model {
       case MoveKind.screen:
         final condition = move.condition;
         if (condition != null && !team.conditions.containsKey(condition)) {
-          team.conditions[condition] = 1;
-          team.newScreens.add(condition);
+          team.conditions[condition] = switch (condition) {
+            'tailwind' => 4,
+            'reflect' || 'lightscreen' || 'auroraveil' when user.item == 'lightclay' => 8,
+            _ => 5,
+          };
         }
         return next(board);
       case MoveKind.debuff:
         if (target == null || target.protecting || target.sub) return next(board);
         final hit = board.copy();
-        _applyBoosts(hit.team(!act.mine).unit(target.slot), move.boosts, byFoe: true);
+        _applyBoosts(
+          hit.team(!act.mine).unit(target.slot),
+          move.boosts,
+          byFoe: true,
+          source: hit.team(act.mine).unit(act.userSlot),
+        );
         return accuracy * next(hit) + (1 - accuracy) * next(board);
       case MoveKind.pivot:
         // Parting Shot, Teleport…: the user goes back to the bench.
@@ -1262,7 +1357,14 @@ class _Model {
   void _secondary(_Board board, _Act act, _Unit victim, {required bool status}) {
     final move = act.move;
     if (status) _inflict(victim, move.secondaryStatus!);
-    if (move.secondaryBoosts.isNotEmpty) _applyBoosts(victim, move.secondaryBoosts, byFoe: true);
+    if (move.secondaryBoosts.isNotEmpty) {
+      _applyBoosts(
+        victim,
+        move.secondaryBoosts,
+        byFoe: true,
+        source: board.team(act.mine).unit(act.userSlot),
+      );
+    }
     if (move.secondarySelfBoosts.isNotEmpty) {
       _applyBoosts(board.team(act.mine).unit(act.userSlot), move.secondarySelfBoosts, byFoe: false);
     }
@@ -1296,7 +1398,7 @@ class _Model {
         if (victim.item == 'rockyhelmet') user.hp -= 1 / 6;
       }
       if (const {'gooey', 'tanglinghair'}.contains(victim.mon.ability)) {
-        _applyBoosts(user, {'spe': -1}, byFoe: true);
+        _applyBoosts(user, {'spe': -1}, byFoe: true, source: victim);
       }
     }
     _applyBoosts(user, move.selfBoosts, byFoe: false);
@@ -1369,6 +1471,8 @@ class _Model {
   /// Residual effects at the end of a turn for both Pokémon in front.
   void _endOfTurn(_Board board) {
     board.tickWeather();
+    board.mine.tickConditions();
+    board.theirs.tickConditions();
     for (final mine in [true, false]) {
       final team = board.team(mine);
       if (team.wish > 0) {
@@ -1451,48 +1555,13 @@ class _Model {
   // ---------------------------------------------------------- scoring
 
   /// Whether two positions are the same in everything the model tracks.
-  static bool _sameBoard(_Board a, _Board b) {
-    bool sameMap(Map<String, int> x, Map<String, int> y) {
-      final keys = {...x.keys, ...y.keys};
-      return keys.every((k) => (x[k] ?? 0) == (y[k] ?? 0));
-    }
-
-    bool sameTeam(_Team x, _Team y) {
-      if (x.active != y.active || x.incoming != y.incoming) return false;
-      if (x.wish != y.wish || x.wishHp != y.wishHp) return false;
-      if (!sameMap(x.conditions, y.conditions)) return false;
-      for (var i = 0; i < x.units.length; i++) {
-        final u = x.units[i];
-        final v = y.units[i];
-        if ((u.hp - v.hp).abs() > 1e-9 ||
-            u.status != v.status ||
-            u.toxic != v.toxic ||
-            u.sleep != v.sleep ||
-            u.item != v.item ||
-            u.sub != v.sub ||
-            u.seeded != v.seeded ||
-            u.lockedMove != v.lockedMove ||
-            u.lockTurns != v.lockTurns ||
-            u.taunt != v.taunt ||
-            u.confused != v.confused ||
-            u.recharging != v.recharging ||
-            u.yawn != v.yawn ||
-            u.cursed != v.cursed ||
-            u.rampage != v.rampage ||
-            u.charged != v.charged ||
-            u.hidden != v.hidden ||
-            !sameMap(u.boosts, v.boosts)) {
-          return false;
-        }
-      }
-      return true;
-    }
-
-    return a.trickRoom == b.trickRoom &&
-        a.weather == b.weather &&
-        sameTeam(a.mine, b.mine) &&
-        sameTeam(a.theirs, b.theirs);
-  }
+  /// The weather's turns left are left out: they tick down every turn, so
+  /// two turns of the same moves would never count as the same position.
+  static bool _sameBoard(_Board a, _Board b) =>
+      a.trickRoom == b.trickRoom &&
+      a.weather == b.weather &&
+      a.mine.sameAs(b.mine) &&
+      a.theirs.sameAs(b.theirs);
 
   /// Value of a position for my side.
   double evaluate(_Board board) {
@@ -1579,8 +1648,22 @@ class _Model {
   /// returns the turns used. [order] says who moves first (1: [me]); at 0
   /// (a speed tie) both hit every turn.
   int _fight(_Board board, _Unit me, _Unit foe, int turns, int order, {bool locks = true}) {
-    var toFoeFree = _freeHit(board, true, me, foe);
-    var toMeFree = _freeHit(board, false, foe, me);
+    var toFoeFree = 0.0;
+    var toMeFree = 0.0;
+    var meQuick = 0.0;
+    var foeQuick = 0.0;
+    void refresh() {
+      toFoeFree = _freeHit(board, true, me, foe);
+      toMeFree = _freeHit(board, false, foe, me);
+      meQuick =
+          _table(s.quickHit, me.slot, foe.slot) *
+          _scale(me, foe, board.theirs, physical: me.mon.physical, weather: board.weather);
+      foeQuick =
+          _table(s.foeQuickHit, foe.slot, me.slot) *
+          _scale(foe, me, board.mine, physical: foe.mon.physical, weather: board.weather);
+    }
+
+    refresh();
     final meCost = _hitCost(true, me.slot, foe.slot);
     final foeCost = _hitCost(false, foe.slot, me.slot);
     // A Choice item or Encore keeps a Pokémon on one move.
@@ -1594,12 +1677,6 @@ class _Model {
     // finish the foe or to land a blow before falling.
     final mePriority = _table(s.hitPriority, me.slot, foe.slot);
     final foePriority = _table(s.foeHitPriority, foe.slot, me.slot);
-    final meQuick =
-        _table(s.quickHit, me.slot, foe.slot) *
-        _scale(me, foe, board.theirs, physical: me.mon.physical, weather: board.weather);
-    final foeQuick =
-        _table(s.foeQuickHit, foe.slot, me.slot) *
-        _scale(foe, me, board.mine, physical: foe.mon.physical, weather: board.weather);
     final meQuickCost = _table(s.quickCost, me.slot, foe.slot);
     final foeQuickCost = _table(s.foeQuickCost, foe.slot, me.slot);
     var turn = 0;
@@ -1645,9 +1722,14 @@ class _Model {
         _strike(foe, me, toMe, foeHitCost);
         foe.hp = foeAfter;
       }
-      if (board.tickWeather()) {
-        toFoeFree = _freeHit(board, true, me, foe);
-        toMeFree = _freeHit(board, false, foe, me);
+      final weatherEnded = board.tickWeather();
+      final mineEnded = board.mine.tickConditions();
+      final theirsEnded = board.theirs.tickConditions();
+      if (weatherEnded || mineEnded || theirsEnded) {
+        refresh();
+        // Tailwind running out can change who is faster.
+        final now = _order(board, me, board.mine, foe, board.theirs);
+        if (now != 0) order = now;
       }
       if (me.alive) _residual(board, me, foe);
       if (foe.alive) _residual(board, foe, me);

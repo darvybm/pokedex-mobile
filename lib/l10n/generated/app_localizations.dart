@@ -3627,6 +3627,18 @@ abstract class AppLocalizations {
   /// **'Speed'**
   String get battleSpeed;
 
+  /// No description provided for @battlePreviousTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous turn'**
+  String get battlePreviousTurn;
+
+  /// No description provided for @battleNextTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Next turn'**
+  String get battleNextTurn;
+
   /// No description provided for @battleSoundOn.
   ///
   /// In en, this message translates to:
@@ -3728,6 +3740,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The weather cleared up.'**
   String get battleLogWeatherEnd;
+
+  /// No description provided for @battleLogDamageFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} lost {percent} of its HP from {cause}'**
+  String battleLogDamageFrom(String pokemon, String percent, String cause);
+
+  /// No description provided for @battleLogHealFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} recovered {percent} of its HP with {cause}'**
+  String battleLogHealFrom(String pokemon, String percent, String cause);
+
+  /// No description provided for @battleCauseRecoil.
+  ///
+  /// In en, this message translates to:
+  /// **'recoil'**
+  String get battleCauseRecoil;
+
+  /// No description provided for @battleCausePoison.
+  ///
+  /// In en, this message translates to:
+  /// **'poison'**
+  String get battleCausePoison;
+
+  /// No description provided for @battleCauseBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'its burn'**
+  String get battleCauseBurn;
+
+  /// No description provided for @battleCauseConfusion.
+  ///
+  /// In en, this message translates to:
+  /// **'confusion'**
+  String get battleCauseConfusion;
+
+  /// No description provided for @battleCauseDrain.
+  ///
+  /// In en, this message translates to:
+  /// **'the drained energy'**
+  String get battleCauseDrain;
+
+  /// No description provided for @battleLogDrowsy.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} grew drowsy!'**
+  String battleLogDrowsy(String pokemon);
+
+  /// No description provided for @battleLogCursed.
+  ///
+  /// In en, this message translates to:
+  /// **'A curse fell on {pokemon}!'**
+  String battleLogCursed(String pokemon);
+
+  /// No description provided for @battleLogConfused.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} is confused!'**
+  String battleLogConfused(String pokemon);
+
+  /// No description provided for @battleLogConfusionEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} snapped out of its confusion!'**
+  String battleLogConfusionEnd(String pokemon);
+
+  /// No description provided for @battleLogSubstitute.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} put up a substitute!'**
+  String battleLogSubstitute(String pokemon);
+
+  /// No description provided for @battleLogSubstituteEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon}\'s substitute faded!'**
+  String battleLogSubstituteEnd(String pokemon);
+
+  /// No description provided for @battleLogSubstituteHit.
+  ///
+  /// In en, this message translates to:
+  /// **'The substitute took the hit for {pokemon}!'**
+  String battleLogSubstituteHit(String pokemon);
+
+  /// No description provided for @battleLogTaunt.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} fell for the taunt!'**
+  String battleLogTaunt(String pokemon);
+
+  /// No description provided for @battleLogTauntEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} shook off the taunt!'**
+  String battleLogTauntEnd(String pokemon);
+
+  /// No description provided for @battleLogEncore.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} has to repeat its move!'**
+  String battleLogEncore(String pokemon);
+
+  /// No description provided for @battleLogEncoreEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} can choose its moves again!'**
+  String battleLogEncoreEnd(String pokemon);
+
+  /// No description provided for @battleLogSeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Leech Seed latched onto {pokemon}!'**
+  String battleLogSeeded(String pokemon);
+
+  /// No description provided for @battleLogSeedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} was freed from Leech Seed!'**
+  String battleLogSeedEnd(String pokemon);
+
+  /// No description provided for @battleLogSideStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{condition} now affects {team}\'s side!'**
+  String battleLogSideStart(String condition, String team);
+
+  /// No description provided for @battleLogSideEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{condition} is gone from {team}\'s side!'**
+  String battleLogSideEnd(String condition, String team);
+
+  /// No description provided for @battleLogFieldStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{condition} took effect!'**
+  String battleLogFieldStart(String condition);
+
+  /// No description provided for @battleLogFieldEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{condition} wore off!'**
+  String battleLogFieldEnd(String condition);
+
+  /// No description provided for @battleLogCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} is getting ready to use {move}!'**
+  String battleLogCharge(String pokemon, String move);
+
+  /// No description provided for @battleLogItemUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} used its {item}!'**
+  String battleLogItemUsed(String pokemon, String item);
+
+  /// No description provided for @battleLogItemEaten.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} ate its {item}!'**
+  String battleLogItemEaten(String pokemon, String item);
+
+  /// No description provided for @battleLogItemLost.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} lost its {item}!'**
+  String battleLogItemLost(String pokemon, String item);
+
+  /// No description provided for @battleLogItemObtained.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} obtained {item}!'**
+  String battleLogItemObtained(String pokemon, String item);
+
+  /// No description provided for @battleLogAbility.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon}\'s {ability}!'**
+  String battleLogAbility(String pokemon, String ability);
+
+  /// No description provided for @battleLogProtect.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} protected itself!'**
+  String battleLogProtect(String pokemon);
+
+  /// No description provided for @battleLogProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'{pokemon} protected itself from the attack!'**
+  String battleLogProtected(String pokemon);
+
+  /// No description provided for @battleLogFail.
+  ///
+  /// In en, this message translates to:
+  /// **'But it failed!'**
+  String get battleLogFail;
+
+  /// No description provided for @battleLogHitCount.
+  ///
+  /// In en, this message translates to:
+  /// **'It hit {count} times!'**
+  String battleLogHitCount(int count);
+
+  /// No description provided for @battleLogClearBoosts.
+  ///
+  /// In en, this message translates to:
+  /// **'All stat changes were eliminated!'**
+  String get battleLogClearBoosts;
 
   /// No description provided for @battleStatusBrn.
   ///

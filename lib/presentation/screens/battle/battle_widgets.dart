@@ -40,16 +40,16 @@ class AbilityName extends ConsumerWidget {
   final String english;
   final TextStyle? style;
 
+  static String of(WidgetRef ref, BuildContext context, String english) =>
+      ref
+          .watch(abilityProvider((BattleNames.slug(english), context.languageCode)))
+          .value
+          ?.localizedName ??
+      english;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final name =
-        ref
-            .watch(abilityProvider((BattleNames.slug(english), context.languageCode)))
-            .value
-            ?.localizedName ??
-        english;
-    return Text(name, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
-  }
+  Widget build(BuildContext context, WidgetRef ref) =>
+      Text(of(ref, context, english), style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
 }
 
 class ItemName extends ConsumerWidget {
@@ -58,13 +58,13 @@ class ItemName extends ConsumerWidget {
   final String english;
   final TextStyle? style;
 
+  static String of(WidgetRef ref, BuildContext context, String english) =>
+      ref.watch(itemNameProvider((BattleNames.slug(english), context.languageCode))).value ??
+      english;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final name =
-        ref.watch(itemNameProvider((BattleNames.slug(english), context.languageCode))).value ??
-        english;
-    return Text(name, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
-  }
+  Widget build(BuildContext context, WidgetRef ref) =>
+      Text(of(ref, context, english), style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
 }
 
 /// The item's in-game sprite, or a neutral bag icon.

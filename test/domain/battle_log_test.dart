@@ -75,4 +75,75 @@ void main() {
     expect((events[4] as WeatherEvent).weather, isNull);
     expect(events, hasLength(5));
   });
+
+  test('parses the lasting effects, conditions and items the AI plays with', () {
+    final events = BattleLog.parse(
+      [
+        '|-start|p1a: M1|move: Yawn|[of] p2a: M2',
+        '|-start|p1a: M1|Curse|[of] p2a: M2',
+        '|-end|p1a: M1|Substitute',
+        '|-end|p1a: M1|move: Yawn|[silent]',
+        '|-sidestart|p2: Rivals|move: Stealth Rock',
+        '|-sideend|p1: Mine|Reflect',
+        '|-fieldstart|move: Trick Room|[of] p1a: M1',
+        '|-prepare|p2a: M2|Fly',
+        '|-enditem|p1a: M1|Sitrus Berry|[eat]',
+        '|-enditem|p2a: M2|Leftovers|[from] move: Knock Off|[of] p1a: M1',
+        '|-enditem|p2a: M2|Focus Sash',
+        '|-item|p1a: M1|Choice Scarf|[from] move: Trick',
+        '|-item|p1a: M1|Leftovers|[from] ability: Frisk|[of] p2a: M2',
+        '|-ability|p1a: M1|Intimidate|boost',
+        '|-singleturn|p2a: M2|Protect',
+        '|-activate|p2a: M2|move: Protect',
+        '|-activate|p2a: M2|Substitute|[damage]',
+        '|-fail|p1a: M1',
+        '|-hitcount|p2a: M2|3',
+        '|-clearallboost',
+      ].join('\n'),
+    );
+    const m1 = BattleActor(side: 'p1', slot: 0);
+    expect(
+      events[0],
+      isA<VolatileEvent>()
+          .having((e) => e.effect, 'effect', 'yawn')
+          .having((e) => e.started, 'started', isTrue)
+          .having((e) => e.actor, 'actor', m1),
+    );
+    expect((events[1] as VolatileEvent).effect, 'curse');
+    expect(
+      events[2],
+      isA<VolatileEvent>()
+          .having((e) => e.effect, 'effect', 'substitute')
+          .having((e) => e.started, 'started', isFalse),
+    );
+    // A silent end (Yawn turning into sleep) is skipped.
+    expect(
+      events[3],
+      isA<SideConditionEvent>()
+          .having((e) => e.side, 'side', 'p2')
+          .having((e) => e.move, 'move', 'Stealth Rock')
+          .having((e) => e.started, 'started', isTrue),
+    );
+    expect((events[4] as SideConditionEvent).move, 'Reflect');
+    expect((events[5] as FieldEvent).move, 'Trick Room');
+    expect((events[6] as ChargeEvent).move, 'Fly');
+    expect((events[7] as ItemEvent).change, ItemChange.eaten);
+    expect((events[8] as ItemEvent).change, ItemChange.lost);
+    expect((events[9] as ItemEvent).change, ItemChange.used);
+    expect(
+      events[10],
+      isA<ItemEvent>()
+          .having((e) => e.item, 'item', 'Choice Scarf')
+          .having((e) => e.change, 'change', ItemChange.obtained),
+    );
+    // Frisk only reveals an item: skipped.
+    expect((events[11] as AbilityEvent).ability, 'Intimidate');
+    expect((events[12] as ProtectEvent).blocked, isFalse);
+    expect((events[13] as ProtectEvent).blocked, isTrue);
+    expect(events[14], isA<SubstituteHitEvent>());
+    expect(events[15], isA<FailEvent>());
+    expect((events[16] as HitCountEvent).hits, 3);
+    expect(events[17], isA<ClearBoostsEvent>());
+    expect(events, hasLength(18));
+  });
 }

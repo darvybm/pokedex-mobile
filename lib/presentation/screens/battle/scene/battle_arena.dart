@@ -252,7 +252,7 @@ class BattleHud extends StatelessWidget {
   final String side;
   final BattleField field;
   final BattleCast cast;
-  final int speed;
+  final double speed;
   final bool alignEnd;
 
   @override
@@ -409,7 +409,7 @@ class HpGauge extends StatefulWidget {
   const HpGauge({super.key, required this.hp, required this.speed, required this.alignEnd});
 
   final double hp;
-  final int speed;
+  final double speed;
   final bool alignEnd;
 
   @override
@@ -435,7 +435,7 @@ class _HpGaugeState extends State<HpGauge> with SingleTickerProviderStateMixin {
     _from = _fill;
     _trail = math.max(_trail, _fill);
     _controller
-      ..duration = Duration(milliseconds: 1000 ~/ widget.speed)
+      ..duration = Duration(milliseconds: (1000 / widget.speed).round())
       ..forward(from: 0);
   }
 

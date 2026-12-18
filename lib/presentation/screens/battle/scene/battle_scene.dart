@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import 'package:pokedex/domain/battle/battle_engine.dart';
 import 'package:pokedex/domain/battle/battle_log.dart';
@@ -22,8 +23,9 @@ import 'package:pokedex/presentation/widgets/pop.dart';
 
 /// Plays a simulated battle as an animated scene: the rival on top, the
 /// user's Pokémon from the back below, with cries, hit effects in the move's
-/// type color and a line of commentary per event. Pause, x1/x2 and skip to
-/// the result; the full written log is one tap away at the end.
+/// type color and a line of commentary per event. Pause (or tap the scene),
+/// four speeds, a turn back or forward, and skip to the result; the full
+/// written log is one tap away at the end.
 class BattleScenePlayer extends ConsumerStatefulWidget {
   const BattleScenePlayer({
     super.key,
@@ -79,7 +81,10 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
   var _index = -1;
   var _field = BattleField();
   var _paused = false;
-  var _speed = 1;
+  var _speed = 1.0;
+
+  /// Playback speeds the speed button cycles through.
+  static const _speeds = [1.0, 2.0, 4.0, 0.5];
   var _finished = false;
 
   /// The last event with a line of commentary, and its index.
@@ -151,7 +156,7 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
       }
     });
     _beat
-      ..duration = BattleScript.durationOf(event) ~/ _speed
+      ..duration = BattleScript.durationOf(event) * (1 / _speed)
       ..forward(from: 0);
   }
 
@@ -164,7 +169,7 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
   String? _lastCategory;
 
   void _later(int milliseconds, VoidCallback action) =>
-      Future<void>.delayed(Duration(milliseconds: milliseconds ~/ _speed), () {
+      Future<void>.delayed(Duration(milliseconds: (milliseconds / _speed).round()), () {
         if (mounted) action();
       });
 
@@ -223,6 +228,18 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
       case WinEvent(:final side):
         sound.play(side == _mySide ? Sfx.win : Sfx.lose);
         HapticFeedback.mediumImpact();
+      case VolatileEvent(started: true) || AbilityEvent():
+        sound.play(Sfx.status, volume: 0.5);
+      case SideConditionEvent(started: true) || FieldEvent(started: true):
+        sound.play(Sfx.statusMove, volume: 0.55);
+      case ChargeEvent():
+        sound.play(Sfx.charge, volume: 0.55);
+      case ItemEvent(change: ItemChange.eaten || ItemChange.used):
+        sound.play(Sfx.heal, volume: 0.4);
+      case ProtectEvent() || SubstituteHitEvent():
+        sound.play(Sfx.hitWeak, volume: 0.45);
+      case FailEvent():
+        sound.play(Sfx.whoosh, volume: 0.45);
       default:
         break;
     }
@@ -241,11 +258,58 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
   }
 
   void _toggleSpeed() {
-    setState(() => _speed = _speed == 1 ? 2 : 1);
+    setState(() => _speed = _speeds[(_speeds.indexOf(_speed) + 1) % _speeds.length]);
     if (_index >= 0 && _beat.isAnimating) {
       _beat
-        ..duration = BattleScript.durationOf(_script.events[_index]) ~/ _speed
+        ..duration = BattleScript.durationOf(_script.events[_index]) * (1 / _speed)
         ..forward();
+    }
+  }
+
+  /// Indexes of the events that start each turn.
+  late final List<int> _turnStarts = [
+    for (var i = 0; i < _script.length; i++)
+      if (_script.events[i] is TurnEvent) i,
+  ];
+
+  /// Shows the battle as it stands right after event [index], paused there.
+  void _jumpTo(int index) {
+    _beat.stop();
+    widget.sound.stop();
+    setState(() {
+      _paused = true;
+      _index = index;
+      _field = _script.fieldAfter(index + 1);
+      // The commentary of the turn's last event so far, if it has one.
+      _spoken = null;
+      _spokenIndex = -1;
+      for (var i = index; i >= 0; i--) {
+        final event = _script.events[i];
+        if (event is TurnEvent) break;
+        if (event is! FormChangeEvent && event is! CureStatusEvent) {
+          _spoken = event;
+          _spokenIndex = i;
+          break;
+        }
+      }
+    });
+    // Marks the beat done, so resuming plays the next event.
+    _beat.value = 1;
+  }
+
+  /// Back to the start of this turn or, right at it, of the one before.
+  void _previousTurn() {
+    final start = _turnStarts.where((i) => i < _index).lastOrNull;
+    if (start != null) _jumpTo(start);
+  }
+
+  /// On to the start of the next turn, or to the end after the last one.
+  void _nextTurn() {
+    final next = _turnStarts.where((i) => i > _index).firstOrNull;
+    if (next == null) {
+      _skip();
+    } else {
+      _jumpTo(next);
     }
   }
 
@@ -442,7 +506,31 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
         Positioned.fill(
           child: AnimatedBuilder(
             animation: Listenable.merge([_beat, _loop]),
-            builder: (context, _) => _stageFor(context, finished: _finished),
+            builder: (context, _) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _finished ? null : _togglePause,
+              child: _stageFor(context, finished: _finished),
+            ),
+          ),
+        ),
+        // Shows the battle is paused, over the scene.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Center(
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 180),
+                opacity: _paused && !_finished ? 1 : 0,
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: const Color(0xA6121118),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: const Icon(Icons.pause_rounded, size: 40, color: PopColors.white),
+                ),
+              ),
+            ),
           ),
         ),
         // Darkens the top of the arena so the header and the rival's HUD read
@@ -584,6 +672,10 @@ class _BattleScenePlayerState extends ConsumerState<BattleScenePlayer>
                             onSpeed: _toggleSpeed,
                             onSound: _toggleSound,
                             onSkip: _skip,
+                            onPreviousTurn: _turnStarts.any((i) => i < _index)
+                                ? _previousTurn
+                                : null,
+                            onNextTurn: _nextTurn,
                           ),
                         ],
                       ),
@@ -753,7 +845,7 @@ class _Stage extends StatelessWidget {
   final double topInset;
   final double bottomInset;
   final int Function(BattleActor) pokemonId;
-  final int speed;
+  final double speed;
   final bool finished;
 
   @override
@@ -1098,20 +1190,37 @@ class _Controls extends StatelessWidget {
     required this.onSpeed,
     required this.onSound,
     required this.onSkip,
+    required this.onPreviousTurn,
+    required this.onNextTurn,
   });
 
   final bool paused;
-  final int speed;
+  final double speed;
   final bool soundOn;
   final double progress;
   final VoidCallback onPause;
   final VoidCallback onSpeed;
   final VoidCallback onSound;
   final VoidCallback onSkip;
+  final VoidCallback? onPreviousTurn;
+  final VoidCallback onNextTurn;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final speedLabel = speed < 1
+        ? 'x${NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag()).format(speed)}'
+        : 'x${speed.round()}';
+    Widget small(IconData icon, String tooltip, VoidCallback? onPressed) => Opacity(
+      opacity: onPressed == null ? 0.4 : 1,
+      child: RoundButton(
+        icon: icon,
+        tooltip: tooltip,
+        background: ArenaColors.rail,
+        foreground: PopColors.white,
+        onPressed: onPressed ?? () {},
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -1128,6 +1237,8 @@ class _Controls extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
+              small(Icons.skip_previous_rounded, l10n.battlePreviousTurn, onPreviousTurn),
+              const SizedBox(width: 6),
               RoundButton(
                 icon: paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                 tooltip: paused ? l10n.battleResume : l10n.battlePause,
@@ -1135,21 +1246,23 @@ class _Controls extends StatelessWidget {
                 size: 48,
                 onPressed: onPause,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              small(Icons.skip_next_rounded, l10n.battleNextTurn, onNextTurn),
+              const Spacer(),
               Tooltip(
                 message: l10n.battleSpeed,
                 child: Material(
-                  color: speed == 2 ? PopColors.coral : ArenaColors.rail,
+                  color: speed != 1 ? PopColors.coral : ArenaColors.rail,
                   borderRadius: BorderRadius.circular(99),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(99),
                     onTap: onSpeed,
                     child: SizedBox(
-                      height: 48,
-                      width: 58,
+                      height: 44,
+                      width: 56,
                       child: Center(
                         child: Text(
-                          'x$speed',
+                          speedLabel,
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w900,
@@ -1161,29 +1274,14 @@ class _Controls extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              RoundButton(
-                icon: soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-                tooltip: soundOn ? l10n.battleSoundOn : l10n.battleSoundOff,
-                background: ArenaColors.rail,
-                foreground: PopColors.white,
-                size: 48,
-                onPressed: onSound,
+              const SizedBox(width: 6),
+              small(
+                soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                soundOn ? l10n.battleSoundOn : l10n.battleSoundOff,
+                onSound,
               ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: onSkip,
-                icon: const Icon(Icons.skip_next_rounded),
-                label: Text(l10n.battleSkip),
-                style: TextButton.styleFrom(
-                  foregroundColor: PopColors.white,
-                  textStyle: const TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+              const SizedBox(width: 6),
+              small(Icons.last_page_rounded, l10n.battleSkip, onSkip),
             ],
           ),
         ],

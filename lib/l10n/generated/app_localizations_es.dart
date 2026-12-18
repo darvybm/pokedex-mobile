@@ -2275,6 +2275,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get battleSpeed => 'Velocidad';
 
   @override
+  String get battlePreviousTurn => 'Turno anterior';
+
+  @override
+  String get battleNextTurn => 'Turno siguiente';
+
+  @override
   String get battleSoundOn => 'Sonido activado';
 
   @override
@@ -2338,6 +2344,167 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get battleLogWeatherEnd => 'El tiempo volvió a la normalidad.';
+
+  @override
+  String battleLogDamageFrom(String pokemon, String percent, String cause) {
+    return '$pokemon perdió un $percent de sus PS por $cause';
+  }
+
+  @override
+  String battleLogHealFrom(String pokemon, String percent, String cause) {
+    return '$pokemon recuperó un $percent de sus PS con $cause';
+  }
+
+  @override
+  String get battleCauseRecoil => 'el retroceso';
+
+  @override
+  String get battleCausePoison => 'el veneno';
+
+  @override
+  String get battleCauseBurn => 'la quemadura';
+
+  @override
+  String get battleCauseConfusion => 'la confusión';
+
+  @override
+  String get battleCauseDrain => 'la energía absorbida';
+
+  @override
+  String battleLogDrowsy(String pokemon) {
+    return '¡$pokemon se está adormeciendo!';
+  }
+
+  @override
+  String battleLogCursed(String pokemon) {
+    return '¡Una maldición cayó sobre $pokemon!';
+  }
+
+  @override
+  String battleLogConfused(String pokemon) {
+    return '¡$pokemon está confuso!';
+  }
+
+  @override
+  String battleLogConfusionEnd(String pokemon) {
+    return '¡$pokemon ya no está confuso!';
+  }
+
+  @override
+  String battleLogSubstitute(String pokemon) {
+    return '¡$pokemon creó un sustituto!';
+  }
+
+  @override
+  String battleLogSubstituteEnd(String pokemon) {
+    return '¡El sustituto de $pokemon desapareció!';
+  }
+
+  @override
+  String battleLogSubstituteHit(String pokemon) {
+    return '¡El sustituto recibió el golpe en lugar de $pokemon!';
+  }
+
+  @override
+  String battleLogTaunt(String pokemon) {
+    return '¡$pokemon cayó en la provocación!';
+  }
+
+  @override
+  String battleLogTauntEnd(String pokemon) {
+    return '¡$pokemon se libró de la provocación!';
+  }
+
+  @override
+  String battleLogEncore(String pokemon) {
+    return '¡$pokemon tiene que repetir su movimiento!';
+  }
+
+  @override
+  String battleLogEncoreEnd(String pokemon) {
+    return '¡$pokemon ya puede elegir otro movimiento!';
+  }
+
+  @override
+  String battleLogSeeded(String pokemon) {
+    return '¡Las drenadoras atraparon a $pokemon!';
+  }
+
+  @override
+  String battleLogSeedEnd(String pokemon) {
+    return '¡$pokemon se libró de las drenadoras!';
+  }
+
+  @override
+  String battleLogSideStart(String condition, String team) {
+    return '¡$condition afecta ahora al lado de $team!';
+  }
+
+  @override
+  String battleLogSideEnd(String condition, String team) {
+    return '¡$condition desapareció del lado de $team!';
+  }
+
+  @override
+  String battleLogFieldStart(String condition) {
+    return '¡$condition entró en acción!';
+  }
+
+  @override
+  String battleLogFieldEnd(String condition) {
+    return '¡$condition terminó!';
+  }
+
+  @override
+  String battleLogCharge(String pokemon, String move) {
+    return '¡$pokemon se prepara para usar $move!';
+  }
+
+  @override
+  String battleLogItemUsed(String pokemon, String item) {
+    return '¡$pokemon usó su $item!';
+  }
+
+  @override
+  String battleLogItemEaten(String pokemon, String item) {
+    return '¡$pokemon se comió su $item!';
+  }
+
+  @override
+  String battleLogItemLost(String pokemon, String item) {
+    return '¡$pokemon perdió su $item!';
+  }
+
+  @override
+  String battleLogItemObtained(String pokemon, String item) {
+    return '¡$pokemon obtuvo $item!';
+  }
+
+  @override
+  String battleLogAbility(String pokemon, String ability) {
+    return '¡$ability de $pokemon!';
+  }
+
+  @override
+  String battleLogProtect(String pokemon) {
+    return '¡$pokemon se está protegiendo!';
+  }
+
+  @override
+  String battleLogProtected(String pokemon) {
+    return '¡$pokemon se protegió del ataque!';
+  }
+
+  @override
+  String get battleLogFail => '¡Pero falló!';
+
+  @override
+  String battleLogHitCount(int count) {
+    return '¡Golpeó $count veces!';
+  }
+
+  @override
+  String get battleLogClearBoosts => '¡Se eliminaron todos los cambios en las características!';
 
   @override
   String get battleStatusBrn => 'QUE';

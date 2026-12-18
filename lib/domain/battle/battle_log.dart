@@ -169,6 +169,111 @@ class WeatherEvent extends BattleEvent {
   final BattleWeather? weather;
 }
 
+/// A lasting effect started or ended on a Pokémon.
+class VolatileEvent extends BattleEvent {
+  const VolatileEvent(this.actor, this.effect, {required this.started});
+
+  final BattleActor actor;
+
+  /// `yawn`, `curse`, `confusion`, `substitute`, `taunt`, `encore` or
+  /// `leechseed`.
+  final String effect;
+  final bool started;
+
+  static const shown = {'yawn', 'curse', 'confusion', 'substitute', 'taunt', 'encore', 'leechseed'};
+}
+
+/// A condition started or ended on one side of the field: hazards, screens,
+/// Tailwind.
+class SideConditionEvent extends BattleEvent {
+  const SideConditionEvent(this.side, this.move, {required this.started});
+
+  /// `p1` or `p2`.
+  final String side;
+
+  /// English name of the move behind it, e.g. `Stealth Rock`.
+  final String move;
+  final bool started;
+}
+
+/// A condition started or ended on the whole field: Trick Room, terrains.
+class FieldEvent extends BattleEvent {
+  const FieldEvent(this.move, {required this.started});
+
+  /// English name of the move behind it, e.g. `Trick Room`.
+  final String move;
+  final bool started;
+}
+
+/// A Pokémon readies a two-turn move (Fly, Solar Beam…).
+class ChargeEvent extends BattleEvent {
+  const ChargeEvent(this.actor, this.move);
+
+  final BattleActor actor;
+
+  /// English move name.
+  final String move;
+}
+
+enum ItemChange { used, eaten, lost, obtained }
+
+/// A Pokémon used up, ate, lost or received an item.
+class ItemEvent extends BattleEvent {
+  const ItemEvent(this.actor, this.item, this.change);
+
+  final BattleActor actor;
+
+  /// English item name, e.g. `Sitrus Berry`.
+  final String item;
+  final ItemChange change;
+}
+
+/// A Pokémon's ability announced itself (Intimidate, Pressure…).
+class AbilityEvent extends BattleEvent {
+  const AbilityEvent(this.actor, this.ability);
+
+  final BattleActor actor;
+
+  /// English ability name.
+  final String ability;
+}
+
+/// A Pokémon protected itself ([blocked] false) or its protection stopped
+/// a move ([blocked] true).
+class ProtectEvent extends BattleEvent {
+  const ProtectEvent(this.actor, {required this.blocked});
+
+  final BattleActor actor;
+  final bool blocked;
+}
+
+/// A substitute took the hit for [actor].
+class SubstituteHitEvent extends BattleEvent {
+  const SubstituteHitEvent(this.actor);
+
+  final BattleActor actor;
+}
+
+/// A move failed.
+class FailEvent extends BattleEvent {
+  const FailEvent(this.actor);
+
+  final BattleActor actor;
+}
+
+/// A multi-hit move hit [actor] this many times.
+class HitCountEvent extends BattleEvent {
+  const HitCountEvent(this.actor, this.hits);
+
+  final BattleActor actor;
+  final int hits;
+}
+
+/// Every stat change on the field was cleared (Haze).
+class ClearBoostsEvent extends BattleEvent {
+  const ClearBoostsEvent();
+}
+
 class WinEvent extends BattleEvent {
   const WinEvent(this.side);
 
@@ -278,6 +383,65 @@ abstract final class BattleLog {
           'Snowscape' || 'Hail' => BattleWeather.snow,
           _ => null,
         });
+      case '-start' || '-end':
+        final who = actor();
+        if (who == null || args.length < 2 || args.contains('[silent]')) return null;
+        final effect = _id(args[1]);
+        if (!VolatileEvent.shown.contains(effect)) return null;
+        return VolatileEvent(who, effect, started: type == '-start');
+      case '-activate':
+        final who = actor();
+        if (who == null || args.length < 2) return null;
+        final effect = _id(args[1]);
+        if (_protects.contains(effect)) return ProtectEvent(who, blocked: true);
+        if (effect == 'substitute') return SubstituteHitEvent(who);
+        if (effect == 'confusion') return VolatileEvent(who, effect, started: true);
+        return null;
+      case '-singleturn':
+        final who = actor();
+        if (who == null || args.length < 2 || !_protects.contains(_id(args[1]))) return null;
+        return ProtectEvent(who, blocked: false);
+      case '-sidestart' || '-sideend':
+        final side = args.firstOrNull ?? '';
+        if (args.length < 2 || !(side.startsWith('p1') || side.startsWith('p2'))) return null;
+        return SideConditionEvent(
+          side.substring(0, 2),
+          _name(args[1]),
+          started: type == '-sidestart',
+        );
+      case '-fieldstart' || '-fieldend':
+        if (args.isEmpty) return null;
+        return FieldEvent(_name(args[0]), started: type == '-fieldstart');
+      case '-prepare':
+        final who = actor();
+        return who == null || args.length < 2 ? null : ChargeEvent(who, args[1]);
+      case '-enditem':
+        final who = actor();
+        if (who == null || args.length < 2) return null;
+        final from = args.skip(2).firstWhere((a) => a.startsWith('[from]'), orElse: () => '');
+        final change = args.contains('[eat]')
+            ? ItemChange.eaten
+            : from.contains('move:') || args[1] == 'Air Balloon'
+            ? ItemChange.lost
+            : ItemChange.used;
+        return ItemEvent(who, args[1], change);
+      case '-item':
+        final who = actor();
+        // Only items handed over (Trick); Frisk and the like just reveal one.
+        if (who == null || args.length < 3 || !args[2].startsWith('[from] move:')) return null;
+        return ItemEvent(who, args[1], ItemChange.obtained);
+      case '-ability':
+        final who = actor();
+        return who == null || args.length < 2 ? null : AbilityEvent(who, args[1]);
+      case '-fail':
+        final who = actor();
+        return who == null ? null : FailEvent(who);
+      case '-hitcount':
+        final who = actor();
+        final hits = int.tryParse(args.elementAtOrNull(1) ?? '') ?? 0;
+        return who == null || hits < 2 ? null : HitCountEvent(who, hits);
+      case '-clearallboost':
+        return const ClearBoostsEvent();
       case 'win':
         final side = args.firstOrNull;
         return WinEvent(side == 'p1' || side == 'p2' ? side : null);
@@ -286,6 +450,25 @@ abstract final class BattleLog {
     }
     return null;
   }
+
+  /// Moves that protect the user for a turn.
+  static const _protects = {
+    'protect',
+    'detect',
+    'kingsshield',
+    'spikyshield',
+    'banefulbunker',
+    'silktrap',
+    'burningbulwark',
+    'obstruct',
+    'maxguard',
+  };
+
+  /// `move: Stealth Rock` -> `Stealth Rock`.
+  static String _name(String text) => text.replaceFirst(RegExp(r'^(move|ability|item): '), '');
+
+  /// `move: Leech Seed` -> `leechseed`.
+  static String _id(String text) => _name(text).toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
 
   /// `45/100`, `0 fnt`, `100/100 par` -> 0.45, 0, 1.
   static double _hp(String text) {

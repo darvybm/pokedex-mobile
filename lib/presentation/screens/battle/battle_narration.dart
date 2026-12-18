@@ -57,6 +57,28 @@ String? battleNarration(BuildContext context, WidgetRef ref, BattleEvent event, 
   final l10n = context.l10n;
   String name(BattleActor actor) => cast.nameOf(actor);
   String percent(double value) => context.formatPercent(value.abs(), decimals: 0);
+  String move(String english) => MoveName.of(ref, context, english);
+  String item(String english) => ItemName.of(ref, context, english);
+  String team(String side) => cast.teamNames[side] ?? '';
+
+  // What caused damage or healing that didn't come from a move: an item,
+  // an ability, hazards, weather, status… `null` when it can't be named.
+  String? cause(String? source) {
+    if (source == null) return null;
+    if (source.startsWith('item: ')) return item(source.substring(6));
+    if (source.startsWith('ability: ')) return AbilityName.of(ref, context, source.substring(9));
+    if (source.startsWith('move: ')) return move(source.substring(6));
+    return switch (source) {
+      'Recoil' => l10n.battleCauseRecoil,
+      'psn' || 'tox' => l10n.battleCausePoison,
+      'brn' => l10n.battleCauseBurn,
+      'confusion' => l10n.battleCauseConfusion,
+      'drain' => l10n.battleCauseDrain,
+      // Hazards, weather, Leech Seed, Curse, crash damage: named by a move.
+      _ when source.isNotEmpty && source[0] == source[0].toUpperCase() => move(source),
+      _ => null,
+    };
+  }
 
   return switch (event) {
     SwitchEvent(:final actor) => l10n.battleLogSwitch(
@@ -67,14 +89,14 @@ String? battleNarration(BuildContext context, WidgetRef ref, BattleEvent event, 
       name(actor),
       MoveName.of(ref, context, move),
     ),
-    HpEvent(:final actor, :final change) when change < 0 => l10n.battleLogDamage(
-      name(actor),
-      percent(change),
-    ),
-    HpEvent(:final actor, :final change) when change > 0 => l10n.battleLogHeal(
-      name(actor),
-      percent(change),
-    ),
+    HpEvent(:final actor, :final change, :final source) when change < 0 => switch (cause(source)) {
+      final by? => l10n.battleLogDamageFrom(name(actor), percent(change), by),
+      null => l10n.battleLogDamage(name(actor), percent(change)),
+    },
+    HpEvent(:final actor, :final change, :final source) when change > 0 => switch (cause(source)) {
+      final by? => l10n.battleLogHealFrom(name(actor), percent(change), by),
+      null => l10n.battleLogHeal(name(actor), percent(change)),
+    },
     EffectivenessEvent(:final actor, :final effectiveness) => switch (effectiveness) {
       Effectiveness.superEffective => l10n.battleLogSuper,
       Effectiveness.resisted => l10n.battleLogResisted,
@@ -111,6 +133,47 @@ String? battleNarration(BuildContext context, WidgetRef ref, BattleEvent event, 
       BattleWeather.snow => l10n.battleLogSnow,
       null => l10n.battleLogWeatherEnd,
     },
+    VolatileEvent(:final actor, :final effect, :final started) => switch ((effect, started)) {
+      ('yawn', true) => l10n.battleLogDrowsy(name(actor)),
+      ('curse', true) => l10n.battleLogCursed(name(actor)),
+      ('confusion', true) => l10n.battleLogConfused(name(actor)),
+      ('confusion', false) => l10n.battleLogConfusionEnd(name(actor)),
+      ('substitute', true) => l10n.battleLogSubstitute(name(actor)),
+      ('substitute', false) => l10n.battleLogSubstituteEnd(name(actor)),
+      ('taunt', true) => l10n.battleLogTaunt(name(actor)),
+      ('taunt', false) => l10n.battleLogTauntEnd(name(actor)),
+      ('encore', true) => l10n.battleLogEncore(name(actor)),
+      ('encore', false) => l10n.battleLogEncoreEnd(name(actor)),
+      ('leechseed', true) => l10n.battleLogSeeded(name(actor)),
+      ('leechseed', false) => l10n.battleLogSeedEnd(name(actor)),
+      _ => null,
+    },
+    SideConditionEvent(:final side, move: final condition, :final started) =>
+      started
+          ? l10n.battleLogSideStart(move(condition), team(side))
+          : l10n.battleLogSideEnd(move(condition), team(side)),
+    FieldEvent(move: final condition, :final started) =>
+      started ? l10n.battleLogFieldStart(move(condition)) : l10n.battleLogFieldEnd(move(condition)),
+    ChargeEvent(:final actor, move: final charged) => l10n.battleLogCharge(
+      name(actor),
+      move(charged),
+    ),
+    ItemEvent(:final actor, item: final held, :final change) => switch (change) {
+      ItemChange.used => l10n.battleLogItemUsed(name(actor), item(held)),
+      ItemChange.eaten => l10n.battleLogItemEaten(name(actor), item(held)),
+      ItemChange.lost => l10n.battleLogItemLost(name(actor), item(held)),
+      ItemChange.obtained => l10n.battleLogItemObtained(name(actor), item(held)),
+    },
+    AbilityEvent(:final actor, :final ability) => l10n.battleLogAbility(
+      name(actor),
+      AbilityName.of(ref, context, ability),
+    ),
+    ProtectEvent(:final actor, :final blocked) =>
+      blocked ? l10n.battleLogProtected(name(actor)) : l10n.battleLogProtect(name(actor)),
+    SubstituteHitEvent(:final actor) => l10n.battleLogSubstituteHit(name(actor)),
+    FailEvent() => l10n.battleLogFail,
+    HitCountEvent(:final hits) => l10n.battleLogHitCount(hits),
+    ClearBoostsEvent() => l10n.battleLogClearBoosts,
     WinEvent(:final side) =>
       side == null ? l10n.battleLogDraw : l10n.battleLogWin(cast.teamNames[side] ?? ''),
     _ => null,
@@ -130,7 +193,16 @@ String? battleEventSide(BattleEvent event) => switch (event) {
   BoostEvent(:final actor) ||
   MegaEvent(:final actor) ||
   FormChangeEvent(:final actor) ||
-  CantEvent(:final actor) => actor.side,
+  CantEvent(:final actor) ||
+  VolatileEvent(:final actor) ||
+  ChargeEvent(:final actor) ||
+  ItemEvent(:final actor) ||
+  AbilityEvent(:final actor) ||
+  ProtectEvent(:final actor) ||
+  SubstituteHitEvent(:final actor) ||
+  FailEvent(:final actor) ||
+  HitCountEvent(:final actor) => actor.side,
+  SideConditionEvent(:final side) => side,
   WinEvent(:final side) => side,
   _ => null,
 };

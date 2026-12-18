@@ -201,6 +201,19 @@ abstract final class FxColors {
     _ => PopColors.muted,
   };
 
+  /// Lasting effects on a Pokémon: Yawn, Curse, confusion…
+  static Color volatile(String effect) => switch (effect) {
+    'yawn' => status('slp'),
+    'curse' => const Color(0xFF6B4FA0),
+    'confusion' => const Color(0xFFE879B9),
+    'leechseed' => heal,
+    'substitute' => shield,
+    _ => statDown,
+  };
+
+  /// Protect and Substitute.
+  static const shield = Color(0xFF6FD3F2);
+
   static Color hp(double hp) => hp > 0.5 ? hpHigh : (hp > 0.2 ? hpMid : hpLow);
 }
 
@@ -273,6 +286,25 @@ class EffectPainter extends CustomPainter {
         }
       case WinEvent(:final side?):
         _confetti(canvas, size, colorOf(side), t);
+      case VolatileEvent(:final actor, :final effect, started: true):
+        final at = anchors[actor.side];
+        if (at != null) _aura(canvas, at, FxColors.volatile(effect), t);
+      case ProtectEvent(:final actor) || SubstituteHitEvent(:final actor):
+        final at = anchors[actor.side];
+        if (at != null) _aura(canvas, at, FxColors.shield, t);
+      case ChargeEvent(:final actor, :final move):
+        final at = anchors[actor.side];
+        final color = (moves[move]?.type ?? PokemonType.normal).color;
+        if (at != null) _aura(canvas, at, color, t);
+      case AbilityEvent(:final actor):
+        final at = anchors[actor.side];
+        if (at != null) _aura(canvas, at, colorOf(actor.side), t * 0.8);
+      case ItemEvent(:final actor, change: ItemChange.eaten || ItemChange.used):
+        final at = anchors[actor.side];
+        if (at != null) _sparkles(canvas, at, FxColors.statUp, t, rising: true);
+      case SideConditionEvent(:final side, started: true):
+        final at = anchors[side];
+        if (at != null) _puffs(canvas, at, PopColors.muted, t);
       default:
         break;
     }

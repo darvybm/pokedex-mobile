@@ -82,6 +82,17 @@ class BattleScript {
       FormChangeEvent() => 450,
       CantEvent() => 950,
       WeatherEvent() => 1100,
+      VolatileEvent() => 950,
+      SideConditionEvent() => 1000,
+      FieldEvent() => 1000,
+      ChargeEvent() => 950,
+      ItemEvent() => 850,
+      AbilityEvent() => 900,
+      ProtectEvent() => 800,
+      SubstituteHitEvent() => 700,
+      FailEvent() => 800,
+      HitCountEvent() => 700,
+      ClearBoostsEvent() => 850,
       WinEvent() => 1800,
     },
   );
@@ -186,6 +197,10 @@ class BattleField {
         side(actor.side).mon(actor.slot).form = pokeApiName;
       case WeatherEvent(:final weather):
         this.weather = weather;
+      case ClearBoostsEvent():
+        for (final side in sides.values) {
+          side.boosts.clear();
+        }
       case WinEvent(:final side):
         winner = side;
         over = true;

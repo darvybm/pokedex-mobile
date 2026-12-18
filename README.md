@@ -214,7 +214,11 @@ the AI treats each turn as a two-player zero-sum game:
    first, then priority and speed (with paralysis, boosts and Trick Room), accuracy, damage with
    its roll spread and critical hits, the chance to knock out, sleep, freeze and paralysis, drain,
    recoil and Life Orb, secondary status, stat changes, screens, hazards, pivot moves such as
-   U-turn, phazing, Substitute, and end-of-turn effects (burn, poison, Leech Seed, Leftovers).
+   U-turn, phazing, Substitute, and end-of-turn effects (burn, poison, Leech Seed, Leftovers). It
+   also models abilities, items and less common moves: contact damage such as Rough Skin and Rocky
+   Helmet, Intimidate, Choice locks, Encore and Taunt, flinch, berries, multi-hit moves, weather
+   and its duration, Wish, Yawn, Outrage and two-turn moves. The full list is in
+   [docs/battle-ai.md](docs/battle-ai.md).
    Outcomes with a chance, such as a knockout that depends on the roll, are averaged by their
    probability.
 3. **Equilibrium.** The matrix is solved approximately by fictitious play (400 rounds), which gives
@@ -259,11 +263,16 @@ choice is ever rejected by the engine.
 
 ```bash
 cd tool/showdown && npm install      # once
-BATTLE_BENCH=60 flutter test test/battle
+flutter test test/battle
 ```
 
-`BATTLE_BENCH` sets the number of team pairings per opponent (10 by default). Small samples swing
-by several points, so changes to the AI are judged on large runs.
+`BATTLE_BENCH` sets the number of team pairings per opponent (90 by default, which plays 360
+battles). Smaller samples swing by several points, so changes to the AI are judged on full runs.
+
+![Wins against the greedy player](docs/images/ai-win-rate.svg)
+
+[docs/battle-ai.md](docs/battle-ai.md) has the measurements for each version of the AI, the hand-built
+positions the unit tests check, and the problems the tests caught along the way.
 
 ### From the battle log to the animated scene
 

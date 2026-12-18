@@ -717,7 +717,9 @@
   "natureCareful": "Cauta",
   "natureQuirky": "Rara",
   "battleRivalTeam": "Equipo rival",
-  "battleSaveRival": "Guardar como rival",
   "battleRivalSaved": "Guardado en tus rivales",
-  "battleRivalIsYours": "Es uno de tus equipos"
+  "battleRivalSave": "Guardar",
+  "battleRivalSavedShort": "Guardado",
+  "battleRivalYours": "Es tuyo",
+  "battleSend": "Enviar"
 }

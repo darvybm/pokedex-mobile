@@ -908,7 +908,9 @@
   "natureCareful": "Careful",
   "natureQuirky": "Quirky",
   "battleRivalTeam": "Rival team",
-  "battleSaveRival": "Save as rival",
   "battleRivalSaved": "Saved in your rivals",
-  "battleRivalIsYours": "This is one of your teams"
+  "battleRivalSave": "Save",
+  "battleRivalSavedShort": "Saved",
+  "battleRivalYours": "Yours",
+  "battleSend": "Send"
 }

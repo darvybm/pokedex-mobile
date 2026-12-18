@@ -57,10 +57,10 @@ class _RivalTeamScreenState extends ConsumerState<RivalTeamScreen> {
     final saved = ref.watch(rivalsProvider).value?.any((r) => r.team.encode() == code) ?? false;
     final mine = ref.watch(ownTeamCodesProvider).value?.contains(code) ?? false;
     final (saveLabel, onSave) = mine
-        ? (l10n.battleRivalIsYours, null)
+        ? (l10n.battleRivalYours, null)
         : saved
-        ? (l10n.battleRivalSaved, null)
-        : (l10n.battleSaveRival, _save);
+        ? (l10n.battleRivalSavedShort, null)
+        : (l10n.battleRivalSave, _save);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -128,7 +128,7 @@ class _RivalTeamScreenState extends ConsumerState<RivalTeamScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: PopButton(
-                        label: l10n.battleShareTeam,
+                        label: l10n.battleSend,
                         icon: Icons.send_rounded,
                         light: true,
                         onPressed: _sharing ? null : _share,

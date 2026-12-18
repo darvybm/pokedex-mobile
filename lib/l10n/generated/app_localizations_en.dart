@@ -2645,11 +2645,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get battleRivalTeam => 'Rival team';
 
   @override
-  String get battleSaveRival => 'Save as rival';
-
-  @override
   String get battleRivalSaved => 'Saved in your rivals';
 
   @override
-  String get battleRivalIsYours => 'This is one of your teams';
+  String get battleRivalSave => 'Save';
+
+  @override
+  String get battleRivalSavedShort => 'Saved';
+
+  @override
+  String get battleRivalYours => 'Yours';
+
+  @override
+  String get battleSend => 'Send';
 }

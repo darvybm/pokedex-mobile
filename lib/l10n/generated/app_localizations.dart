@@ -4239,23 +4239,35 @@ abstract class AppLocalizations {
   /// **'Rival team'**
   String get battleRivalTeam;
 
-  /// No description provided for @battleSaveRival.
-  ///
-  /// In en, this message translates to:
-  /// **'Save as rival'**
-  String get battleSaveRival;
-
   /// No description provided for @battleRivalSaved.
   ///
   /// In en, this message translates to:
   /// **'Saved in your rivals'**
   String get battleRivalSaved;
 
-  /// No description provided for @battleRivalIsYours.
+  /// No description provided for @battleRivalSave.
   ///
   /// In en, this message translates to:
-  /// **'This is one of your teams'**
-  String get battleRivalIsYours;
+  /// **'Save'**
+  String get battleRivalSave;
+
+  /// No description provided for @battleRivalSavedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get battleRivalSavedShort;
+
+  /// No description provided for @battleRivalYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours'**
+  String get battleRivalYours;
+
+  /// No description provided for @battleSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get battleSend;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

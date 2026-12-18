@@ -682,13 +682,17 @@ function hitTable(battle, side, cache) {
   const hit = [];
   const cost = [];
   const type = [];
+  const priority = [];
+  const quick = [];
+  const quickCost = [];
   for (const source of side.pokemon) {
-    const hitRow = [];
-    const costRow = [];
-    const typeRow = [];
+    const rows = [[], [], [], [], [], []];
     for (const target of side.foe.pokemon) {
       let best = 0;
       let bestId = null;
+      // The strongest move that goes first (Aqua Jet, Sucker Punch…).
+      let fast = 0;
+      let fastId = null;
       if (!source.fainted && !target.fainted) {
         for (const id of usableMoves(source)) {
           const damage = estimate(battle, source, target, id, cache);
@@ -696,17 +700,28 @@ function hitTable(battle, side, cache) {
             best = damage;
             bestId = id;
           }
+          if (damage > fast && !['fakeout', 'firstimpression'].includes(id) &&
+              battle.dex.moves.get(id).priority + priorityBonus(battle, source, battle.dex.moves.get(id)) > 0) {
+            fast = damage;
+            fastId = id;
+          }
         }
       }
-      hitRow.push(best);
-      costRow.push(bestId ? hitCost(battle, source, target, bestId, best) : 0);
-      typeRow.push(bestId ? battle.dex.moves.get(bestId).type : '');
+      rows[0].push(best);
+      rows[1].push(bestId ? hitCost(battle, source, target, bestId, best) : 0);
+      rows[2].push(bestId ? battle.dex.moves.get(bestId).type : '');
+      rows[3].push(bestId ? battle.dex.moves.get(bestId).priority + priorityBonus(battle, source, battle.dex.moves.get(bestId)) : 0);
+      rows[4].push(fast);
+      rows[5].push(fastId ? hitCost(battle, source, target, fastId, fast) : 0);
     }
-    hit.push(hitRow);
-    cost.push(costRow);
-    type.push(typeRow);
+    hit.push(rows[0]);
+    cost.push(rows[1]);
+    type.push(rows[2]);
+    priority.push(rows[3]);
+    quick.push(rows[4]);
+    quickCost.push(rows[5]);
   }
-  return {hit, cost, type};
+  return {hit, cost, type, priority, quick, quickCost};
 }
 
 /**
@@ -786,6 +801,12 @@ function sideSnapshot(battle, side, cache) {
   snapshot.foeHitCost = theirs.cost;
   snapshot.hitType = mine.type;
   snapshot.foeHitType = theirs.type;
+  snapshot.hitPriority = mine.priority;
+  snapshot.foeHitPriority = theirs.priority;
+  snapshot.quickHit = mine.quick;
+  snapshot.foeQuickHit = theirs.quick;
+  snapshot.quickCost = mine.quickCost;
+  snapshot.foeQuickCost = theirs.quickCost;
   return snapshot;
 }
 

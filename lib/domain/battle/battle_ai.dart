@@ -572,6 +572,13 @@ class _Model {
     return to < 1 || to > row.length ? 0 : row[to - 1];
   }
 
+  /// `table[from - 1][to - 1]`, or 0 outside it.
+  static double _table(List<List<double>> table, int from, int to) {
+    if (from < 1 || from > table.length) return 0;
+    final row = table[from - 1];
+    return to < 1 || to > row.length ? 0 : row[to - 1];
+  }
+
   /// Type of [from]'s best hit on [to], if it has one.
   String? _hitType(bool mine, int from, int to) {
     final table = mine ? s.hitType : s.foeHitType;
@@ -1582,24 +1589,60 @@ class _Model {
     final lockedToMe = locks ? _lockedHit(board, false, foe, me) : null;
     final meLock = me.lockTurns > 0 ? me.lockTurns : turns;
     final foeLock = foe.lockTurns > 0 ? foe.lockTurns : turns;
+    // Moves with priority (Aqua Jet, Sucker Punch…) go first whatever the
+    // speed: the best hit may have it, and a weaker quick hit is worth it to
+    // finish the foe or to land a blow before falling.
+    final mePriority = _table(s.hitPriority, me.slot, foe.slot);
+    final foePriority = _table(s.foeHitPriority, foe.slot, me.slot);
+    final meQuick =
+        _table(s.quickHit, me.slot, foe.slot) *
+        _scale(me, foe, board.theirs, physical: me.mon.physical, weather: board.weather);
+    final foeQuick =
+        _table(s.foeQuickHit, foe.slot, me.slot) *
+        _scale(foe, me, board.mine, physical: foe.mon.physical, weather: board.weather);
+    final meQuickCost = _table(s.quickCost, me.slot, foe.slot);
+    final foeQuickCost = _table(s.foeQuickCost, foe.slot, me.slot);
     var turn = 0;
     while (turn < turns && me.alive && foe.alive) {
       turn++;
-      final toFoe = lockedToFoe != null && turn <= meLock ? lockedToFoe : toFoeFree;
-      final toMe = lockedToMe != null && turn <= foeLock ? lockedToMe : toMeFree;
-      if (order > 0) {
-        _strike(me, foe, toFoe, meCost);
-        _strike(foe, me, toMe, foeCost);
-      } else if (order < 0) {
-        _strike(foe, me, toMe, foeCost);
-        _strike(me, foe, toFoe, meCost);
+      final meLocked = lockedToFoe != null && turn <= meLock;
+      final foeLocked = lockedToMe != null && turn <= foeLock;
+      var toFoe = meLocked ? lockedToFoe : toFoeFree;
+      var toMe = foeLocked ? lockedToMe : toMeFree;
+      var meHitCost = meCost;
+      var foeHitCost = foeCost;
+      var meFirst = meLocked ? 0.0 : mePriority;
+      var foeFirst = foeLocked ? 0.0 : foePriority;
+      final slower = meFirst < foeFirst || (meFirst == foeFirst && order < 0);
+      final faster = meFirst > foeFirst || (meFirst == foeFirst && order > 0);
+      if (!meLocked && meQuick > 0 && meFirst < 1) {
+        if (meQuick >= foe.hp || (slower && toMe >= me.hp)) {
+          toFoe = meQuick;
+          meHitCost = meQuickCost;
+          meFirst = 1;
+        }
+      }
+      if (!foeLocked && foeQuick > 0 && foeFirst < 1) {
+        if (foeQuick >= me.hp || (faster && toFoe >= foe.hp)) {
+          toMe = foeQuick;
+          foeHitCost = foeQuickCost;
+          foeFirst = 1;
+        }
+      }
+      final turnOrder = meFirst != foeFirst ? (meFirst > foeFirst ? 1 : -1) : order;
+      if (turnOrder > 0) {
+        _strike(me, foe, toFoe, meHitCost);
+        _strike(foe, me, toMe, foeHitCost);
+      } else if (turnOrder < 0) {
+        _strike(foe, me, toMe, foeHitCost);
+        _strike(me, foe, toFoe, meHitCost);
       } else {
         // The foe hits back even if this blow knocks it out.
         final foeBefore = foe.hp;
-        _strike(me, foe, toFoe, meCost);
+        _strike(me, foe, toFoe, meHitCost);
         final foeAfter = foe.hp;
         foe.hp = foeBefore;
-        _strike(foe, me, toMe, foeCost);
+        _strike(foe, me, toMe, foeHitCost);
         foe.hp = foeAfter;
       }
       if (board.tickWeather()) {

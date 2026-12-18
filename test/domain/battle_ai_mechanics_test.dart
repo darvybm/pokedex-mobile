@@ -218,5 +218,27 @@ void main() {
       );
       expect(BattleAi.decide(s)?.move?.id, 'curse');
     });
+
+    test('counts on a priority move to finish a faster foe', () {
+      // Both are slower than the foe, which knocks either out in one hit;
+      // only slot 2 can strike first, with a priority move that finishes it.
+      final s = SideSnapshot(
+        kind: DecisionKind.forceSwitch,
+        team: [_mon(1, speed: 50), _mon(2, speed: 50)],
+        foeTeam: [_mon(1, active: true, hp: 60)],
+        hit: [
+          [0.4],
+          [0.4],
+        ],
+        quickHit: [
+          [0],
+          [0.3],
+        ],
+        foeHit: [
+          [1.2, 1.2],
+        ],
+      );
+      expect(BattleAi.bestSwitchIn(s), 2);
+    });
   });
 }

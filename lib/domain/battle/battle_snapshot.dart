@@ -395,6 +395,12 @@ class SideSnapshot {
     this.foeHitCost = const [],
     this.hitType = const [],
     this.foeHitType = const [],
+    this.hitPriority = const [],
+    this.foeHitPriority = const [],
+    this.quickHit = const [],
+    this.foeQuickHit = const [],
+    this.quickCost = const [],
+    this.foeQuickCost = const [],
     this.myConditions = const {},
     this.foeConditions = const {},
     this.weather,
@@ -428,6 +434,12 @@ class SideSnapshot {
       foeHit: table(json['foeHit']),
       hitCost: table(json['hitCost']),
       foeHitCost: table(json['foeHitCost']),
+      hitPriority: table(json['hitPriority']),
+      foeHitPriority: table(json['foeHitPriority']),
+      quickHit: table(json['quickHit']),
+      foeQuickHit: table(json['foeQuickHit']),
+      quickCost: table(json['quickCost']),
+      foeQuickCost: table(json['foeQuickCost']),
       hitType: [for (final row in json['hitType'] as List<dynamic>? ?? const []) _strings(row)],
       foeHitType: [
         for (final row in json['foeHitType'] as List<dynamic>? ?? const []) _strings(row),
@@ -475,6 +487,19 @@ class SideSnapshot {
 
   /// `foeHitType[j][i]`: the same for the foe's slot j+1 on my slot i+1.
   final List<List<String>> foeHitType;
+
+  /// `hitPriority[i][j]`: priority of that best hit.
+  final List<List<double>> hitPriority;
+  final List<List<double>> foeHitPriority;
+
+  /// `quickHit[i][j]`: damage of my slot i+1's strongest move with
+  /// priority (Aqua Jet, Sucker Punch…) on the foe's slot j+1; 0 if none.
+  final List<List<double>> quickHit;
+  final List<List<double>> foeQuickHit;
+
+  /// HP that quick hit costs its user, like [hitCost].
+  final List<List<double>> quickCost;
+  final List<List<double>> foeQuickCost;
   final Map<String, int> myConditions;
   final Map<String, int> foeConditions;
   final String? weather;

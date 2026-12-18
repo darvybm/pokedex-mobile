@@ -27,6 +27,11 @@ shows up most in real teams.
 | 2 | Contact damage (Rough Skin, Iron Barbs, Rocky Helmet) and contact status (Static, Flame Body, Poison Point, Effect Spore, Poison Touch, Toxic Chain); Gooey; multi-hit moves against Focus Sash, Sturdy and Substitute; per-move critical-hit chance; Unaware, Moxie, Beast Boost, Speed Boost, Justified, Stamina, Weak Armor; speed ties in the projection |
 | 3 | Wish, Pain Split, Yawn, Ghost-type Curse, Trick and Switcheroo; weather moves and their effect on damage and defenses, with a five-turn count (eight with the matching rock); Outrage and similar moves; High Jump Kick's crash damage; two-turn moves, including Fly and Dig dodging hits on the charging turn |
 
+After group 3, the projection learned priority. Until then, the duels it plays out went by Speed
+alone, so a slow Pokémon with Aqua Jet or Sucker Punch counted as always moving last. Each side
+now uses its strongest priority move when that move finishes the foe, or when the foe would
+otherwise knock it out before it could move.
+
 ## How it is tested
 
 **Benchmark.** `test/battle/ai_benchmark_test.dart` plays the AI on the real Showdown engine
@@ -50,7 +55,8 @@ checks the AI's choice in each, for example:
 - a faster Fake Out beats a slightly stronger move when it stops a knockout;
 - the AI avoids a contact move when Rough Skin or a Rocky Helmet would knock its own Pokémon out;
 - it prefers a multi-hit move against a Focus Sash;
-- it uses Pain Split when low and Curse against a foe it can't hurt.
+- it uses Pain Split when low and Curse against a foe it can't hurt;
+- against a faster foe, it sends in the Pokémon whose priority move can finish it.
 
 `test/battle/stall_loop_test.dart` replays a known loop, Spikes against Defog, on the real engine
 and fails if it repeats for more than three turns.
@@ -59,10 +65,10 @@ and fails if it repeats for more than three turns.
 
 ![Wins against the greedy player](images/ai-win-rate.svg)
 
-Against the random player the AI wins 98–99% in every version. Against the greedy player it
-moved from 82% to 85% over the three groups. The confidence intervals overlap, so no single step
+Against the random player the AI wins 98–100% in every version. Against the greedy player it
+moved from 82% to 86%. The confidence intervals overlap, so no single step
 is a proven gain on its own. What the runs do show is that the AI kept its strength while
-learning far more of the game, and that no group made it worse.
+learning far more of the game, and that no change made it worse.
 
 ![Back-to-back switches](images/ai-back-to-back.svg)
 
@@ -76,6 +82,7 @@ something worth switching for.
 | Group 1 | 99% | 82% (147/180) | 2.3% | — |
 | Group 2 | 99% (178/180) | 84% (152/180) | 2.5% | 18.6 |
 | Group 3 | 98% (177/180) | 85% (153/180) | 2.6% | 18.7 |
+| Priority in the projection | 100% (180/180) | 86% (155/180) | 2.4% | 18.5 |
 
 ## What the tests caught
 
@@ -90,6 +97,10 @@ Two problems showed up only because the benchmark and the loop test ran after ea
 - **Weather that never ended.** After weather started to change damage, the AI switched more. One
   game showed why: it was switching to play around a sandstorm that ended two turns later. The
   weather now runs out after five turns, as it does in the game.
+
+Priority had a cost too. The AI now leans on Sucker Punch more often, and Sucker Punch fails
+when the foe doesn't attack: 20 of its 8,106 decisions in the last run were a Sucker Punch that
+failed. That is within the 2% limit for wasted moves.
 
 The default sample also had to grow. At 120 battles, the back-to-back rate swung around the 3%
 limit from noise alone, so the benchmark now plays 360 battles by default.

@@ -71,33 +71,10 @@ class _QrExchangeScreenState extends ConsumerState<QrExchangeScreen> {
     await _battle(rival);
   }
 
-  /// Sends the card as a picture plus the code as text, so the rival can
-  /// scan the picture from another screen or paste the text.
   Future<void> _share(SharedTeam team) async {
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    final l10n = context.l10n;
-    final box = context.findRenderObject() as RenderBox?;
     setState(() => _sharing = true);
     try {
-      final boundary = _card.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 3);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      await SharePlus.instance.share(
-        ShareParams(
-          text: l10n.battleShareMessage(team.name, team.encode()),
-          files: [
-            XFile.fromData(
-              bytes!.buffer.asUint8List(),
-              mimeType: 'image/png',
-              name: 'pokedex-battle-team.png',
-            ),
-          ],
-          sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
-        ),
-      );
-    } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.shareFailed)));
+      await shareTeamCard(context, _card, team);
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -144,10 +121,10 @@ class _QrExchangeScreenState extends ConsumerState<QrExchangeScreen> {
                           child: Center(
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: _CardEntrance(
+                              child: CardEntrance(
                                 child: RepaintBoundary(
                                   key: _card,
-                                  child: _TrainerCard(team: value),
+                                  child: TrainerCard(team: value),
                                 ),
                               ),
                             ),
@@ -213,18 +190,48 @@ class _QrExchangeScreenState extends ConsumerState<QrExchangeScreen> {
   }
 }
 
+/// Sends the card behind [card] as a picture plus the code as text, so the
+/// other phone can scan the picture from another screen or paste the text.
+Future<void> shareTeamCard(BuildContext context, GlobalKey card, SharedTeam team) async {
+  final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+  final l10n = context.l10n;
+  final box = context.findRenderObject() as RenderBox?;
+  final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+  try {
+    final boundary = card.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 3);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    await SharePlus.instance.share(
+      ShareParams(
+        text: l10n.battleShareMessage(team.name, team.encode()),
+        files: [
+          XFile.fromData(
+            bytes!.buffer.asUint8List(),
+            mimeType: 'image/png',
+            name: 'pokedex-battle-team.png',
+          ),
+        ],
+        sharePositionOrigin: origin,
+      ),
+    );
+  } on Object {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.shareFailed)));
+  }
+}
+
 /// Deals the card in: it rises, untilts and settles, then a gleam crosses
 /// it now and then.
-class _CardEntrance extends StatefulWidget {
-  const _CardEntrance({required this.child});
+class CardEntrance extends StatefulWidget {
+  const CardEntrance({super.key, required this.child});
 
   final Widget child;
 
   @override
-  State<_CardEntrance> createState() => _CardEntranceState();
+  State<CardEntrance> createState() => _CardEntranceState();
 }
 
-class _CardEntranceState extends State<_CardEntrance> with TickerProviderStateMixin {
+class _CardEntranceState extends State<CardEntrance> with TickerProviderStateMixin {
   late final _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))
     ..forward();
   late final _gleam = AnimationController(vsync: this, duration: const Duration(seconds: 4));
@@ -266,7 +273,7 @@ class _CardEntranceState extends State<_CardEntrance> with TickerProviderStateMi
                 Positioned.fill(
                   child: IgnorePointer(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(_TrainerCard.radius),
+                      borderRadius: BorderRadius.circular(TrainerCard.radius),
                       child: CustomPaint(painter: _GleamPainter(_gleam.value * 4)),
                     ),
                   ),
@@ -317,10 +324,13 @@ class _GleamPainter extends CustomPainter {
 
 /// The team's trainer card: name, the six Pokémon moving, and the code.
 /// Solid, so the picture sent from it looks the same in any chat.
-class _TrainerCard extends StatelessWidget {
-  const _TrainerCard({required this.team});
+class TrainerCard extends StatelessWidget {
+  const TrainerCard({super.key, required this.team, this.label});
 
   final SharedTeam team;
+
+  /// Whose team it is; "Your team" by default.
+  final String? label;
 
   static const radius = 30.0;
   static const width = 320.0;
@@ -356,7 +366,7 @@ class _TrainerCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  l10n.battleYourTeam,
+                  label ?? l10n.battleYourTeam,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,

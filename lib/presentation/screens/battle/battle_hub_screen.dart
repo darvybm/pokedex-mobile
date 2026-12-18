@@ -15,6 +15,7 @@ import 'package:pokedex/presentation/providers/team_providers.dart';
 import 'package:pokedex/presentation/screens/battle/battle_scene_screen.dart';
 import 'package:pokedex/presentation/screens/battle/battle_sets_screen.dart';
 import 'package:pokedex/presentation/screens/battle/qr_exchange_screen.dart';
+import 'package:pokedex/presentation/screens/battle/rival_team_screen.dart';
 import 'package:pokedex/presentation/screens/battle/scene/battle_arena.dart';
 import 'package:pokedex/presentation/screens/battle/scene/battle_effects.dart';
 import 'package:pokedex/presentation/screens/teams/team_create_sheet.dart';
@@ -313,6 +314,8 @@ class _BattleHubScreenState extends ConsumerState<BattleHubScreen> {
                         date: dates.format(entry.playedAt),
                         onTap: () =>
                             Navigator.of(context).push(BattleSceneScreen.replayRoute(entry)),
+                        onRival: () =>
+                            Navigator.of(context).push(RivalTeamScreen.route(entry.rival)),
                       ),
                       const SizedBox(height: 8),
                     ],
@@ -719,11 +722,19 @@ class _TeamCard extends StatelessWidget {
 
 /// One battle played: how it ended, against whom, and a way to watch it.
 class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.entry, required this.date, required this.onTap});
+  const _HistoryRow({
+    required this.entry,
+    required this.date,
+    required this.onTap,
+    required this.onRival,
+  });
 
   final BattleHistoryEntry entry;
   final String date;
   final VoidCallback onTap;
+
+  /// Opens the rival's team.
+  final VoidCallback onRival;
 
   @override
   Widget build(BuildContext context) {
@@ -794,6 +805,11 @@ class _HistoryRow extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+              IconButton(
+                onPressed: onRival,
+                tooltip: l10n.battleRivalTeam,
+                icon: const Icon(Icons.groups_rounded, color: _dim),
               ),
               Icon(
                 Icons.play_circle_rounded,

@@ -95,3 +95,12 @@ final battleTallyProvider = FutureProvider.autoDispose<BattleTally>(
 final rivalsProvider = FutureProvider.autoDispose<List<Rival>>(
   (ref) => ref.watch(rivalsRepositoryProvider).all(),
 );
+
+/// The codes of the user's own teams, to tell them apart from rivals.
+final ownTeamCodesProvider = FutureProvider.autoDispose<Set<String>>((ref) async {
+  final teams = (await ref.watch(teamsProvider.future)).teams;
+  return {
+    for (final team in teams)
+      if (team.memberIds.isNotEmpty) (await ref.watch(sharedTeamProvider(team.id).future)).encode(),
+  };
+});

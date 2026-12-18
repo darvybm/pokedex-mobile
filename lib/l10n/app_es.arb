@@ -715,5 +715,9 @@
   "natureGentle": "Amable",
   "natureSassy": "Grosera",
   "natureCareful": "Cauta",
-  "natureQuirky": "Rara"
+  "natureQuirky": "Rara",
+  "battleRivalTeam": "Equipo rival",
+  "battleSaveRival": "Guardar como rival",
+  "battleRivalSaved": "Guardado en tus rivales",
+  "battleRivalIsYours": "Es uno de tus equipos"
 }

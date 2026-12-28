@@ -1580,6 +1580,7 @@ class _Model {
       value += (mine ? -1 : 1) * hazardWeight * cost;
     }
 
+    value += _recoverable(board, true) - _recoverable(board, false);
     value += projectionWeight * _project(board);
     final me = board.mine.current;
     final foe = board.theirs.current;
@@ -1610,10 +1611,111 @@ class _Model {
     return _play(board, projectionTurns, ties: 1) - before;
   }
 
+  /// When a fallen Pokémon is replaced, the Pokémon still in front on the
+  /// other side goes back for a teammate that does clearly better against
+  /// the newcomer, and the teammate takes the newcomer's hit coming in, as a
+  /// player would. Without this the Pokémon still in front fought the
+  /// newcomer until it fell, so letting a weak Pokémon fall (and bringing
+  /// the best answer in for free) looked better than keeping a healthy one
+  /// in a bad match-up.
+  void _retreatOne(_Board board, bool mine) {
+    final active = board.team(mine).current;
+    final against = board.team(!mine).current;
+    if (active == null || against == null || !active.alive || !against.alive) return;
+    final pick = _retreatTo(board, mine, active, against);
+    if (pick == null) return;
+    switchIn(board, mine, pick.slot);
+    _takeHit(board, !mine, against, pick);
+  }
+
+  /// The teammate [active] would go back for against [against], if one does
+  /// clearly better in the duel after taking its hit coming in.
+  _Unit? _retreatTo(_Board board, bool mine, _Unit active, _Unit against) {
+    double duel(_Unit unit, {double entry = 0}) => mine
+        ? _duel(board, unit, against, myEntry: entry)
+        : -_duel(board, against, unit, foeEntry: entry);
+    final team = board.team(mine);
+    var best = duel(active) + retreatMargin;
+    _Unit? pick;
+    for (final unit in team.bench) {
+      final entry = entryCost(unit, team.conditions) + _hitOn(board, !mine, against, unit);
+      final value = duel(unit, entry: entry);
+      if (value > best) {
+        best = value;
+        pick = unit;
+      }
+    }
+    return pick;
+  }
+
+  /// Gap in the duel a teammate must win by for the projection to switch
+  /// to it: going back costs a turn the duel does not see.
+  static const retreatMargin = 0.25;
+
+  /// The best hit [attacker] lands on [defender].
+  double _hitOn(_Board board, bool attackerMine, _Unit attacker, _Unit defender) =>
+      _bestHit(attackerMine, attacker.slot, defender.slot) *
+      _scale(
+        attacker,
+        defender,
+        board.team(!attackerMine),
+        physical: attacker.mon.physical,
+        type: _hitType(attackerMine, attacker.slot, defender.slot),
+        weather: board.weather,
+      );
+
+  void _takeHit(_Board board, bool attackerMine, _Unit attacker, _Unit defender) {
+    if (!defender.alive) return;
+    defender.hp = math.max(0, defender.hp - _hitOn(board, attackerMine, attacker, defender));
+    _hurt(defender);
+  }
+
+  /// HP that the Pokémon in front of [mine] will get back: it heals more
+  /// each turn than the foe in front can take off it, so what it is missing
+  /// now is not lost for good. Without it, healing always looked better than
+  /// a free turn for something lasting, such as Stealth Rock, and a Pokémon
+  /// that can't be worn down healed turn after turn.
+  double _recoverable(_Board board, bool mine) {
+    final unit = board.team(mine).current;
+    final foe = board.team(!mine).current;
+    if (unit == null || foe == null || !unit.alive || !foe.alive || unit.hp >= 1) return 0;
+    var heal = 0.0;
+    for (final move in _movesOf(mine, unit.slot)) {
+      if (move.kind == MoveKind.recovery && !move.blocked && move.id != 'rest') {
+        heal = math.max(heal, move.heal);
+      }
+    }
+    if (heal <= 0) return 0;
+    final passive = switch ((unit.item, unit.mon.ability, unit.status)) {
+      (_, 'poisonheal', 'tox' || 'psn') => 0.125,
+      ('leftovers', _, _) => 0.0625,
+      _ => 0.0,
+    };
+    if (_hitOn(board, !mine, foe, unit) >= heal + passive) return 0;
+    return recoverWeight * (1 - unit.hp);
+  }
+
+  /// How much of the HP a Pokémon will heal back counts as already there.
+  static const recoverWeight = 0.5;
+
   /// Material for my side once [board] is played out for [budget] turns.
   /// The first [ties] speed ties are played both ways and averaged;
   /// [forced] sets who moves first in the next duel.
-  double _play(_Board board, int budget, {required int ties, int forced = 0}) {
+  ///
+  /// The result is the material after each duel, averaged: what happens
+  /// first counts in every term and what happens last in one. A long chain
+  /// of duels turns on small HP differences (who comes in next, who falls
+  /// a turn sooner), so its far end says little; judged by the end alone,
+  /// a few HP more could look much worse, and losing a Pokémon early could
+  /// look like a gain.
+  double _play(
+    _Board board,
+    int budget, {
+    required int ties,
+    int forced = 0,
+    double sum = 0,
+    int count = 0,
+  }) {
     while (budget > 0) {
       var me = board.mine.current;
       var foe = board.theirs.current;
@@ -1622,6 +1724,20 @@ class _Model {
         if (me == null) break;
         switchIn(board, true, me.slot);
         if (!me.alive) continue;
+        // The foe facing the newcomer can go back ([_retreatOne]).
+        if (foe != null) {
+          _retreatOne(board, false);
+          foe = board.theirs.current;
+          if (foe == null || !foe.alive) continue;
+        }
+      } else if (foe == null) {
+        foe = _replacement(board, false, me);
+        if (foe == null) break;
+        switchIn(board, false, foe.slot);
+        if (!foe.alive) continue;
+        _retreatOne(board, true);
+        me = board.mine.current;
+        if (me == null || !me.alive) continue;
       }
       if (foe == null) {
         foe = _replacement(board, false, me);
@@ -1633,15 +1749,18 @@ class _Model {
       forced = 0;
       if (order == 0) order = _order(board, me, board.mine, foe, board.theirs);
       if (order == 0 && ties > 0) {
-        return (_play(board.copy(), budget, ties: ties - 1, forced: 1) +
-                _play(board, budget, ties: ties - 1, forced: -1)) /
+        return (_play(board.copy(), budget, ties: ties - 1, forced: 1, sum: sum, count: count) +
+                _play(board, budget, ties: ties - 1, forced: -1, sum: sum, count: count)) /
             2;
       }
       final used = _fight(board, me, foe, budget, order, locks: budget == projectionTurns);
       budget -= used;
+      sum += _material(board.mine) - _material(board.theirs);
+      count++;
       if (me.alive && foe.alive) break;
     }
-    return _material(board.mine) - _material(board.theirs);
+    final last = _material(board.mine) - _material(board.theirs);
+    return count == 0 ? last : sum / count;
   }
 
   /// [me] and [foe] trade their best hits until one falls or [turns] pass;
